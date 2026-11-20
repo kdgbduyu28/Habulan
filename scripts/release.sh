@@ -105,8 +105,12 @@ echo "Web build: $(du -sh build/web | cut -f1)"
 
 if $DEPLOY; then
   echo "==> Deploying to Cloudflare Pages ($PROJECT)"
-  if ! "${WRANGLER[@]}" pages project list 2>/dev/null | grep -q "\b$PROJECT\b"; then
-    "${WRANGLER[@]}" pages project create "$PROJECT" --production-branch main
+  # Newer wrangler delegates `pages project create` to Workers and fails on a plain static
+  # folder; --force keeps it a Pages project (same as upa/scripts/release.sh).
+  if ! "${WRANGLER[@]}" pages project list </dev/null 2>/dev/null | grep -q "│ ${PROJECT} "; then
+    "${WRANGLER[@]}" pages project create "$PROJECT" --production-branch main --force </dev/null
   fi
-  "${WRANGLER[@]}" pages deploy build/web --project-name "$PROJECT" --branch main --commit-dirty=true
+  "${WRANGLER[@]}" pages deploy build/web --project-name "$PROJECT" --branch main --commit-dirty=true </dev/null
+  domain="$("${WRANGLER[@]}" pages project list </dev/null 2>/dev/null | awk -F'│' -v p="$PROJECT" '{gsub(/ /,"",$2)} $2==p {gsub(/ /,"",$3); print $3}')"
+  echo "Live: https://${domain:-${PROJECT}.pages.dev}"
 fi
