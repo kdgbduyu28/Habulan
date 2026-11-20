@@ -1,0 +1,46 @@
+{
+  "hero": "barbarian",
+  "premise": "A former bantay (village guard) hunting the aswang that took their village.",
+  "scenes": [
+    {"id": "b_arrive", "trigger": "arrive_barrio", "requires": [], "sets": ["b_arrived"], "lines": [
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "Another barrio. Same smell of smoke and fear on the wind."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "San Isidro had walls too. The aswang came anyway, the night I was on watch."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "Its tracks lead here. I'll find who's in charge."}
+    ]},
+    {"id": "b_lolo", "trigger": "talk:lolo_kanor", "requires": [], "sets": ["b_met_lolo"], "lines": [
+      {"speaker": "Lolo Kanor", "portrait": "lolo_kanor", "text": "A bantay's bolo. I haven't seen one of those since the old days."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "I'm hunting an aswang with a torn ear. It came this way."},
+      {"speaker": "Lolo Kanor", "portrait": "lolo_kanor", "text": "Then you're late. Things have been crawling out of the old places for weeks, starting with the punso south of the river."},
+      {"speaker": "Lolo Kanor", "portrait": "lolo_kanor", "text": "Clear it, and the little ones will tell you what drove them out. Duwende gossip more than titas."}
+    ]},
+    {"id": "b_nena", "trigger": "talk:aling_nena", "requires": [], "sets": [], "lines": [
+      {"speaker": "Aling Nena", "portrait": "aling_nena", "text": "Ay, so big! You'll break my bench. Stand, stand."},
+      {"speaker": "Aling Nena", "portrait": "aling_nena", "text": "Whatever you drag out of those holes, I'll buy. A bantay should have proper armour."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "I had armour. It didn't help my village."},
+      {"speaker": "Aling Nena", "portrait": "aling_nena", "text": "Then buy better armour. That's how it works, hijo."}
+    ]},
+    {"id": "b_enter_punso", "trigger": "enter:punso_ng_duwende", "requires": [], "sets": [], "lines": [
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "Tabi tabi po. Excuse me, little ones."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "My lola taught me to say that. She never said what to do when they don't move."}
+    ]},
+    {"id": "b_boss_punso", "trigger": "boss_defeated:punso_ng_duwende", "requires": [], "sets": ["b_punso_done"], "lines": [
+      {"speaker": "Hari ng Duwende", "portrait": "duwende_king", "text": "Enough! Enough, big one! We only fled here because something worse moved into the river cave!"},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "What kind of something?"},
+      {"speaker": "Hari ng Duwende", "portrait": "duwende_king", "text": "It cries like a baby all night. And the aswang go to it like children to a lola."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "Then that's where I'm going."}
+    ]},
+    {"id": "b_enter_kweba", "trigger": "enter:kweba_sa_sapa", "requires": [], "sets": [], "lines": [
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "Claw marks on the stone. Fresh. A torn ear leaves a crooked track."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "You're close. I can feel it."}
+    ]},
+    {"id": "b_side_kweba", "trigger": "side_room:kweba_sa_sapa", "requires": [], "sets": ["b_found_salakot"], "lines": [
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "A salakot with the San Isidro weave. Kuya Dado's."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "So it brought its prizes here. I'm sorry, Kuya. I'll bring it home."}
+    ]},
+    {"id": "b_boss_kweba", "trigger": "boss_defeated:kweba_sa_sapa", "requires": [], "sets": ["b_kweba_done"], "lines": [
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "The crying stopped. But no torn ear among the dead."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "The tracks go north, toward the balete grove, where the old seals are breaking."},
+      {"speaker": "Barbarian", "portrait": "barbarian", "text": "Run, then. A bantay doesn't stop walking."}
+    ]}
+  ]
+}

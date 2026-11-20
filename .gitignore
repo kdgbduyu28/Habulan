@@ -1,0 +1,7 @@
+.godot/
+build/
+*.tmp
+export_credentials.cfg
+.DS_Store
+.superpowers/
+*.translation

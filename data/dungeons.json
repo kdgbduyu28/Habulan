@@ -1,0 +1,59 @@
+{
+  "punso_ng_duwende": {
+    "name": "Punso ng Duwende", "subtitle": "The anthill mound", "recommended_level": 1,
+    "overworld_pos": [0, -25], "entrance": "mound", "max_rarity": 2, "gold": [2, 5],
+    "sealed": false, "boss": "duwende_king", "floor": "dirt", "light": "#ffb36b",
+    "rooms": [
+      {"size": [4, 4], "waves": [[{"enemy": "duwende", "count": 6}], [{"enemy": "duwende", "count": 8}]],
+       "decor": ["barrel_small", "rubble_half", "trunk_medium_A"]},
+      {"size": [5, 4], "waves": [[{"enemy": "duwende", "count": 8}], [{"enemy": "tiyanak", "count": 5}]],
+       "decor": ["crates_stacked", "barrel_large", "rubble_large"]},
+      {"size": [5, 5], "waves": [[{"enemy": "duwende", "count": 6}, {"enemy": "tiyanak", "count": 3}],
+                                 [{"enemy": "tiyanak", "count": 1, "elite": true}, {"enemy": "duwende", "count": 10}]],
+       "decor": ["pillar", "candle_triple", "box_large", "rubble_half"]}
+    ],
+    "boss_room": {"size": [6, 6], "decor": ["pillar_decorated", "pillar_decorated", "chest_gold"]}
+  },
+  "kweba_sa_sapa": {
+    "name": "Kweba sa Sapa", "subtitle": "The river cave", "recommended_level": 4,
+    "overworld_pos": [24, -62], "entrance": "cave", "max_rarity": 3, "gold": [4, 9],
+    "sealed": false, "boss": "giant_tiyanak", "floor": "stone", "light": "#9fc4ff",
+    "rooms": [
+      {"size": [4, 5], "waves": [[{"enemy": "duwende", "count": 8}], [{"enemy": "aswang", "count": 5}]],
+       "decor": ["rubble_large", "barrel_small"]},
+      {"size": [5, 5], "waves": [[{"enemy": "tiyanak", "count": 5}], [{"enemy": "aswang", "count": 4}, {"enemy": "duwende", "count": 4}]],
+       "decor": ["column", "trunk_large_A", "rubble_half"],
+       "side_room": {
+         "barbarian": {"waves": [[{"enemy": "aswang", "count": 2}]], "decor": ["sword_shield_broken"]},
+         "mage": {"waves": [[{"enemy": "tiyanak", "count": 3}]], "decor": ["candle_triple"]},
+         "archer": {"waves": [[{"enemy": "duwende", "count": 5}]], "decor": ["trunk_medium_A"]}
+       }},
+      {"size": [5, 6], "waves": [[{"enemy": "aswang", "count": 6}], [{"enemy": "aswang", "count": 1, "elite": true}, {"enemy": "duwende", "count": 6}]],
+       "decor": ["pillar", "pillar", "crates_stacked"]},
+      {"size": [6, 5], "waves": [[{"enemy": "tiyanak", "count": 4}, {"enemy": "aswang", "count": 4}],
+                                 [{"enemy": "tiyanak", "count": 2, "elite": true}, {"enemy": "aswang", "count": 4}]],
+       "decor": ["column", "rubble_large", "barrel_large", "candle_triple"]}
+    ],
+    "boss_room": {"size": [7, 7], "decor": ["column", "column", "column", "column"]}
+  },
+  "balete_grove": {
+    "name": "Balete Grove", "subtitle": "Where the tikbalang waits", "recommended_level": 7,
+    "overworld_pos": [-30, -100], "entrance": "balete", "max_rarity": 3, "gold": [6, 12],
+    "sealed": true, "boss": "tikbalang", "rooms": [], "enemies_preview": ["tikbalang", "aswang"]
+  },
+  "lumang_simbahan": {
+    "name": "Lumang Simbahan", "subtitle": "The old church crypt", "recommended_level": 10,
+    "overworld_pos": [20, -140], "entrance": "church", "max_rarity": 3, "gold": [8, 15],
+    "sealed": true, "boss": "manananggal", "rooms": [], "enemies_preview": ["manananggal", "tiyanak"]
+  },
+  "puno_ng_kapre": {
+    "name": "Puno ng Kapre", "subtitle": "The kapre's tree", "recommended_level": 13,
+    "overworld_pos": [-24, -175], "entrance": "kapre_tree", "max_rarity": 3, "gold": [10, 18],
+    "sealed": true, "boss": "kapre", "rooms": [], "enemies_preview": ["kapre", "duwende"]
+  },
+  "pintuan_ng_impyerno": {
+    "name": "Pintuan ng Impyerno", "subtitle": "The gate below", "recommended_level": 16,
+    "overworld_pos": [0, -205], "entrance": "gate", "max_rarity": 3, "gold": [12, 22],
+    "sealed": true, "boss": "aswang_lord", "rooms": [], "enemies_preview": ["aswang", "manananggal", "tikbalang"]
+  }
+}

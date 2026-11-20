@@ -1,0 +1,87 @@
+extends Node
+## Autoload "Audio": one-shot sound effects and crossfaded music, respecting settings.
+
+const SFX_DIR := "res://assets/audio/sfx/"
+const MUSIC_DIR := "res://assets/audio/music/"
+const MAX_VOICES := 12
+const FADE := 1.0
+
+var sfx_on := true
+var music_on := true
+var _cache := {}
+var _voices: Array = []
+var _next := 0
+var _music_a: AudioStreamPlayer
+var _music_b: AudioStreamPlayer
+var _track := ""
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in MAX_VOICES:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -6.0
+		add_child(p)
+		_voices.append(p)
+	_music_a = AudioStreamPlayer.new()
+	_music_b = AudioStreamPlayer.new()
+	for m in [_music_a, _music_b]:
+		m.volume_db = -80.0
+		add_child(m)
+
+
+func apply_settings(settings: Dictionary) -> void:
+	sfx_on = bool(settings.get("sfx", true))
+	var was := music_on
+	music_on = bool(settings.get("music", true))
+	if not music_on:
+		_music_a.stop()
+		_music_b.stop()
+	elif not was and _track != "":
+		var t := _track
+		_track = ""
+		music(t)
+
+
+func _stream(path: String) -> AudioStream:
+	if not _cache.has(path):
+		_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _cache[path]
+
+
+## `at` is accepted for future positional audio; sounds are 2D for now.
+func sfx(name: String, _at: Vector3 = Vector3.INF) -> void:
+	if not sfx_on:
+		return
+	var s := _stream(SFX_DIR + name + ".ogg")
+	if s == null:
+		return
+	var p: AudioStreamPlayer = _voices[_next]
+	_next = (_next + 1) % MAX_VOICES
+	p.stream = s
+	p.pitch_scale = randf_range(0.93, 1.07)
+	p.play()
+
+
+func music(track: String) -> void:
+	if track == _track:
+		return
+	_track = track
+	if not music_on:
+		return
+	var s := _stream(MUSIC_DIR + track + ".ogg")
+	if s == null:
+		return
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	var incoming := _music_b if _music_a.playing else _music_a
+	var outgoing := _music_a if incoming == _music_b else _music_b
+	incoming.stream = s
+	incoming.volume_db = -40.0
+	incoming.play()
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(incoming, "volume_db", -10.0, FADE)
+	if outgoing.playing:
+		tw.tween_property(outgoing, "volume_db", -60.0, FADE)
+		tw.chain().tween_callback(outgoing.stop)

@@ -1,0 +1,24 @@
+{
+  "aling_nena": {
+    "name": "Aling Nena", "role": "Sari-sari store", "action": "shop",
+    "model": "res://assets/kaykit/characters/Rogue.glb", "tint": "#c98b5a", "scale": 0.95,
+    "hide_meshes": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"],
+    "pos": [7, 6], "portrait_color": "#c98b5a",
+    "idle_lines": [
+      "Bili na, bili na! Potions are free at Lolo's well, but gear sells here.",
+      "Bring me what you don't need. I'll pay fairly. Mostly.",
+      "The duwende took my good kaldero. If you see it, it's mine."
+    ]
+  },
+  "lolo_kanor": {
+    "name": "Lolo Kanor", "role": "Village elder · Rest at the well", "action": "rest",
+    "model": "res://assets/kaykit/characters/Knight.glb", "tint": "#9c9c9c", "scale": 0.95,
+    "hide_meshes": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword", "Knight_Helmet"],
+    "pos": [-6, 5], "portrait_color": "#9c9c9c",
+    "idle_lines": [
+      "Drink from the well, anak. Your potions are full again.",
+      "Rest. The aswang are patient, but so are we.",
+      "The old seals in the north still hold. For now."
+    ]
+  }
+}

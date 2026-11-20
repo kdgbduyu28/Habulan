@@ -1,0 +1,134 @@
+name: Release
+
+# Push a version tag (./scripts/release.sh --apk, or `git tag v0.1.0 && git push origin v0.1.0`)
+# to run the tests, build the APK + Web build, and attach both to a GitHub Release.
+# "Run workflow" on the Actions tab builds without publishing a release.
+# Free: GitHub Actions minutes are unlimited for public repositories.
+#
+# Optional repository secrets, to sign with your own release key:
+#   ANDROID_KEYSTORE_BASE64   base64 of the .jks / .keystore
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+# Without them a throwaway key is generated per build, so a new release won't install over
+# an old one without uninstalling first. Add the secrets to keep updates seamless.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT: ${{ github.workspace }}/.godot-bin/Godot_v4.7.2-stable_linux.x86_64
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot + export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          mkdir -p .godot-bin
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d .godot-bin && rm godot.zip
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          unzip -q templates.tpz 'templates/version.txt' 'templates/android_*' 'templates/web_nothreads_*' -d tpl
+          cp tpl/templates/* "$dest"/ && rm -rf tpl templates.tpz
+
+      - name: Editor settings (Android SDK + JDK)
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          EOF
+
+      - name: Import project
+        run: $GODOT --headless --path . --import || true
+
+      - name: Unit tests
+        run: $GODOT --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [[ -n "$KS_B64" ]]; then
+            echo "$KS_B64" | base64 -d > release.keystore
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -keystore release.keystore -storepass habulan -keypass habulan \
+              -alias habulan -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Habulan, O=Habulan, C=PH" -noprompt
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=habulan" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=habulan" >> "$GITHUB_ENV"
+          fi
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$PWD/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Export APK
+        run: |
+          mkdir -p build
+          name="Habulan-${GITHUB_REF_NAME}"
+          [[ "$GITHUB_REF" == refs/tags/* ]] || name="Habulan-dev"
+          $GODOT --headless --path . --export-release "Android" "build/$name.apk"
+          ls -la build
+
+      - name: Export Web
+        run: |
+          mkdir -p build/web
+          $GODOT --headless --path . --export-release "Web" build/web/index.html
+          name="habulan-web-${GITHUB_REF_NAME}"
+          [[ "$GITHUB_REF" == refs/tags/* ]] || name="habulan-web-dev"
+          (cd build/web && zip -qr "../$name.zip" .)
+          du -sh build/web
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habulan-${{ github.ref_name }}
+          path: |
+            build/*.apk
+            build/*.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Habulan ${{ github.ref_name }}
+          body: |
+            **Android:** download `Habulan-${{ github.ref_name }}.apk` on your phone and open it (allow installs from your browser if asked).
+            **Web:** play at https://habulan.pages.dev
+          files: |
+            build/*.apk
+            build/*.zip

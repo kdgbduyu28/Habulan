@@ -1,0 +1,14 @@
+{
+  "whirlwind_fire_trail": {"class": "barbarian", "skill": "trumpo_whirlwind", "name": "Trumpong Apoy",
+    "label": "Trumpo Whirlwind leaves a trail of fire that burns enemies."},
+  "slam_aftershock": {"class": "barbarian", "skill": "leap_slam", "name": "Lindol",
+    "label": "Leap Slam causes a second, larger aftershock 0.6 s later."},
+  "kidlat_extra_chains": {"class": "mage", "skill": "kidlat", "name": "Kulog at Kidlat",
+    "label": "Kidlat bounces 2 more times."},
+  "nova_echo": {"class": "mage", "skill": "apoy_nova", "name": "Alingawngaw ng Apoy",
+    "label": "Apoy Nova bursts a second time 0.8 s later."},
+  "volley_pierce": {"class": "archer", "skill": "volley", "name": "Tagos",
+    "label": "Volley bolts pierce through 2 enemies."},
+  "bitag_explodes": {"class": "archer", "skill": "bitag", "name": "Bitag na Pumuputok",
+    "label": "Bitag explodes when it catches an enemy, hurting everything nearby."}
+}
