@@ -57,7 +57,7 @@ func _roll_affixes(count: int, item_level: int) -> Array:
 	var ids: Array = defs.keys()
 	ids.sort()
 	var out: Array = []
-	for n in count:
+	for n in mini(count, ids.size()):
 		var id: String = ids.pop_at(rng.randi_range(0, ids.size() - 1))
 		var d: Dictionary = defs[id]
 		var v: float = lerpf(float(d.min), float(d.max), rng.randf()) + float(d.per_level) * item_level
