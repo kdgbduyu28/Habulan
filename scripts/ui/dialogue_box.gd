@@ -5,6 +5,9 @@ extends CanvasLayer
 
 signal finished
 
+## Group of every dialogue that is on screen (StageFlow won't open the pause menu over one).
+const OPEN_GROUP := "dialogue_open"
+
 var _lines: Array = []
 var _i := 0
 var _panel: PanelContainer
@@ -63,6 +66,7 @@ func play(lines: Array) -> void:
 		return
 	_was_paused = get_tree().paused
 	get_tree().paused = true
+	add_to_group(OPEN_GROUP)
 	visible = true
 	_show()
 
@@ -123,5 +127,6 @@ func _finish() -> void:
 	if not visible:
 		return
 	visible = false
+	remove_from_group(OPEN_GROUP)
 	get_tree().paused = _was_paused
 	finished.emit()

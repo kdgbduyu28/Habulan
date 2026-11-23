@@ -142,6 +142,8 @@ func clear_stage() -> void:
 func open_pause() -> void:
 	if state == State.GAME_OVER or state == State.RESULT or _pause_menu != null:
 		return
+	if not get_tree().get_nodes_in_group(DialogueBox.OPEN_GROUP).is_empty():
+		return   # a dialogue is up: don't stack the pause menu over it
 	stage.touch.release_all()
 	get_tree().paused = true
 	_pause_menu = PauseMenu.new()
@@ -165,6 +167,7 @@ func _leave_once() -> void:
 	if _left:
 		return
 	_left = true
+	Game.reopen_map = true
 	Game.go_lobby()
 
 

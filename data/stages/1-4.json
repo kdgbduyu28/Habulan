@@ -5,6 +5,7 @@
   "difficulty": 1.4,
   "recommended_power": 50,
   "item_level": 1,
+  "backdrop_tint": "#7a5aa0",
   "length": 9000,
   "end_x": 8900,
   "rewards": {"coins": 100, "xp": 160, "first_clear_crystals": 0},

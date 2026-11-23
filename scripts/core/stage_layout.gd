@@ -28,6 +28,8 @@ var boss := ""
 var reward_room := false
 ## Where the hero triggers the boss fight (optional "boss_x"; default a few hundred px before end_x).
 var boss_x := 0.0
+## Multiplies the backdrop colours (a darker, tinted look); white = untouched. Optional "backdrop_tint" hex.
+var backdrop_tint := Color.WHITE
 
 
 static func from_dict(d: Dictionary) -> StageLayout:
@@ -62,6 +64,9 @@ static func from_dict(d: Dictionary) -> StageLayout:
 	l.boss = str(d.get("boss", ""))
 	l.reward_room = bool(d.get("reward_room", false))
 	l.boss_x = float(d.get("boss_x", l.end_x - BOSS_LEAD))
+	var tint := str(d.get("backdrop_tint", ""))
+	if tint != "" and Color.html_is_valid(tint):
+		l.backdrop_tint = Color.html(tint)
 	return l
 
 

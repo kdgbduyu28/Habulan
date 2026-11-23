@@ -4,9 +4,10 @@ extends Node
 ## Stage owns one. When the hero passes layout.boss_x it locks the camera to the boss
 ## arena, shows the banner, spawns the boss and the boss bar (updated on every hit); the
 ## first time 1-B's queen triggers, the `pre_boss` dialogue plays first. On the boss's death:
-## spawner.clear_all() (also removes the brood), a coin burst, bar hidden; then either the
-## stage clears at once (reward_room false) or the camera unlocks and a chest waits a short
-## run to the right (touch or shoot it to clear). If the hero dies mid-fight, the fight is
+## spawner.clear_all(boss) (removes the brood, not the dying boss, which plays its die
+## animation and frees itself), a coin burst (credited to the run, see Stage.coin_burst), bar
+## hidden; then either the stage clears once the die animation is over (reward_room false) or
+## the camera unlocks and a chest waits a short run to the right (touch or shoot it to clear). If the hero dies mid-fight, the fight is
 ## reset (boss removed, camera unlocked) and re-triggers when he runs back.
 
 const NAMES := {"aswang_matriarch": "ASWANG MATRIARCH", "aswang_queen": "ASWANG QUEEN"}
@@ -19,6 +20,7 @@ var stage: Stage
 var state := S.WAITING
 var boss: Enemy
 var chest: Chest
+var _clear_wait := -1.0   # >= 0: seconds until the stage clear fires (needs the hero alive and playing)
 
 
 func setup(p_stage: Stage) -> void:
@@ -29,9 +31,17 @@ func is_fight_active() -> bool:
 	return state == S.INTRO or state == S.FIGHT
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if stage == null or stage.hero == null or stage.layout.boss == "":
 		return
+	if _clear_wait >= 0.0:
+		_clear_wait -= delta
+		if _clear_wait < 0.0 and stage.flow.is_playing() and not stage.hero.dead:
+			_clear_wait = -1.0
+			stage._on_boss_defeated()
+			return
+		if _clear_wait < 0.0:
+			_clear_wait = 0.0   # hero is down: retry next frame, he respawns and then it clears
 	if state == S.WAITING and not stage.hero.dead and stage.flow.is_playing() \
 			and stage.hero.global_position.x >= stage.layout.boss_x:
 		_trigger()
@@ -41,7 +51,8 @@ func _trigger() -> void:
 	state = S.INTRO
 	var lay := stage.layout
 	var cam := stage.camera
-	cam.lock_arena(lay.length - cam.view_w(), lay.length)
+	# Left bound never behind the trigger, even on wide screens (view_w > 1280).
+	cam.lock_arena(minf(lay.boss_x - 40.0, lay.length - cam.view_w()), lay.length)
 	stage.touch.release_all()
 	stage.hud.banner(str(NAMES.get(lay.boss, lay.boss.to_upper())))
 	Audio.sfx("death")
@@ -85,15 +96,16 @@ func _on_boss_died(enemy: Enemy) -> void:
 	if state != S.FIGHT:
 		return
 	var at := enemy.global_position
-	stage.spawner.clear_all()
+	stage.spawner.clear_all(enemy)
 	stage.coin_burst(at, BURST_COINS)
 	stage.hud.hide_boss()
 	Audio.sfx("confirm")
 	if stage.layout.reward_room:
-		_open_reward_room()
+		state = S.REWARD
+		_open_reward_room.call_deferred()   # we are inside a physics callback: no Area2D here
 	else:
 		state = S.DONE
-		stage._on_boss_defeated()
+		_clear_wait = Enemy.DIE_TIME
 
 
 func _open_reward_room() -> void:
@@ -116,7 +128,7 @@ func _on_chest() -> void:
 		return
 	state = S.DONE
 	stage.coin_burst(chest.global_position + Vector2(0.0, -60.0), 8)
-	stage._on_boss_defeated()
+	_clear_wait = 0.5
 
 
 ## Stage.hero_died: abandon a fight in progress so respawn is clean.

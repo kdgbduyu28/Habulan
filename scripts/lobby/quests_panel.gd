@@ -37,6 +37,7 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
+	var focus_idx := UiKit.focus_index(self)
 	for c in _tabs.get_children():
 		_tabs.remove_child(c)
 		c.queue_free()
@@ -53,6 +54,7 @@ func _refresh() -> void:
 		_fill_quests()
 	else:
 		_fill_bestiary()
+	UiKit.restore_focus(self, focus_idx)
 
 
 func _switch(key: String) -> void:

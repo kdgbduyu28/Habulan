@@ -26,7 +26,7 @@ func test_clear_pays_coins_xp() -> void:
 func test_unknown_enemy_in_kills_is_zero_xp() -> void:
 	var save := SaveGame.new()
 	var run := _run()
-	run.kills = {"aswang_queen": 1}
+	run.kills = {"not_an_enemy": 1}
 	var res := StageResult.settle(save, run, "clear", _rng())
 	assert_eq(res.xp, 80)
 

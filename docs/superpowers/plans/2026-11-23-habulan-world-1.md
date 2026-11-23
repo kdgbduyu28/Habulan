@@ -505,9 +505,9 @@ Coins per stage should total ≥100 in 1-2, 1-3 and 1-4 so an extra life is reac
 
 ### Task 15: Verification pass (run when the owner asks, before any deploy)
 
-- [ ] **Step 1:** `./tools/install_godot.sh` if needed, then the cutter over both sheets: `"$GODOT" --headless -s tools/cut_sprites.gd -- docs/concept/heroes.webp docs/concept/monsters.webp`. Expected: PNGs under `assets/sprites/*`, no white halo when viewed on a dark background.
-- [ ] **Step 2:** Import, then unit + integration tests: `"$GODOT" --headless --path . --import; "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit`. Expected: all pass, 0 errors.
-- [ ] **Step 3:** `./tools/smoke.sh`. Expected: every scene runs 600 frames with no script errors.
+- [ ] **Step 1:** Order matters: cutter → `--import` → GUT → smoke. `./tools/install_godot.sh` if needed, then the cutter over both sheets: `"$GODOT" --headless -s tools/cut_sprites.gd -- docs/concept/heroes.webp docs/concept/monsters.webp`. Expected: PNGs under `assets/sprites/*`, no white halo when viewed on a dark background. The cutter writes new PNGs and the project's `.godot` class/import cache is stale until re-imported, so always run Step 2's `--import` after it.
+- [ ] **Step 2:** Re-import (after the cutter, and after any script/class_name change), then unit + integration tests: `"$GODOT" --headless --path . --import; "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit`. Expected: all pass, 0 errors.
+- [ ] **Step 3:** `./tools/smoke.sh` (it runs `--import` itself first, and fails on engine `ERROR:` lines too). Expected: every scene runs 600 frames with no script errors.
 - [ ] **Step 4:** `./scripts/release.sh --no-deploy`, then serve `build/web` through the preview tools and play: lobby → 1-1 with each hero → 1-2 → 1-3 (find the secret) → 1-4 → 1-B (beat the Queen) → result → Tao buy → equip → Ermitanyo claim. Check touch controls at 375×812 rotated (812×375) and at a 20:9 width. Record timings in `docs/playtest.md`.
 - [ ] **Step 5:** Fix what broke, re-running the failing step until clean.
 

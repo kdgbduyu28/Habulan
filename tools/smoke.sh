@@ -14,6 +14,15 @@ FRAMES="${SMOKE_FRAMES:-600}"
 LOGDIR="${SMOKE_LOGS:-$ROOT/build/smoke}"
 mkdir -p "$LOGDIR"
 
+# Known-benign engine ERROR lines to ignore (extended-regex alternation, e.g. "foo|bar").
+# Start empty: every ERROR: line fails the run until it is judged benign and listed here.
+ALLOW_ERRORS="${SMOKE_ALLOW_ERRORS:-}"
+PATTERN="SCRIPT ERROR|Parse Error|Compile Error|^ERROR:"
+
+# A stale .godot class cache (new class_names, new PNGs) breaks scene loads; re-import first.
+# Like CI, tolerate a non-zero exit from the import itself.
+"$GODOT" --headless --path "$ROOT" --import >"$LOGDIR/import.log" 2>&1 || true
+
 # scene path | extra user args
 SCENES=(
   "res://scenes/lobby.tscn|"
@@ -38,9 +47,13 @@ for entry in "${SCENES[@]}"; do
   else
     "$GODOT" --headless --path "$ROOT" --quit-after "$FRAMES" "$scene" >"$log" 2>&1
   fi
-  if grep -qE "SCRIPT ERROR|Parse Error|Compile Error" "$log"; then
+  hits="$(grep -E "$PATTERN" "$log" || true)"
+  if [[ -n "$ALLOW_ERRORS" ]]; then
+    hits="$(printf '%s\n' "$hits" | grep -vE "$ALLOW_ERRORS" || true)"
+  fi
+  if [[ -n "$hits" ]]; then
     echo "FAIL  $name"
-    grep -E "SCRIPT ERROR|Parse Error|Compile Error" -A2 "$log" | awk '!seen[$0]++' | head -20
+    printf '%s\n' "$hits" | awk '!seen[$0]++' | head -20
     failed=1
   else
     echo "ok    $name"

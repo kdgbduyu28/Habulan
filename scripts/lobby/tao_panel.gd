@@ -35,6 +35,7 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
+	var focus_idx := UiKit.focus_index(self)
 	var save := Game.save
 	for c in _grid.get_children():
 		_grid.remove_child(c)
@@ -47,6 +48,7 @@ func _refresh() -> void:
 		return int(a.get("price", 0)) < int(b.get("price", 0)))
 	for e: Dictionary in entries:
 		_grid.add_child(_entry_card(e))
+	UiKit.restore_focus(self, focus_idx)
 
 
 func _entry_card(e: Dictionary) -> Control:

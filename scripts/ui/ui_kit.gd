@@ -129,3 +129,52 @@ static func portrait(id: String, size := 64) -> Control:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p
+
+
+# --- focus helpers (keyboard / gamepad) ----------------------------------------------------
+
+## Focusable, visible, enabled controls under `root`, in tree order.
+static func focusables(root: Node) -> Array[Control]:
+	var out: Array[Control] = []
+	_collect_focusables(root, out)
+	return out
+
+
+static func _collect_focusables(n: Node, out: Array[Control]) -> void:
+	if n is Control:
+		var c := n as Control
+		if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() \
+				and not (c is BaseButton and (c as BaseButton).disabled):
+			out.append(c)
+	for ch in n.get_children():
+		_collect_focusables(ch, out)
+
+
+## Index of the focused control among `root`'s focusables, or -1 when focus is elsewhere.
+static func focus_index(root: Node) -> int:
+	if not root.is_inside_tree():
+		return -1
+	var fo := root.get_viewport().gui_get_focus_owner()
+	if fo == null or not root.is_ancestor_of(fo):
+		return -1
+	return focusables(root).find(fo)
+
+
+## After a rebuild: refocus the control at `idx` (clamped), else the enclosing PanelFrame's
+## Close button. Does nothing for idx < 0 (focus was not inside `root`).
+static func restore_focus(root: Node, idx: int) -> void:
+	if idx < 0 or not root.is_inside_tree():
+		return
+	await root.get_tree().process_frame   # removed children are gone by then
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	var list := focusables(root)
+	if not list.is_empty():
+		list[clampi(idx, 0, list.size() - 1)].grab_focus()
+		return
+	var n: Node = root.get_parent()
+	while n != null:
+		if n is PanelFrame:
+			(n as PanelFrame).close_button.grab_focus()
+			return
+		n = n.get_parent()

@@ -42,11 +42,13 @@ class _Layer extends Node2D:
 			PlaceholderArt.draw_trees(self, width, Backdrop.BASE_Y + 20.0, color, seed_v, min_h, max_h, step)
 
 
-func setup(world_length: float) -> void:
+func setup(world_length: float, tint := Color.WHITE) -> void:
 	_world_len = world_length
 	var sky_layer := CanvasLayer.new()
 	sky_layer.layer = -20
-	sky_layer.add_child(_Sky.new())
+	var sky := _Sky.new()
+	sky.modulate = tint
+	sky_layer.add_child(sky)
 	add_child(sky_layer)
 	for spec in LAYERS:
 		var l := _Layer.new()
@@ -60,6 +62,7 @@ func setup(world_length: float) -> void:
 		# [left * f, left * f + view_w], so cover world_len * f plus a wide-screen margin.
 		l.width = world_length * float(spec[0]) + 2600.0
 		l.z_index = -50
+		l.modulate = tint
 		add_child(l)
 		_layers.append([l, float(spec[0])])
 

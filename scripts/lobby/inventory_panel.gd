@@ -50,6 +50,7 @@ func _hero() -> String:
 
 
 func _refresh() -> void:
+	var focus_idx := UiKit.focus_index(self)
 	var save := Game.save
 	var hero := save.roster.hero(_hero())
 	for c in _slots_box.get_children():
@@ -68,6 +69,7 @@ func _refresh() -> void:
 	if sel == null:
 		_selected_uid = ""
 	_card.show_item(sel, _hero(), save)
+	UiKit.restore_focus(self, focus_idx)
 
 
 func _slot_row(slot: String, hero: HeroState) -> Control:

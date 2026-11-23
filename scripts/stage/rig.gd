@@ -133,7 +133,14 @@ func _texture_for(part_name: String, rect: Array) -> Texture2D:
 		var tex := load(path) as Texture2D
 		if tex != null:
 			return tex
-	return _placeholder(part_name, Vector2i(int(rect[2]), int(rect[3])))
+	var key := "%s/%s" % [rig_id, part_name]
+	if not _placeholder_cache.has(key):
+		_placeholder_cache[key] = _placeholder(part_name, Vector2i(int(rect[2]), int(rect[3])))
+	return _placeholder_cache[key]
+
+
+## Placeholder textures by "rig_id/part": built once, shared by every spawn.
+static var _placeholder_cache := {}
 
 
 static func _placeholder(part_name: String, size: Vector2i) -> Texture2D:

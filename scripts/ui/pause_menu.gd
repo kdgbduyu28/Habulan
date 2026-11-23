@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Pause overlay. The Stage pauses the tree before adding it; it keeps running while paused
-## (process_mode ALWAYS). Esc / Start / Enter resume, so it works with mouse, touch,
+## (process_mode ALWAYS). Esc / Start resume; Enter / A activates the focused button, so it works with mouse, touch,
 ## keyboard and gamepad.
 
 signal resume_pressed
@@ -38,10 +38,13 @@ func _ready() -> void:
 	var quit := UiKit.button("Quit to lobby", UiKit.DANGER, 24)
 	quit.pressed.connect(func(): quit_pressed.emit())
 	v.add_child(quit)
+	for b: Button in [resume, restart, quit]:
+		b.focus_mode = Control.FOCUS_ALL
+	resume.grab_focus.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") \
-			or event.is_action_pressed("ui_accept"):
+	# ui_accept is left to the focused button (Resume / Restart / Quit).
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		resume_pressed.emit()

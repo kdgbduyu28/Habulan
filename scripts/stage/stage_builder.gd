@@ -15,11 +15,12 @@ static func build(layout: StageLayout) -> Node2D:
 		root.add_child(_ground(g))
 	for p in layout.platforms:
 		root.add_child(_platform(p))
-	var top := layout.ground_top(layout.end_x)
-	var flag := PlaceholderArt.end_marker()
-	flag.name = "EndMarker"
-	flag.position = Vector2(layout.end_x, top if top != INF else 600.0)
-	root.add_child(flag)
+	if layout.boss == "":   # boss stages end with the fight, not a flag
+		var top := layout.ground_top(layout.end_x)
+		var flag := PlaceholderArt.end_marker()
+		flag.name = "EndMarker"
+		flag.position = Vector2(layout.end_x, top if top != INF else 600.0)
+		root.add_child(flag)
 	return root
 
 

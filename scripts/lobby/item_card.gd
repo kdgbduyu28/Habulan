@@ -41,16 +41,19 @@ func show_item(item: Item, hero_id: String, save: SaveGame) -> void:
 	v.add_child(row)
 	if wearer == hero_id:
 		var un := UiKit.button("Unequip", UiKit.PANEL, 22)
+		un.focus_mode = Control.FOCUS_ALL
 		un.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		un.pressed.connect(func(): unequip_pressed.emit(item.uid))
 		row.add_child(un)
 	else:
 		var eq := UiKit.button("Equip", UiKit.ACCENT, 22)
+		eq.focus_mode = Control.FOCUS_ALL
 		eq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		eq.disabled = not item.can_equip(hero_id)
 		eq.pressed.connect(func(): equip_pressed.emit(item.uid))
 		row.add_child(eq)
 	var sell := UiKit.button("Sell %d" % Shop.sell_price(item), UiKit.DANGER.darkened(0.2), 22)
+	sell.focus_mode = Control.FOCUS_ALL
 	sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sell.disabled = wearer != ""
 	sell.pressed.connect(func(): sell_pressed.emit(item.uid))

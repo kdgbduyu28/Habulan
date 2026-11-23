@@ -16,6 +16,8 @@ var _quest_dot: Control
 var _start: Button
 var _modals: Array = []   # open PanelFrames, top last
 var _map: WorldMap
+var _ui: Control          # the lobby's own UI layer (menu, cards, START)
+var _openers := {}        # PanelFrame -> control that had focus when it opened
 
 
 func _ready() -> void:
@@ -28,7 +30,11 @@ func _ready() -> void:
 	add_child(back)
 	_build_ui()
 	_refresh()
-	_start.grab_focus.call_deferred()
+	if Game.reopen_map:
+		Game.reopen_map = false
+		_open_map()
+	else:
+		_start.grab_focus.call_deferred()
 	_run_dialogues()
 
 
@@ -42,6 +48,7 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_top", 12)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
+	_ui = margin
 	var col := UiKit.vbox(6)
 	margin.add_child(col)
 	col.add_child(_top_bar())
@@ -197,15 +204,52 @@ func _run_dialogues() -> void:
 func _push(frame: PanelFrame, content: Control) -> void:
 	if content.has_signal("changed"):
 		content.connect("changed", _refresh)
+	_openers[frame] = get_viewport().gui_get_focus_owner()
 	add_child(frame)
 	_modals.append(frame)
 	frame.closed.connect(_on_modal_closed.bind(frame))
+	_sync_focus_layers()
 	frame.close_button.grab_focus()
 
 
 func _on_modal_closed(frame: PanelFrame) -> void:
 	_modals.erase(frame)
+	_sync_focus_layers()
 	_refresh()
+	# Return focus to whatever opened the modal (a menu button, or a stage card on the map).
+	var opener: Variant = _openers.get(frame)
+	_openers.erase(frame)
+	if is_instance_valid(opener) and opener is Control:
+		(opener as Control).grab_focus.call_deferred()
+	elif _modals.is_empty() and _map == null:
+		_start.grab_focus.call_deferred()
+
+
+## Focus trap: only the topmost layer (top modal, else the map, else the lobby UI) is
+## reachable by keyboard / gamepad; the layers below get FOCUS_NONE until it closes.
+func _sync_focus_layers() -> void:
+	var layers: Array = [_ui]
+	if _map != null:
+		layers.append(_map)
+	for m in _modals:
+		layers.append(m)
+	for i in layers.size():
+		if is_instance_valid(layers[i]):
+			_set_focus_locked(layers[i], i < layers.size() - 1)
+
+
+func _set_focus_locked(n: Node, locked: bool) -> void:
+	if n is Control:
+		var c := n as Control
+		if locked:
+			if not c.has_meta("lobby_focus_mode") and c.focus_mode != Control.FOCUS_NONE:
+				c.set_meta("lobby_focus_mode", c.focus_mode)
+				c.focus_mode = Control.FOCUS_NONE
+		elif c.has_meta("lobby_focus_mode"):
+			c.focus_mode = c.get_meta("lobby_focus_mode")
+			c.remove_meta("lobby_focus_mode")
+	for ch in n.get_children():
+		_set_focus_locked(ch, locked)
 
 
 func _open(title: String, content: Control, w: float, h: float) -> void:
@@ -241,12 +285,14 @@ func _open_map() -> void:
 	_map.back_requested.connect(_close_map)
 	_map.stage_chosen.connect(_on_stage_chosen)
 	add_child(_map)
+	_sync_focus_layers()
 
 
 func _close_map() -> void:
 	if _map != null:
 		_map.queue_free()
 		_map = null
+		_sync_focus_layers()
 		_start.grab_focus.call_deferred()
 
 

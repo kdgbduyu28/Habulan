@@ -63,11 +63,12 @@ func arena_index() -> int:
 
 ## Removes every enemy and pending spawn without kills or drops (boss death, game over).
 ## An active arena then finishes on the next tick (camera unlocks, arena_cleared fires).
-func clear_all() -> void:
+## `keep` is spared (the dying boss, which plays its die animation and frees itself).
+func clear_all(keep: Node = null) -> void:
 	_queue.clear()
 	_wave_queue.clear()
 	for e in _alive:
-		if is_instance_valid(e):
+		if is_instance_valid(e) and e != keep:
 			e.remove_silently()
 	_alive.clear()
 	if _arena >= 0:

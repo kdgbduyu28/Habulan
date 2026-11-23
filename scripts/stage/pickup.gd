@@ -14,6 +14,9 @@ var secret_id := ""
 var _art: Node2D
 var _t := 0.0
 var _taken := false
+## false = a purely visual coin (boss / chest bursts, which are credited directly): not
+## collectable, fades out after a moment.
+var collectable := true
 
 
 class _Art extends Node2D:
@@ -25,9 +28,10 @@ class _Art extends Node2D:
 
 ## Spawns a pickup at a world position. `burst` is a pop offset it flies to (coin bursts).
 static func spawn(parent: Node, p_kind: String, at: Vector2, p_secret := "",
-		burst := Vector2.ZERO) -> Pickup:
+		burst := Vector2.ZERO, p_collectable := true) -> Pickup:
 	var p := Pickup.new()
 	p.kind = p_kind
+	p.collectable = p_collectable
 	p.secret_id = p_secret
 	parent.add_child(p)
 	p.global_position = at
@@ -52,7 +56,14 @@ func _ready() -> void:
 	_art.kind = kind
 	add_child(_art)
 	_t = randf() * TAU
-	body_entered.connect(_on_body)
+	if collectable:
+		body_entered.connect(_on_body)
+	else:
+		monitoring = false
+		var fade := create_tween()
+		fade.tween_interval(0.5)
+		fade.tween_property(self, "modulate:a", 0.0, 0.4)
+		fade.tween_callback(queue_free)
 
 
 func _process(delta: float) -> void:

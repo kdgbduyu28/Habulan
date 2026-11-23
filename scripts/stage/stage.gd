@@ -56,7 +56,7 @@ func setup(p_layout: StageLayout, p_run: RunState) -> void:
 	backdrop = Backdrop.new()
 	backdrop.name = "Backdrop"
 	add_child(backdrop)
-	backdrop.setup(layout.length)
+	backdrop.setup(layout.length, layout.backdrop_tint)
 
 	world_root = StageBuilder.build(layout)
 	add_child(world_root)
@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> void:
 	if hero == null or flow == null:
 		return
 	hero.min_x = camera.min_x()
-	hero.max_x = camera.max_x()
+	hero.max_x = minf(camera.max_x(), layout.length - 24.0)   # never off the end of the world
 	if flow.is_running():
 		run.elapsed += delta
 	if not hero.dead and hero.global_position.y > StageLayout.KILL_PLANE_Y:
@@ -190,11 +190,24 @@ func _spawn_pickup(kind: String, at: Vector2, secret := "", burst := Vector2.ZER
 	pk.collected.connect(_on_pickup)
 
 
-## A burst of coins flying out of `at` (boss death, chest).
+## A burst of coins flying out of `at` (boss death, chest). The stage clears right after both,
+## before the hero could collect anything, so the burst is credited straight to the run
+## (RunState.add_coins, so extra lives still count) and the coins flying out are visual only.
 func coin_burst(at: Vector2, n: int) -> void:
+	var top := layout.ground_top(at.x)
+	if top != INF:
+		at.y = clampf(at.y, top - 150.0, top - 30.0)
+	if run.add_coins(n) > 0:
+		hud.pop("1UP")
+		Audio.sfx("oneup")
+	Audio.sfx("coin")
 	for i in n:
 		var k := float(i) - float(n - 1) * 0.5
-		_make_pickup("coin", at, "", Vector2(k * 36.0, Game.rng.randf_range(-40.0, 10.0)))
+		_spawn_fx_coin.call_deferred(at, Vector2(k * 36.0, Game.rng.randf_range(-40.0, 10.0)))
+
+
+func _spawn_fx_coin(at: Vector2, burst: Vector2) -> void:
+	Pickup.spawn(pickup_root, "coin", at, "", burst, false)
 
 
 func _on_dropped(kind: String, at: Vector2) -> void:

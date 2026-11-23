@@ -31,6 +31,7 @@ static func describe(ability: String, def: Dictionary, rank: int) -> String:
 
 
 func _refresh() -> void:
+	var focus_idx := UiKit.focus_index(self)
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
@@ -51,6 +52,7 @@ func _refresh() -> void:
 	var abilities: Dictionary = def.get("abilities", {})
 	for a in HeroState.ABILITIES:
 		_body.add_child(_row(hero, a, abilities.get(a, {})))
+	UiKit.restore_focus(self, focus_idx)
 
 
 func _row(hero: HeroState, ability: String, adef: Dictionary) -> Control:

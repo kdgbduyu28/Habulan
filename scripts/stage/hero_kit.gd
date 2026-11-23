@@ -28,11 +28,18 @@ var _skill_total := 0.0
 
 ## Builds the kit for the hero's id and hangs it on the hero.
 static func attach(h: Hero, p_fx: Node2D, p_camera: Node) -> HeroKit:
-	var path := "res://scripts/stage/kits/%s_kit.gd" % h.hero_id
-	if not ResourceLoader.exists(path):
-		return null
-	var script: Script = load(path)
-	var k: HeroKit = script.new()
+	# By class_name, not a preload map: a preload of the subclasses from this base script
+	# would be a cyclic preload (each kit extends HeroKit).
+	var k: HeroKit
+	match h.hero_id:
+		"totoy":
+			k = TotoyKit.new()
+		"nene":
+			k = NeneKit.new()
+		"teks":
+			k = TeksKit.new()
+		_:
+			return null
 	k.name = "Kit"
 	k.setup(h, p_fx, p_camera)
 	h.add_child(k)

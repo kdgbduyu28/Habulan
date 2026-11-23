@@ -7,7 +7,7 @@
   "item_level": 1,
   "length": 8500,
   "end_x": 8400,
-  "boss_x": 7200,
+  "boss_x": 7260,
   "rewards": {"coins": 80, "xp": 130, "first_clear_crystals": 2},
   "ground": [
     [0, 2000, 600],

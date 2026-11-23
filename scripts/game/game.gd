@@ -8,6 +8,8 @@ const STAGE := "res://scenes/stage.tscn"
 var save: SaveGame
 var run: RunState   # null outside a stage
 var rng := RandomNumberGenerator.new()
+## Set before go_lobby() (result Continue) so the lobby opens the world map, then clears it.
+var reopen_map := false
 
 
 func _ready() -> void:
