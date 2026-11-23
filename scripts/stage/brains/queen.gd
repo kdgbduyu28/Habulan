@@ -62,7 +62,7 @@ func tick(enemy: Enemy, hero: Node2D, delta: float) -> void:
 				state = S.DIVE
 				enemy.play("swoop")
 		S.DIVE:
-			_dive(enemy, delta)
+			_dive(enemy, hero)
 		S.SWEEP:
 			enemy.velocity = Vector2(_sweep_dir * SWEEP_SPEED * _spd(enemy), 0.0)
 			_t -= delta
