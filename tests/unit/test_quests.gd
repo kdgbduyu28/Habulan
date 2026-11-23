@@ -23,6 +23,25 @@ func test_requires_blocks_progress() -> void:
 	Quests.record(save, _clear("1-2"))
 	assert_false(Quests.state(save, "m2").done)
 	assert_false(Quests.visible(save).any(func(e): return e.id == "m2"))
+	save.progress.cleared["1-2"] = true
+	Quests.record(save, _clear("1-1"))
+	assert_true(Quests.state(save, "m1").done)
+	assert_false(Quests.state(save, "m2").done)
+	var r := Quests.claim(save, "m1", _rng())
+	assert_true(r.unlocked_done.has("m2"))
+	assert_true(Quests.state(save, "m2").done)
+
+
+func test_chain_claims_in_order_after_all_cleared() -> void:
+	var save := SaveGame.new()
+	for id in ["1-1", "1-2", "1-3", "1-4", "1-B"]:
+		save.progress.cleared[id] = true
+	assert_eq(Quests.refresh(save), ["m1"])
+	for id in ["m1", "m2", "m3", "m4"]:
+		var r := Quests.claim(save, id, _rng())
+		var next := "m" + str(int(id.substr(1)) + 1)
+		assert_eq(r.unlocked_done, [next])
+	assert_true(Quests.state(save, "m5").done)
 
 
 func test_kill_counter_accumulates() -> void:

@@ -34,6 +34,16 @@ static func _target(goal: Dictionary) -> int:
 ## Applies an event ({type: clear|kills|villagers, ...}) and re-evaluates star goals.
 ## Returns the ids of quests that became done by this call.
 static func record(save: SaveGame, event: Dictionary) -> Array:
+	return _evaluate(save, event)
+
+
+## Re-evaluates the state-based goals (cleared stages, stars) without an event.
+## Call when the quest board opens. Returns the ids newly done.
+static func refresh(save: SaveGame) -> Array:
+	return _evaluate(save, {})
+
+
+static func _evaluate(save: SaveGame, event: Dictionary) -> Array:
 	var completed: Array = []
 	var defs := Db.quests()
 	for id in defs:
@@ -46,7 +56,9 @@ static func record(save: SaveGame, event: Dictionary) -> Array:
 		var prog: int = st.progress
 		match str(goal.get("type", "")):
 			"clear_stage":
-				if event.get("type") == "clear" and str(event.get("stage", "")) == str(goal.get("stage", "")):
+				var stage := str(goal.get("stage", ""))
+				if save.progress.cleared.has(stage) \
+						or (event.get("type") == "clear" and str(event.get("stage", "")) == stage):
 					prog = 1
 			"clear_with_hero":
 				if event.get("type") == "clear" and str(event.get("stage", "")) == str(goal.get("stage", "")) \
@@ -91,7 +103,8 @@ static func visible(save: SaveGame) -> Array:
 	return out
 
 
-## Pays a finished, unclaimed quest. Returns {id, coins, crystals, xp, item, item_coins}
+## Pays a finished, unclaimed quest. Returns {id, coins, crystals, xp, item, item_coins,
+## unlocked_done (ids of quests that became done because this claim opened them)}
 ## or {} when it can't be claimed. A full stash turns the item into coins.
 static func claim(save: SaveGame, id: String, rng: RandomNumberGenerator) -> Dictionary:
 	var def: Dictionary = Db.quests().get(id, {})
@@ -100,7 +113,7 @@ static func claim(save: SaveGame, id: String, rng: RandomNumberGenerator) -> Dic
 		return {}
 	var rw: Dictionary = def.get("reward", {})
 	var out := {"id": id, "coins": int(rw.get("coins", 0)), "crystals": int(rw.get("crystals", 0)),
-			"xp": int(rw.get("xp", 0)), "item": null, "item_coins": 0}
+			"xp": int(rw.get("xp", 0)), "item": null, "item_coins": 0, "unlocked_done": []}
 	if out.xp > 0:
 		var hero := save.roster.hero(save.active_hero)
 		if hero != null:
@@ -118,6 +131,8 @@ static func claim(save: SaveGame, id: String, rng: RandomNumberGenerator) -> Dic
 	save.coins += out.coins + out.item_coins
 	save.crystals += out.crystals
 	save.quests[id] = {"progress": st.progress, "done": true, "claimed": true}
+	# Unlocked quests pick up work already done; the ids are for the UI.
+	out["unlocked_done"] = refresh(save)
 	return out
 
 
