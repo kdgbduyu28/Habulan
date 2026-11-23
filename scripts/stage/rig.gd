@@ -15,9 +15,8 @@ const _FLASH_CODE := """
 shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 void fragment() {
-	// COLOR is the vertex colour (modulate) here; the texture is sampled by hand.
-	vec4 tex = texture(TEXTURE, UV);
-	COLOR = vec4(mix(tex.rgb * COLOR.rgb, vec3(1.0), flash), tex.a * COLOR.a);
+	// COLOR is already vertex colour (modulate) x texture here; just blend to white.
+	COLOR = vec4(mix(COLOR.rgb, vec3(1.0), flash), COLOR.a);
 }
 """
 
