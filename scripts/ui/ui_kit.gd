@@ -13,8 +13,13 @@ const OK := Color("#5fc46a")
 const TOUCH := 56
 
 
+static var _font: Font
+
+
 static func font() -> Font:
-	return Fx.font()
+	if _font == null and ResourceLoader.exists("res://assets/fonts/lilita_one.ttf"):
+		_font = load("res://assets/fonts/lilita_one.ttf") as Font
+	return _font
 
 
 static func box(color: Color, radius := 14, border := 0, border_color := Color.TRANSPARENT,
@@ -110,12 +115,9 @@ static func hbox(sep := 10) -> HBoxContainer:
 static func portrait(id: String, size := 64) -> Control:
 	var col := Color("#777777")
 	var initial := id.substr(0, 1).to_upper()
-	if Db.classes().has(id):
-		col = Db.hex_color(Db.class_def(id).get("portrait_color", "#777777"))
-		initial = Db.class_def(id).name.substr(0, 1)
-	elif Db.npcs().has(id):
-		col = Db.hex_color(Db.npcs()[id].get("portrait_color", "#777777"))
-		initial = Db.npcs()[id].name.substr(0, 1)
+	if Db.heroes().has(id):
+		col = Db.hex_color(Db.hero_def(id).get("portrait_color", "#777777"))
+		initial = str(Db.hero_def(id).get("name", id)).substr(0, 1)
 	elif Db.enemies().has(id):
 		col = Db.hex_color(Db.enemy(id).get("tint", "#777777")).darkened(0.2)
 		initial = Db.enemy(id).name.substr(0, 1)

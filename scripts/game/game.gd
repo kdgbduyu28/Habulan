@@ -1,151 +1,87 @@
 extends Node
-## Autoload "Game": the loaded save, the run in progress, and scene flow.
-
-signal gold_changed(gold: int)
-signal potions_changed(potions: int, slots: int)
-signal run_ended(result: Dictionary)
-signal hero_changed(class_id: String)
+## Autoload "Game": the loaded save, the stage run in progress, and scene flow.
 
 const SAVE_PATH := "user://save.json"
-const OVERWORLD := "res://scenes/overworld.tscn"
-const DUNGEON := "res://scenes/dungeon.tscn"
-const TITLE := "res://scenes/title.tscn"
+const LOBBY := "res://scenes/lobby.tscn"
+const STAGE := "res://scenes/stage.tscn"
 
 var save: SaveGame
-var run: RunLedger
-var last_result := {}   # the latest settled run, shown once by the overworld
+var run: RunState   # null outside a stage
 var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.randomize()
-	load_save()
-
-
-func load_save() -> void:
 	save = SaveGame.load_from(SAVE_PATH)
-	if not save.last_result.is_empty():
-		last_result = save.last_result
-		save.last_result = {}
-		persist()
-	_apply_settings()
+	apply_settings()
 
 
-func has_save_file() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
-
-
-func new_game() -> void:
-	save = SaveGame.new()
-	run = null
-	last_result = {}
-	persist()
-	_apply_settings()
-
-
-func _apply_settings() -> void:
-	var q: String = save.settings.get("quality", "")
+func apply_settings() -> void:
+	var q: String = str(save.settings.get("quality", ""))
 	Display.apply_profile(q if q != "" else Display.default_profile())
 	Audio.apply_settings(save.settings)
 
 
-func hero() -> HeroState:
-	return save.active()
+# --- heroes --------------------------------------------------------------------------
 
-
-func set_active_hero(class_id: String) -> void:
-	if class_id in Roster.CLASS_IDS and class_id != save.active_hero:
-		save.active_hero = class_id
+func set_active_hero(id: String) -> void:
+	if id in Roster.HERO_IDS and id != save.active_hero:
+		save.active_hero = id
 		persist()
-		hero_changed.emit(class_id)
 
 
-func stats(class_id: String = "") -> StatBlock:
-	var h := save.roster.hero(class_id if class_id != "" else save.active_hero)
+func stats(hero_id := "") -> StatBlock:
+	var h := save.roster.hero(hero_id if hero_id != "" else save.active_hero)
 	return HeroStats.compute(h, save.stash)
 
 
-func legendaries(class_id: String = "") -> Array:
-	var h := save.roster.hero(class_id if class_id != "" else save.active_hero)
-	return HeroStats.legendaries(h, save.stash)
+# --- stage runs ----------------------------------------------------------------------
+
+## Opens a stage. A locked stage is refused unless `force` (dev / smoke runs).
+func start_stage(stage_id: String, force := false) -> void:
+	if Db.stage(stage_id).is_empty():
+		push_warning("Game: unknown stage '%s'" % stage_id)
+		return
+	if not force and not save.progress.is_unlocked(stage_id):
+		push_warning("Game: stage '%s' is locked" % stage_id)
+		return
+	make_run(stage_id)
+	get_tree().paused = false
+	get_tree().change_scene_to_file(STAGE)
 
 
-# --- runs ----------------------------------------------------------------------------
-
-func begin_run(dungeon_id: String, class_id: String) -> void:
-	set_active_hero(class_id)
-	run = RunLedger.new(class_id, dungeon_id)
-	save.active_run = run.to_dict()
-	persist()
-	get_tree().change_scene_to_file(DUNGEON)
+## Creates the RunState for a stage with the active hero (no scene change).
+func make_run(stage_id: String) -> RunState:
+	run = RunState.new(stage_id, save.active_hero)
+	return run
 
 
-func in_run() -> bool:
-	return run != null and not run.resolved
-
-
-func end_run(outcome: String) -> Dictionary:
+## Settles the current run into the save, persists and clears the run.
+## outcome is "clear", "quit" or "fail". Returns StageResult.settle's dictionary.
+func finish_stage(outcome: String) -> Dictionary:
 	if run == null:
 		return {}
-	var result := run.resolve(outcome, save)
-	if result.is_empty():
-		return {}
+	var result := StageResult.settle(save, run, outcome, rng)
 	run = null
-	last_result = result
 	persist()
-	gold_changed.emit(save.gold)
-	run_ended.emit(result)
 	return result
 
 
-func current_dungeon() -> Dictionary:
-	return Db.dungeon(run.dungeon_id) if run != null else {}
-
-
-func add_run_gold(amount: int) -> void:
-	if in_run():
-		run.gold += amount
-		gold_changed.emit(save.gold + run.gold)
-	else:
-		save.gold += amount
-		gold_changed.emit(save.gold)
-
-
-func add_run_xp(amount: int) -> void:
-	if in_run():
-		run.xp += amount
-	else:
-		var h := hero()
-		var v := XpCurve.add(h.level, h.xp, amount)
-		h.level = v.x
-		h.xp = v.y
-
-
-func mark_met(enemy_id: String) -> void:
-	save.bestiary[enemy_id] = true
-
-
-func use_potion() -> bool:
-	if save.potions <= 0:
+## Pays for a continue (run coins first, then the wallet). False when it can't be afforded.
+func pay_continue() -> bool:
+	if run == null or not run.can_continue(save.coins):
 		return false
-	save.potions -= 1
-	potions_changed.emit(save.potions, save.potion_slots)
-	return true
-
-
-func add_potion() -> bool:
-	if save.potions >= save.potion_slots:
-		return false
-	save.potions += 1
-	potions_changed.emit(save.potions, save.potion_slots)
-	return true
-
-
-func refill_potions() -> void:
-	save.potions = save.potion_slots
-	potions_changed.emit(save.potions, save.potion_slots)
+	var owed := run.pay_continue(save.coins)
+	save.coins = maxi(save.coins - owed, 0)
 	persist()
+	return true
+
+
+func go_lobby() -> void:
+	run = null
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LOBBY)
 
 
 # --- saving --------------------------------------------------------------------------
@@ -153,8 +89,6 @@ func refill_potions() -> void:
 func persist() -> void:
 	if save == null:
 		return
-	if in_run():
-		save.active_run = run.to_dict()
 	var err := save.save_to(SAVE_PATH)
 	if err != OK:
 		push_warning("Game: save failed (%s)" % error_string(err))
@@ -164,15 +98,3 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST:
 			persist()
-
-
-# --- scenes --------------------------------------------------------------------------
-
-func go_overworld() -> void:
-	get_tree().paused = false
-	get_tree().change_scene_to_file(OVERWORLD)
-
-
-func go_title() -> void:
-	get_tree().paused = false
-	get_tree().change_scene_to_file(TITLE)

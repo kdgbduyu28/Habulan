@@ -1,0 +1,111 @@
+class_name PlaceholderArt
+extends RefCounted
+## Flat-colour stand-in art in the moonlit purple / forest green palette. Static helpers:
+## `draw_*` take the CanvasItem that is inside its _draw(); the others build nodes.
+## Later tasks add villager, pickup, crown and portrait helpers here.
+
+const SKY_TOP := Color("#1b1030")
+const SKY_BOTTOM := Color("#3b1f5c")
+const HILLS_FAR := Color("#2a1846")
+const HILLS_MID := Color("#1c3326")
+const TREES := Color("#1f3a2a")
+const TREES_NEAR := Color("#16291e")
+const GROUND_TOP := Color("#3f6b3a")
+const GROUND_BODY := Color("#2b2233")
+const PLATFORM := Color("#6b4a2b")
+const PLATFORM_TOP := Color("#8a6a3f")
+const MOON := Color("#f2e9c9")
+const GOLD := Color("#e0a54a")
+
+const BOTTOM_Y := 1000.0  # silhouettes and ground fill down to here
+
+
+static func poly(points: PackedVector2Array, color: Color) -> Polygon2D:
+	var p := Polygon2D.new()
+	p.polygon = points
+	p.color = color
+	return p
+
+
+static func rect(x: float, y: float, w: float, h: float, color: Color) -> Polygon2D:
+	return poly(PackedVector2Array([
+		Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)]), color)
+
+
+## Rolling hills: a jagged ridge between min_h and max_h above base_y, filled downward.
+static func draw_hills(c: CanvasItem, width: float, base_y: float, color: Color, seed_v: int,
+		min_h: float, max_h: float, step: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var pts := PackedVector2Array()
+	var x := 0.0
+	while x <= width + step:
+		pts.append(Vector2(x, base_y - rng.randf_range(min_h, max_h)))
+		x += step
+	pts.append(Vector2(x, BOTTOM_Y))
+	pts.append(Vector2(0, BOTTOM_Y))
+	c.draw_colored_polygon(pts, color)
+
+
+## A row of pine-like trees (trunk + two stacked triangles) standing on base_y.
+static func draw_trees(c: CanvasItem, width: float, base_y: float, color: Color, seed_v: int,
+		min_h: float, max_h: float, gap: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var x := 0.0
+	while x < width:
+		var h := rng.randf_range(min_h, max_h)
+		var w := h * 0.42
+		c.draw_rect(Rect2(x - w * 0.07, base_y - h * 0.18, w * 0.14, h * 0.18 + 400.0), color)
+		c.draw_colored_polygon(PackedVector2Array([
+			Vector2(x - w * 0.5, base_y - h * 0.15), Vector2(x, base_y - h * 0.68),
+			Vector2(x + w * 0.5, base_y - h * 0.15)]), color)
+		c.draw_colored_polygon(PackedVector2Array([
+			Vector2(x - w * 0.38, base_y - h * 0.5), Vector2(x, base_y - h),
+			Vector2(x + w * 0.38, base_y - h * 0.5)]), color)
+		x += rng.randf_range(gap * 0.6, gap * 1.4)
+
+
+static func draw_sky(c: CanvasItem, size: Vector2) -> void:
+	var cols := PackedColorArray([SKY_TOP, SKY_TOP, SKY_BOTTOM, SKY_BOTTOM])
+	c.draw_polygon(PackedVector2Array([
+		Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, size.y), Vector2(0, size.y)]), cols)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 60:
+		var p := Vector2(rng.randf() * size.x, rng.randf() * size.y * 0.55)
+		c.draw_circle(p, rng.randf_range(0.8, 1.8), Color(1, 1, 1, rng.randf_range(0.25, 0.7)))
+
+
+static func draw_moon(c: CanvasItem, center: Vector2, radius: float) -> void:
+	c.draw_circle(center, radius * 1.9, Color(MOON, 0.06))
+	c.draw_circle(center, radius * 1.4, Color(MOON, 0.1))
+	c.draw_circle(center, radius, MOON)
+	c.draw_circle(center + Vector2(-radius * 0.3, -radius * 0.1), radius * 0.2, Color("#d9cfae"))
+	c.draw_circle(center + Vector2(radius * 0.25, radius * 0.3), radius * 0.14, Color("#d9cfae"))
+
+
+## Ground span: grass strip over a dark body, local origin at (x0, top).
+static func ground_visual(width: float) -> Node2D:
+	var n := Node2D.new()
+	n.add_child(rect(0, 0, width, BOTTOM_Y, GROUND_BODY))
+	n.add_child(rect(0, 0, width, 14, GROUND_TOP))
+	return n
+
+
+## One-way platform visual, local origin at its top-left.
+static func platform_visual(width: float, thickness: float) -> Node2D:
+	var n := Node2D.new()
+	n.add_child(rect(0, 0, width, thickness, PLATFORM))
+	n.add_child(rect(0, 0, width, 6, PLATFORM_TOP))
+	return n
+
+
+## Goal flag standing on base_y at the node's origin.
+static func end_marker() -> Node2D:
+	var n := Node2D.new()
+	n.add_child(rect(-4, -220, 8, 220, Color("#d8d0c0")))
+	n.add_child(poly(PackedVector2Array([
+		Vector2(4, -220), Vector2(90, -190), Vector2(4, -160)]), GOLD))
+	n.add_child(rect(-26, -10, 52, 10, PLATFORM))
+	return n
