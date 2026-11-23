@@ -46,9 +46,10 @@ static func affixes() -> Dictionary:
 	return _table("affixes")
 
 
-## Still read by Item/LootRoller until the loot rewrite drops legendaries.
-static func legendaries() -> Dictionary:
-	return _table("legendaries")
+## Misteryosong Tao's stock: every entry of data/shop.json.
+static func shop_entries() -> Array:
+	var v: Variant = _table("shop").get("entries", [])
+	return v if v is Array else []
 
 
 static func enemy(id: String) -> Dictionary:

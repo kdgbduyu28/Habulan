@@ -1,13 +1,10 @@
 {
-  "bolo": {"name": "Bolo", "slot": "weapon", "classes": ["barbarian"], "stats": {"power": 6}},
-  "itak": {"name": "Itak", "slot": "weapon", "classes": ["barbarian"], "stats": {"power": 7, "max_hp": 5}},
-  "tungkod": {"name": "Tungkod", "slot": "weapon", "classes": ["mage"], "stats": {"power": 6}},
-  "baston_ng_babaylan": {"name": "Baston ng Babaylan", "slot": "weapon", "classes": ["mage"], "stats": {"power": 7}},
-  "pana_kahoy": {"name": "Panang Kahoy", "slot": "weapon", "classes": ["archer"], "stats": {"power": 6}},
-  "pana_bakal": {"name": "Panang Bakal", "slot": "weapon", "classes": ["archer"], "stats": {"power": 7}},
-  "damit_tela": {"name": "Damit na Tela", "slot": "armour", "classes": ["barbarian", "mage", "archer"], "stats": {"defence": 3}},
-  "katad": {"name": "Katad na Baluti", "slot": "armour", "classes": ["barbarian", "mage", "archer"], "stats": {"defence": 5}},
-  "baluti": {"name": "Baluting Bakal", "slot": "armour", "classes": ["barbarian", "mage", "archer"], "stats": {"defence": 8, "move_speed": -0.03}},
-  "anting_anting": {"name": "Anting-anting", "slot": "amulet", "classes": ["barbarian", "mage", "archer"], "stats": {"max_hp": 15}},
-  "agimat": {"name": "Agimat", "slot": "amulet", "classes": ["barbarian", "mage", "archer"], "stats": {"max_hp": 10, "power": 1}}
+  "goma_tsinelas": {"name": "Goma Tsinelas", "slot": "weapon", "heroes": ["totoy"], "stats": {"power": 6}},
+  "bayabas_tirador": {"name": "Bayabas Tirador", "slot": "weapon", "heroes": ["nene"], "stats": {"power": 6}},
+  "lumang_teks": {"name": "Lumang Teks", "slot": "weapon", "heroes": ["teks"], "stats": {"power": 6}},
+  "kamiseta": {"name": "Kamiseta", "slot": "armour", "heroes": ["totoy", "nene", "teks"], "stats": {"max_hp": 20}},
+  "kapote": {"name": "Kapote", "slot": "armour", "heroes": ["totoy", "nene", "teks"], "stats": {"max_hp": 30, "defence": 3}},
+  "anting_anting": {"name": "Anting Anting", "slot": "accessory", "heroes": ["totoy", "nene", "teks"], "stats": {"crit_chance": 0.05}},
+  "pulseras": {"name": "Pulseras", "slot": "accessory", "heroes": ["totoy", "nene", "teks"], "stats": {"attack_speed": 0.08}},
+  "salakot": {"name": "Salakot", "slot": "accessory", "heroes": ["totoy", "nene", "teks"], "stats": {"move_speed": 0.06}}
 }

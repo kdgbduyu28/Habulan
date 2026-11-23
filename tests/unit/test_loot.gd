@@ -1,103 +1,104 @@
 extends GutTest
 
-const ROLLS := 2000
+const ROLLS := 1000
 
 var rng: RandomNumberGenerator
 var roller: LootRoller
-var d1: Dictionary
-var d2: Dictionary
+var stage := {"item_level": 4}
 
 
 func before_each() -> void:
 	rng = RandomNumberGenerator.new()
 	rng.seed = 7
 	roller = LootRoller.new(rng)
-	d1 = Db.dungeon("punso_ng_duwende")
-	d2 = Db.dungeon("kweba_sa_sapa")
 
 
-func test_boss_never_common() -> void:
+func test_chest_never_common() -> void:
 	for n in ROLLS:
-		var it := roller.roll_item("boss", d2, "mage", "u%d" % n)
-		assert_not_null(it)
-		if it.rarity == Item.Rarity.COMMON:
-			fail_test("boss dropped a common")
+		if roller.roll_chest(stage, "teks").rarity == Item.Rarity.COMMON:
+			fail_test("chest dropped a common")
 			return
 	pass_test("no commons")
 
 
-func test_boss_drop_is_usable_by_hero() -> void:
-	for n in 500:
-		var it := roller.roll_item("boss", d1, "archer", "u%d" % n)
-		if not it.can_equip("archer"):
-			fail_test("boss dropped %s for archer" % it.base_id)
-			return
+func test_chest_item_is_usable_by_hero() -> void:
+	for hero in Roster.HERO_IDS:
+		for n in 300:
+			var it := roller.roll_chest(stage, hero)
+			if not it.can_equip(hero):
+				fail_test("chest dropped %s for %s" % [it.base_id, hero])
+				return
 	pass_test("all usable")
 
 
-func test_rarity_clamped_to_max_rarity() -> void:
-	for n in ROLLS:
-		var it := roller.roll_item("boss", d1, "barbarian", "u%d" % n)
-		if it.rarity > int(d1.max_rarity):
-			fail_test("rarity %d over D1 max" % it.rarity)
-			return
-	pass_test("clamped")
+func test_chest_uses_stage_item_level() -> void:
+	for n in 100:
+		assert_eq(roller.roll_chest(stage, "totoy").item_level, 4)
 
 
 func test_affix_counts_by_rarity() -> void:
 	for n in ROLLS:
-		var it := roller.roll_item("chest", d2, "barbarian", "u%d" % n)
-		assert_eq(it.affixes.size(), [0, 1, 2, 3][it.rarity])
+		var rarity := n % 4
+		var it := roller.make_item("kapote", rarity, 3, "u%d" % n)
+		assert_eq(it.affixes.size(), [0, 1, 2, 3][rarity])
 		var ids := {}
 		for a in it.affixes:
-			if ids.has(a.id):
-				fail_test("duplicate affix %s" % a.id)
+			if ids.has(a.id) or not Db.affixes().has(a.id):
+				fail_test("duplicate or unknown affix %s" % a.id)
 				return
 			ids[a.id] = true
 
 
-func test_legendary_has_effect_for_class() -> void:
-	var seen := 0
+func test_make_item_fields() -> void:
+	var it := roller.make_item("salakot", 1, 5)
+	assert_eq(it.base_id, "salakot")
+	assert_eq(it.rarity, 1)
+	assert_eq(it.item_level, 5)
+	assert_ne(it.uid, "")
+
+
+func test_all_chest_rarities_appear() -> void:
+	var seen := {}
 	for n in ROLLS:
-		var it := roller.roll_item("boss", d2, "mage", "u%d" % n)
-		if it.rarity == Item.Rarity.LEGENDARY:
-			seen += 1
-			assert_ne(it.legendary_id, "")
-			assert_eq(Db.legendaries()[it.legendary_id]["class"], "mage")
-	assert_gt(seen, 0, "some legendaries over %d boss rolls" % ROLLS)
-
-
-func test_ambient_never_drops_gear() -> void:
-	for n in ROLLS:
-		assert_null(roller.roll_item("ambient", d2, "barbarian"))
-
-
-func test_normal_drop_rate_near_12_percent() -> void:
-	var drops := 0
-	for n in ROLLS:
-		if roller.roll_item("normal", d2, "barbarian", "u%d" % n) != null:
-			drops += 1
-	assert_between(drops, int(ROLLS * 0.09), int(ROLLS * 0.15))
-
-
-func test_item_level_near_recommended() -> void:
-	for n in 300:
-		var it := roller.roll_item("boss", d2, "mage", "u%d" % n)
-		assert_between(it.item_level, 4, 6)
+		seen[roller.roll_chest(stage, "nene").rarity] = true
+	assert_true(seen.has(1) and seen.has(2) and seen.has(3))
 
 
 func test_item_roundtrip_dict() -> void:
-	var it := roller.roll_item("boss", d2, "barbarian", "abc")
+	var it := roller.make_item("anting_anting", 3, 2, "abc")
 	var back := Item.from_dict(it.to_dict())
 	assert_eq(back.uid, it.uid)
 	assert_eq(back.base_id, it.base_id)
 	assert_eq(back.rarity, it.rarity)
 	assert_eq(back.item_level, it.item_level)
 	assert_eq(back.affixes, it.affixes)
-	assert_eq(back.legendary_id, it.legendary_id)
 
 
-func test_gold_by_source() -> void:
-	for n in 200:
-		assert_between(roller.roll_gold(d1, "normal"), 2, 5)
-		assert_between(roller.roll_gold(d1, "boss"), 30, 75)
+func test_old_legendary_key_ignored() -> void:
+	var d := roller.make_item("kamiseta", 3, 1, "x").to_dict()
+	d["legendary_id"] = "old_thing"
+	var back := Item.from_dict(d)
+	assert_eq(back.base_id, "kamiseta")
+	assert_false(back.to_dict().has("legendary_id"))
+
+
+func test_base_slots_and_heroes() -> void:
+	var bases := Db.item_bases()
+	assert_eq(bases.size(), 8)
+	assert_eq(bases.goma_tsinelas.heroes, ["totoy"])
+	assert_eq(bases.salakot.slot, "accessory")
+	var it := roller.make_item("lumang_teks", 0, 1)
+	assert_true(it.can_equip("teks"))
+	assert_false(it.can_equip("nene"))
+	assert_eq(it.display_name(), "Lumang Teks")
+
+
+func test_sell_pays_coins_and_refuses_worn() -> void:
+	var save := SaveGame.new()
+	var it := roller.make_item("kapote", 1, 2, "k1")
+	save.stash.add(it)
+	save.roster.equip("nene", "k1", save.stash)
+	assert_eq(Shop.sell(save, "k1"), 0)
+	save.roster.unequip("nene", "armour")
+	assert_eq(Shop.sell(save, "k1"), 27)  # (5 + 2*2) * 3
+	assert_eq(save.coins, 27)

@@ -9,7 +9,7 @@ func before_each() -> void:
 	rng.seed = 42
 
 
-func _item(uid: String, base := "katad") -> Item:
+func _item(uid: String, base := "kamiseta") -> Item:
 	var i := Item.new()
 	i.uid = uid
 	i.base_id = base
@@ -95,6 +95,6 @@ func test_duplicate_uid_rejected() -> void:
 
 func test_stash_roundtrip() -> void:
 	var s := Stash.new()
-	s.add(_item("a", "bolo"))
+	s.add(_item("a", "goma_tsinelas"))
 	var s2 := Stash.from_dict(s.to_dict())
-	assert_eq(s2.get_item("a").base_id, "bolo")
+	assert_eq(s2.get_item("a").base_id, "goma_tsinelas")
