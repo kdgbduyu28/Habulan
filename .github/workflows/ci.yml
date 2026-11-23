@@ -1,0 +1,108 @@
+name: CI
+
+# Every push and pull request: unit tests, a headless smoke run of every scene, and a Web
+# export. Pushes to main also deploy the Web build to https://habulan.pages.dev.
+# (Version tags are handled by release.yml, which builds the APK.)
+#
+# To deploy from CI, add to the repository (Settings > Secrets and variables > Actions):
+#   secret   CLOUDFLARE_API_TOKEN   (Cloudflare token with "Cloudflare Pages: Edit")
+#   variable CLOUDFLARE_ACCOUNT_ID
+# Without them the deploy job is skipped with a notice; everything else still runs.
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test, smoke, export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-godot
+
+      - name: Unit tests (GUT)
+        run: |
+          "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+
+      - name: Smoke-run every scene
+        run: ./tools/smoke.sh
+
+      - name: Export Web build
+        run: ./scripts/release.sh --no-deploy --no-tests
+
+      - name: Check Web build size
+        run: |
+          size=$(du -sm build/web | cut -f1)
+          echo "Web build: ${size} MB"
+          echo "### Web build: ${size} MB" >> "$GITHUB_STEP_SUMMARY"
+          largest=$(find build/web -type f -size +25M | head -1)
+          if [[ -n "$largest" ]]; then
+            echo "::error::$largest is over Cloudflare Pages' 25 MiB file limit"
+            exit 1
+          fi
+
+      - name: Upload smoke logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: build/smoke
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: build/web
+          retention-days: 7
+
+  deploy:
+    name: Deploy to habulan.pages.dev
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-pages
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://habulan.pages.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Skip without Cloudflare credentials
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN secret is not set; skipping the deploy."
+
+      - uses: actions/download-artifact@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          name: web-build
+          path: build/web
+
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: '22'
+
+      - name: Deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          npx --yes wrangler@4 pages deploy build/web --project-name habulan --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-message "${COMMIT_MSG%%$'\n'*}" \
+            --commit-dirty=true </dev/null

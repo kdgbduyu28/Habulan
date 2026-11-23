@@ -40,6 +40,25 @@ Run the tests:
 
 Performance check scene: `scenes/debug/perf_spike.tscn` (20 enemies + FPS overlay).
 
+Smoke-run every scene headless (fails on any script error):
+
+```bash
+./tools/smoke.sh
+```
+
+## CI/CD (GitHub Actions)
+
+- **CI** (`.github/workflows/ci.yml`), on every push and pull request: unit tests, the
+  scene smoke run, a Web export and a check that no file exceeds Cloudflare's 25 MiB limit.
+  The Web build is kept as a run artifact for 7 days.
+- **Deploy**, on pushes to `main` after CI passes: the Web build goes to
+  https://habulan.pages.dev. It needs the repository secret `CLOUDFLARE_API_TOKEN`
+  (Cloudflare Pages: Edit) and the variable `CLOUDFLARE_ACCOUNT_ID`; without them the
+  deploy is skipped with a notice.
+- **Release** (`.github/workflows/release.yml`), on `v*` tags: tests, then a signed APK and
+  a zipped Web build attached to a GitHub Release.
+- Both share `.github/actions/setup-godot` (cached Godot 4.7.2 + export templates).
+
 ## Release
 
 ```bash
