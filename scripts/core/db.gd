@@ -38,6 +38,15 @@ static func enemies() -> Dictionary:
 	return _table("enemies")
 
 
+static func quests() -> Dictionary:
+	return _table("quests")
+
+
+## Ermitanyo's lines: id -> [{speaker, text}, ...].
+static func dialogue() -> Dictionary:
+	return _table("dialogue")
+
+
 static func item_bases() -> Dictionary:
 	return _table("item_bases")
 

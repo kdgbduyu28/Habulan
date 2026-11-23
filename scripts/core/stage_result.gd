@@ -15,6 +15,7 @@ static func settle(save: SaveGame, run: RunState, outcome: String, rng: RandomNu
 	for id in run.kills:
 		save.bestiary[str(id)] = true
 	if outcome != "clear":
+		_record_quests(save, run, false, result)
 		return result
 
 	var layout := StageLayout.from_dict(Db.stage(run.stage_id))
@@ -66,7 +67,7 @@ static func settle(save: SaveGame, run: RunState, outcome: String, rng: RandomNu
 	prog.cleared[run.stage_id] = true
 	for sid in run.secrets_found:
 		prog.secrets[str(sid)] = true
-	# Quest events are added with the quests rules; quests_completed stays empty until then.
+	_record_quests(save, run, true, result)
 	return result
 
 
@@ -92,3 +93,18 @@ static func _record_stats(save: SaveGame, run: RunState, outcome: String) -> voi
 		"best_time": best,
 		"heroes": heroes,
 	}
+
+
+## Kills and villagers count on every outcome; the clear event only on a clear.
+## Called after stars/progress are merged so star goals see the new stars.
+static func _record_quests(save: SaveGame, run: RunState, cleared: bool, result: Dictionary) -> void:
+	var done: Array = []
+	if cleared:
+		done.append_array(Quests.record(save, {"type": "clear", "stage": run.stage_id, "hero": run.hero_id}))
+	for id in run.kills:
+		done.append_array(Quests.record(save, {"type": "kills", "enemy": str(id), "count": int(run.kills[id])}))
+	if run.villagers_freed > 0:
+		done.append_array(Quests.record(save, {"type": "villagers", "count": run.villagers_freed}))
+	for q in done:
+		if not result.quests_completed.has(q):
+			result.quests_completed.append(q)

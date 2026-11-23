@@ -1,0 +1,136 @@
+{
+ "intro": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Ah, a visitor. Come, anak, sit by my fire."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "The Haunted Forest has grown dark. The Aswang Queen rules it now."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "Her halimaw prowl the trails and take our villagers."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "But children with brave hearts can still turn the tide."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "Totoy, Nene, Boy Teks: your street games are stronger than you know."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "Take my quests. I will watch over you."
+  }
+ ],
+ "pre_boss": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Careful, anak. Her lair is just ahead."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "The Aswang Queen hates light and loves the dark."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "Stay moving, keep your shield up, and strike when she opens up."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "Hold on to your courage. Go."
+  }
+ ],
+ "after_boss": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "You did it. The forest breathes again."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "The Queen is gone, and the trails are free."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "But darker places lie beyond these trees, anak."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "text": "Rest well. The road will call you soon."
+  }
+ ],
+ "quest_m1": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Start at the Forest Trail. Easy steps, anak."
+  }
+ ],
+ "quest_m2": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "The Spooky Grove is quiet. Too quiet."
+  }
+ ],
+ "quest_m3": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "A witch lives in that hut. Bring bawang, just in case."
+  }
+ ],
+ "quest_m4": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "The Shadow Woods hide many eyes. Trust your own."
+  }
+ ],
+ "quest_m5": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Now face her, the Aswang Queen. End this."
+  }
+ ],
+ "quest_s_villagers": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Many villagers are lost. Free ten, and I will thank you."
+  }
+ ],
+ "quest_s_bats": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "The bats are a nuisance. Clear fifty from the sky."
+  }
+ ],
+ "quest_s_totoy": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Totoy, test your tsinelas and pot-lid shield on the Trail."
+  }
+ ],
+ "quest_s_nene": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Nene, your slingshot is sharp. Show the Grove."
+  }
+ ],
+ "quest_s_teks": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Boy Teks, let your cards and tops fly in the Hut."
+  }
+ ],
+ "quest_s_star_13": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Earn every star in the Witch's Hut. A perfect run."
+  }
+ ],
+ "quest_s_world1": [
+  {
+   "speaker": "Ermitanyo",
+   "text": "Gather fifteen stars in this forest. A great prize awaits."
+  }
+ ]
+}

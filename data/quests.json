@@ -1,0 +1,170 @@
+{
+ "m1": {
+  "id": "m1",
+  "kind": "main",
+  "title": "Into the Forest",
+  "text": "Clear the Forest Trail (1-1).",
+  "goal": {
+   "type": "clear_stage",
+   "stage": "1-1"
+  },
+  "reward": {
+   "coins": 50
+  }
+ },
+ "m2": {
+  "id": "m2",
+  "kind": "main",
+  "title": "The Spooky Grove",
+  "text": "Clear the Spooky Grove (1-2).",
+  "requires": "m1",
+  "goal": {
+   "type": "clear_stage",
+   "stage": "1-2"
+  },
+  "reward": {
+   "coins": 60
+  }
+ },
+ "m3": {
+  "id": "m3",
+  "kind": "main",
+  "title": "The Witch's Hut",
+  "text": "Clear the Witch's Hut (1-3).",
+  "requires": "m2",
+  "goal": {
+   "type": "clear_stage",
+   "stage": "1-3"
+  },
+  "reward": {
+   "coins": 80,
+   "crystals": 1
+  }
+ },
+ "m4": {
+  "id": "m4",
+  "kind": "main",
+  "title": "Shadow Woods",
+  "text": "Clear the Shadow Woods (1-4).",
+  "requires": "m3",
+  "goal": {
+   "type": "clear_stage",
+   "stage": "1-4"
+  },
+  "reward": {
+   "coins": 100
+  }
+ },
+ "m5": {
+  "id": "m5",
+  "kind": "main",
+  "title": "The Aswang Queen",
+  "text": "Defeat the Aswang Queen (1-B).",
+  "requires": "m4",
+  "goal": {
+   "type": "clear_stage",
+   "stage": "1-B"
+  },
+  "reward": {
+   "coins": 100,
+   "crystals": 3
+  }
+ },
+ "s_villagers": {
+  "id": "s_villagers",
+  "kind": "side",
+  "title": "Lost Villagers",
+  "text": "Free 10 villagers in total.",
+  "goal": {
+   "type": "free_villagers",
+   "count": 10
+  },
+  "reward": {
+   "coins": 100
+  }
+ },
+ "s_bats": {
+  "id": "s_bats",
+  "kind": "side",
+  "title": "Bat Trouble",
+  "text": "Defeat 50 bats.",
+  "goal": {
+   "type": "kill",
+   "enemy": "bat",
+   "count": 50
+  },
+  "reward": {
+   "coins": 60
+  }
+ },
+ "s_totoy": {
+  "id": "s_totoy",
+  "kind": "side",
+  "title": "Totoy's Trail",
+  "text": "Clear 1-1 with Totoy.",
+  "goal": {
+   "type": "clear_with_hero",
+   "stage": "1-1",
+   "hero": "totoy"
+  },
+  "reward": {
+   "xp": 80
+  }
+ },
+ "s_nene": {
+  "id": "s_nene",
+  "kind": "side",
+  "title": "Nene's Grove",
+  "text": "Clear 1-2 with Nene.",
+  "goal": {
+   "type": "clear_with_hero",
+   "stage": "1-2",
+   "hero": "nene"
+  },
+  "reward": {
+   "xp": 80
+  }
+ },
+ "s_teks": {
+  "id": "s_teks",
+  "kind": "side",
+  "title": "Teks and Trumpo",
+  "text": "Clear 1-3 with Boy Teks.",
+  "goal": {
+   "type": "clear_with_hero",
+   "stage": "1-3",
+   "hero": "teks"
+  },
+  "reward": {
+   "xp": 80
+  }
+ },
+ "s_star_13": {
+  "id": "s_star_13",
+  "kind": "side",
+  "title": "Witch's Hut, Perfected",
+  "text": "Earn all 3 stars on 1-3.",
+  "goal": {
+   "type": "stage_stars",
+   "stage": "1-3",
+   "stars": 3
+  },
+  "reward": {
+   "crystals": 2
+  }
+ },
+ "s_world1": {
+  "id": "s_world1",
+  "kind": "side",
+  "title": "Master of the Haunted Forest",
+  "text": "Earn 15 stars in World 1.",
+  "goal": {
+   "type": "world_stars",
+   "world": 1,
+   "stars": 15
+  },
+  "reward": {
+   "item_rarity": "epic"
+  }
+ }
+}
