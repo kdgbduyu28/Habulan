@@ -288,6 +288,54 @@
    "mode": "flood",
    "flip": false,
    "out": "res://assets/sprites/icons/teks_special.png"
+  },
+  {
+   "id": "totoy_lobby",
+   "sheet": "heroes",
+   "rect": [40, 0, 440, 400],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/lobby/totoy.png"
+  },
+  {
+   "id": "nene_lobby",
+   "sheet": "heroes",
+   "rect": [555, 0, 395, 400],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/lobby/nene.png"
+  },
+  {
+   "id": "teks_lobby",
+   "sheet": "heroes",
+   "rect": [1030, 0, 450, 400],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/lobby/teks.png"
+  },
+  {
+   "id": "totoy_face",
+   "sheet": "heroes",
+   "rect": [165, 662, 118, 135],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/faces/totoy.png"
+  },
+  {
+   "id": "nene_face",
+   "sheet": "heroes",
+   "rect": [695, 665, 190, 135],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/faces/nene.png"
+  },
+  {
+   "id": "teks_face",
+   "sheet": "heroes",
+   "rect": [1297, 690, 100, 112],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/faces/teks.png"
   }
  ]
 }
