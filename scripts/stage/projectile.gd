@@ -17,7 +17,7 @@ const FX_DIR := "res://assets/sprites/fx/"
 var team := "hero"
 var damage := 1
 var speed := 600.0
-var gravity := 0.0
+var fall_gravity := 0.0
 var lifetime := 1.0
 var pierce := 0
 var homing := 0.0
@@ -45,7 +45,7 @@ static func spawn(parent: Node, at: Vector2, dir: Vector2, spec: Dictionary, p_t
 	p.team = p_team
 	p.damage = int(spec.get("damage", 1))
 	p.speed = float(spec.get("speed", 600.0))
-	p.gravity = float(spec.get("gravity", 0.0))
+	p.fall_gravity = float(spec.get("gravity", 0.0))
 	p.lifetime = float(spec.get("lifetime", 1.0))
 	p.pierce = int(spec.get("pierce", 0))
 	p.homing = float(spec.get("homing", 0.0))
@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if homing > 0.0:
 		_steer(delta)
-	velocity.y += gravity * delta
+	velocity.y += fall_gravity * delta
 	global_position += velocity * delta
 	if spin != 0.0:
 		rotation += spin * delta
