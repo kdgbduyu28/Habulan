@@ -1,7 +1,7 @@
 {
   "bat": {
     "name": "Paniki", "hp": 12, "contact": 8, "speed": 220, "xp": 2, "coin_chance": 0.2, "rig": "bat",
-    "tags": ["aswang"],
+    "flying": true, "tags": ["aswang"],
     "lore": "Night-flyers that follow the smell of an aswang's hunt through the trees.",
     "weakness": "Fragile. One or two shots bring them down."
   },
@@ -14,7 +14,7 @@
   },
   "flier": {
     "name": "Wakwak", "hp": 40, "contact": 14, "hover_height": 180, "swoop_every": 3.0, "telegraph": 0.5,
-    "xp": 6, "coin_chance": 0.5, "rig": "aswang_flier", "tags": ["aswang"],
+    "xp": 6, "coin_chance": 0.5, "rig": "aswang_flier", "flying": true, "speed": 200, "tags": ["aswang"],
     "lore": "A winged aswang that circles above the village and dives for the unwary.",
     "weakness": "Flashes before it swoops. Step aside, then shoot."
   },
