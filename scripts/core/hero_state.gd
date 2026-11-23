@@ -48,10 +48,12 @@ static func from_dict(d: Dictionary) -> HeroState:
 	var h := HeroState.new(str(d.get("hero_id", "")))
 	h.level = clampi(int(d.get("level", 1)), 1, XpCurve.LEVEL_CAP)
 	h.xp = maxi(0, int(d.get("xp", 0)))
-	var eq: Dictionary = d.get("equipped", {})
+	var eq_v: Variant = d.get("equipped", {})
+	var eq: Dictionary = eq_v if eq_v is Dictionary else {}
 	for s in SLOTS:
 		h.equipped[s] = str(eq.get(s, ""))
-	var rk: Dictionary = d.get("ranks", {})
+	var rk_v: Variant = d.get("ranks", {})
+	var rk: Dictionary = rk_v if rk_v is Dictionary else {}
 	for a in ABILITIES:
 		h.ranks[a] = clampi(int(rk.get(a, 1)), 1, MAX_RANK)
 	# A hand-edited or corrupt save can't hold more ranks than the level paid for.

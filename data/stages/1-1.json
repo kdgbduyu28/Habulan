@@ -1,0 +1,15 @@
+{
+  "id": "1-1", "world": 1, "name": "Forest Trail", "difficulty": 1.0,
+  "recommended_power": 25, "item_level": 1, "length": 6400, "end_x": 6300,
+  "rewards": {"coins": 50, "xp": 80, "first_clear_crystals": 0},
+  "ground": [[0, 1800, 600], [1960, 7000, 600]],
+  "platforms": [[2300, 470, 220]],
+  "checkpoints": [2000, 4200],
+  "villagers": [[1500, 600], [3600, 600]],
+  "pickups": [],
+  "secrets": [],
+  "spawns": [],
+  "arenas": [],
+  "boss": "",
+  "reward_room": false
+}
