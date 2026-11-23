@@ -8,6 +8,10 @@ Source material (owner's own):
 - `docs/concept/HABULAN_Game_Concept_Design.pdf` — worlds, stage structure, rules, NPCs, roadmap.
 - `docs/concept/heroes.webp` — the three heroes, their faces, side-view turnarounds, ability icons.
 - `docs/concept/monsters.webp` — Aswang, Duwende, Tikbalang, Kapre, Multo with turnarounds.
+- Owner's mock-ups (shared in chat 2026-11-23; image files to be added to `docs/concept/` as
+  `lobby.*`, `worlds.*`, `icon.*`): the campfire **character-selection lobby**, the **world map**
+  (6 worlds × 4 named stages + a boss card each), and the **app icon** (a flaming "H" with the three
+  hero silhouettes under a full moon).
 
 Where this doc and the PDF disagree, this doc wins (it records later decisions: run-and-gun,
 3 heroes, Habby-style lobby).
@@ -31,8 +35,8 @@ everything except the heroes and enemies, which come from the owner's sheets.
 
 ## Release plan
 
-- **v1 (this doc): World 1, The Haunted Forest, fully playable.** Lobby, stage select, all 3
-  heroes, 4 stages ending with the Aswang Queen, lives/checkpoints, coins/XP/crystals,
+- **v1 (this doc): World 1, The Haunted Forest, fully playable.** Lobby, world map, all 3
+  heroes, 4 stages plus the boss stage (the Aswang Queen), lives/checkpoints, coins/XP/crystals,
   equipment, Misteryosong Tao's shop, Ermitanyo's quests, saving. Placeholder environments.
   **Replaces** the old game at habulan.pages.dev and as the next APK release; the portfolio
   page is updated to describe the new game.
@@ -74,13 +78,28 @@ everything except the heroes and enemies, which come from the owner's sheets.
 - **Target length: 3–5 minutes per stage** (owner's choice: short phone sessions; replay
   value comes from stars and quests, not long stages).
 
-### World 1 stage structure (PDF §4 applied)
+### World structure (owner's world map: 4 stages + a boss stage per world)
+Every world has **5 nodes**: four stages and a separate **boss stage** (owner's choice). Stage
+names come from the owner's map; World 1 is built in v1, the rest are shown locked:
+
+| World | 1 | 2 | 3 | 4 | Boss |
+|---|---|---|---|---|---|
+| 1 The Haunted Forest | Forest Trail | Spooky Grove | Witch's Hut | Shadow Woods | Aswang (Queen) |
+| 2 Duwende Village | Duwende Hills | Hidden Tunnels | Duwende Market | Underground City | Duwende King |
+| 3 Tikbalang Mountains | Mountain Path | Cliff Jump | Sky Bridge | Sacred Peak | Tikbalang |
+| 4 Kapre's Territory | Enchanted Trees | Smoke Forest | Fireflies Grove | Treehouse Ruins | Kapre |
+| 5 The Forgotten Village | Abandoned St. | Haunted Church | Cursed Mansion | Ghost Lake | White Lady |
+| 6 Realm of Darkness | Dark Fortress | Obsidian Bridge | Hellish Plains | Demon Castle | Hari ng Kadiliman |
+
+World 1 (PDF §4 applied to the 5 nodes):
+
 | Stage | Shape | Ends with |
 |---|---|---|
-| 1-1 | Tutorial run: move, jump, shoot, aim up, first arena, first checkpoint, first rescue | small arena |
-| 1-2 | Mechanic stage: ambush segments from both sides, enemies dropping from the canopy, platforms over gaps | arena |
-| 1-3 | Elite encounter: an **Aswang Matriarch** elite mid-boss; a **hidden route** (secret branch with coins + crystal) | elite fight |
-| 1-4 | Short run-up then the **Aswang Queen** boss | boss, then a **reward room** (chest) |
+| 1-1 Forest Trail | Tutorial run: move, jump, shoot, aim up, first arena, first checkpoint, first rescue | small arena |
+| 1-2 Spooky Grove | Mechanic stage: ambush segments from both sides, enemies dropping from the canopy, platforms over gaps | arena |
+| 1-3 Witch's Hut | Elite encounter: an **Aswang Matriarch** elite mid-boss; a **hidden route** (secret branch with coins + crystal) | elite fight |
+| 1-4 Shadow Woods | The hardest regular stage: long mixed waves of every World 1 enemy, darker backdrop | big arena |
+| 1-B Aswang | Short run-up then the **Aswang Queen** boss | boss, then a **reward room** (chest) |
 
 ### Enemies (World 1)
 From the owner's Aswang sheet: **bat** (weak flier, comes in swarms), **aswang crawler**
@@ -109,23 +128,43 @@ rate; Teks sits between. They must feel distinct in the first 30 seconds of play
 - **Game over** (no lives left): **Continue** by paying earned coins (cost rises with each
   continue in the same attempt), or **Restart** the stage. Never a paid purchase.
 
-### Lobby (Habby-style)
-Home screen, landscape. Top bar: active hero chip, coins, crystals, settings gear. Bottom tab
-bar, with **Play** in the centre and selected by default:
+### Lobby (owner's campfire mock-up, Habby-style progression)
+The home screen is a **campfire character select**, landscape:
+- **Background:** a moonlit forest clearing with a campfire (placeholder art in v1 in the mock's
+  palette; the owner's world art replaces it in v2). The game logo top-left.
+- **The three heroes sit around the fire** (art from the owner's sheet). The selected hero glows
+  with a **"P1" marker** above them; tapping a hero selects them (the active hero).
+- **Hero cards** under each hero, framed in the hero's colour (Totoy red, Nene gold, Teks purple):
+  face portrait, name, **level**, role, **HP bar**, **power**, one-line description. **No MP**
+  (owner: keep cooldowns and Special charges).
+- **Right-side menu:** **Inventory** (equipment slots + bag), **Skills** (ability ranks / skill
+  points), **Upgrade** (Misteryosong Tao's shop), **Quests** (Ermitanyo), **Settings**, **Exit
+  Game** (hidden on web). A red dot on Quests when something is claimable.
+- **Top:** coins and crystals.
+- **START ADVENTURE** (bottom-right) opens the **world map**.
 
-- **Tao** (shop): Misteryosong Tao's stock. Gear bought with coins; rarer gear with crystals.
-  Stock grows as worlds are cleared (v1: World 1 stock only).
-- **Heroes:** pick the active hero; see level, HP and damage; three equipment slots
-  (**weapon, armour, accessory**); spend skill points on ability ranks.
-- **Play:** world cards (World 1 open; Worlds 2–6 shown as locked "coming soon"). Inside a
-  world, a stage path with 4 nodes, each with up to **3 stars** and a recommended power. Clear
-  a stage to unlock the next. A big Play button starts the selected stage with the active hero.
-- **Ermitanyo** (quests): main quests (the World 1 story, as short dialogues before 1-1, before
-  the boss and after it) and side quests (e.g. "free 10 villagers", "clear 1-2 with Nene",
-  "3-star 1-3") paying XP, coins, crystals or items. He also explains monster weaknesses
-  (e.g. garlic vs aswang) in a short bestiary.
+**Tao** (Upgrade): Misteryosong Tao's stock. Gear bought with coins; rarer gear with crystals.
+Stock grows as worlds are cleared (v1: World 1 stock only).
 
-Stars per stage: **clear it**, **lose no lives**, **free every villager**. Stars are only
+**Ermitanyo** (Quests): main quests (the World 1 story, as short dialogues before 1-1, before the
+boss and after it) and side quests (e.g. "free 10 villagers", "clear 1-2 with Nene", "3-star 1-3")
+paying XP, coins, crystals or items. He also explains monster weaknesses (e.g. garlic vs aswang) in
+a short bestiary.
+
+**World map** (owner's mock-up): the six worlds as panels, each with its 4 stage cards and a boss
+card (picture, id, name; stars under cleared stages). World 1 is open; Worlds 2–6 show their names,
+stage names and boss but are greyed and locked "coming soon". Tapping an unlocked stage opens a
+panel: name, recommended power vs. your power (green ≥, amber <), the active hero, **PLAY**.
+Clear a stage to unlock the next; the boss stage unlocks after stage 4. Stage card pictures are
+cropped from the owner's world-map image when it is in `docs/concept/`; otherwise flat placeholder
+cards in the world's colours.
+
+### App icon
+The owner's icon (flaming "H", three hero silhouettes, full moon, castle) becomes the Android
+launcher icon, the web favicon/PWA icon and the Godot project icon, once the file is in
+`docs/concept/`.
+
+Stars per stage: **clear it**, **lose no lives**, **free every villager** (a stage with no villagers, like the boss stage, gives that star on clear). Stars are only
 records and quest targets; they gate nothing in v1.
 
 ### Progression and economy (PDF §6)
@@ -134,6 +173,7 @@ records and quest targets; they gate nothing in v1.
   (ability ranks 1–5).
 - **Crystals:** rare (first boss clear, hidden routes, some quests, first 3-star of a stage).
   Spent on Tao's rare stock.
+- **No MP** (owner): Skills run on cooldowns; Specials on charges.
 - **Equipment:** rarity tiers (Common / Rare / Epic / Legendary) with stat scaling. Comes from
   the reward-room chest, quests and Tao. Each slot can be restricted per hero where the item
   makes no sense on another hero (e.g. a slingshot).
