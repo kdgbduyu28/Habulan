@@ -54,3 +54,6 @@ func _ready() -> void:
 	var quit := UiKit.button("Quit to lobby", UiKit.DANGER, 24)
 	quit.pressed.connect(func(): quit_pressed.emit())
 	v.add_child(quit)
+	for b in [cont, restart, quit]:
+		b.focus_mode = Control.FOCUS_ALL
+	(cont if can_afford else restart).grab_focus.call_deferred()

@@ -9,6 +9,7 @@ const STAR_LABELS := ["Stage cleared", "No deaths", "All villagers freed"]
 
 var result := {}
 var stage_name := ""
+var _done := false
 
 
 class _Star extends Control:
@@ -94,8 +95,13 @@ func _ready() -> void:
 		_line(v, "Quest done", title, UiKit.OK)
 
 	var cont := UiKit.button("Continue", UiKit.ACCENT, 28)
-	cont.pressed.connect(func(): continue_pressed.emit())
+	cont.pressed.connect(func():
+		if not _done:
+			_done = true
+			continue_pressed.emit())
 	v.add_child(cont)
+	cont.focus_mode = Control.FOCUS_ALL
+	cont.grab_focus.call_deferred()
 
 	# Stars pop in one after another (the tree is paused; this node keeps running).
 	var tw := create_tween()

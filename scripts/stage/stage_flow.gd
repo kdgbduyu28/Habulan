@@ -15,6 +15,7 @@ var state := State.PLAY
 var _wait := 0.0
 var _pause_menu: PauseMenu
 var _over: GameOverPanel
+var _left := false
 
 
 func setup(p_stage: Stage) -> void:
@@ -105,6 +106,8 @@ func _show_game_over() -> void:
 
 
 func _on_continue() -> void:
+	if state != State.GAME_OVER or _over == null:
+		return
 	if not Game.pay_continue():
 		Audio.sfx("error")
 		return
@@ -130,7 +133,7 @@ func clear_stage() -> void:
 	Audio.sfx("confirm")
 	var panel := ResultPanel.new().configure(result, s.layout.stage_name)
 	s.add_child(panel)
-	panel.continue_pressed.connect(func(): Game.go_lobby())
+	panel.continue_pressed.connect(_leave_once)
 	get_tree().paused = true
 
 
@@ -158,12 +161,25 @@ func resume() -> void:
 
 # --- leaving -------------------------------------------------------------------------------------
 
+func _leave_once() -> void:
+	if _left:
+		return
+	_left = true
+	Game.go_lobby()
+
+
 func _restart(outcome: String) -> void:
+	if _left:
+		return
+	_left = true
 	var id := stage.run.stage_id
 	Game.finish_stage(outcome)
 	Game.start_stage(id, true)
 
 
 func _quit(outcome: String) -> void:
+	if _left:
+		return
+	_left = true
 	Game.finish_stage(outcome)
 	Game.go_lobby()
