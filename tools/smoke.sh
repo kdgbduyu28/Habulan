@@ -21,6 +21,7 @@ SCENES=(
   "res://scenes/stage.tscn|--stage=1-2"
   "res://scenes/stage.tscn|--stage=1-3"
   "res://scenes/stage.tscn|--stage=1-4"
+  "res://scenes/stage.tscn|--stage=1-B"
 )
 
 # On Linux (CI) this keeps smoke runs away from any real save.
