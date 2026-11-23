@@ -61,6 +61,12 @@ static func shop_entries() -> Array:
 	return v if v is Array else []
 
 
+## Cut-out rig definitions of data/rigs.json: rig id -> {sheet, flip, scale, parts, muzzle, foot_y}.
+static func rigs() -> Dictionary:
+	var v: Variant = _table("rigs").get("rigs", {})
+	return v if v is Dictionary else {}
+
+
 static func enemy(id: String) -> Dictionary:
 	return enemies().get(id, {})
 

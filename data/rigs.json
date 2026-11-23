@@ -1,0 +1,293 @@
+{
+ "_comment": "rigs: rect/pivot in sheet px; pivot is relative to the part rect AFTER flip; pos is relative to the parent's pivot (or the rig origin); muzzle/foot_y are rig px from the origin (feet centre for ground rigs, body centre for flyers). extra: generic cutter entries.",
+ "rigs": {
+  "totoy": {
+   "sheet": "heroes",
+   "flip": true,
+   "scale": 0.7,
+   "parts": [
+    {
+     "name": "leg_back",
+     "rect": [155, 953, 38, 41],
+     "pivot": [10, 2],
+     "parent": "",
+     "pos": [14, -39],
+     "z": -2
+    },
+    {
+     "name": "leg_front",
+     "rect": [198, 953, 30, 42],
+     "pivot": [16, 2],
+     "parent": "",
+     "pos": [-15, -39],
+     "z": -1
+    },
+    {
+     "name": "body",
+     "rect": [162, 872, 78, 85],
+     "pivot": [40, 83],
+     "parent": "",
+     "pos": [-3, -39],
+     "z": 0
+    },
+    {
+     "name": "head",
+     "rect": [165, 824, 62, 57],
+     "pivot": [31, 52],
+     "parent": "",
+     "pos": [1, -118],
+     "z": 1
+    }
+   ],
+   "muzzle": [37, -89],
+   "foot_y": 0
+  },
+  "nene": {
+   "sheet": "heroes",
+   "flip": false,
+   "scale": 0.7,
+   "parts": [
+    {
+     "name": "leg_back",
+     "rect": [683, 950, 24, 43],
+     "pivot": [12, 1],
+     "parent": "",
+     "pos": [-7, -41],
+     "z": -2
+    },
+    {
+     "name": "leg_front",
+     "rect": [706, 950, 32, 43],
+     "pivot": [12, 1],
+     "parent": "",
+     "pos": [16, -41],
+     "z": -1
+    },
+    {
+     "name": "body",
+     "rect": [680, 895, 48, 58],
+     "pivot": [24, 56],
+     "parent": "",
+     "pos": [2, -41],
+     "z": 0
+    },
+    {
+     "name": "head",
+     "rect": [666, 847, 72, 58],
+     "pivot": [46, 50],
+     "parent": "",
+     "pos": [10, -95],
+     "z": 1
+    }
+   ],
+   "muzzle": [36, -87],
+   "foot_y": 0
+  },
+  "teks": {
+   "sheet": "heroes",
+   "flip": true,
+   "scale": 0.7,
+   "parts": [
+    {
+     "name": "legs",
+     "rect": [1172, 953, 44, 40],
+     "pivot": [22, 2],
+     "parent": "",
+     "pos": [5, -37],
+     "z": -1
+    },
+    {
+     "name": "body",
+     "rect": [1170, 877, 64, 81],
+     "pivot": [34, 78],
+     "parent": "",
+     "pos": [-1, -37],
+     "z": 0
+    },
+    {
+     "name": "head",
+     "rect": [1165, 833, 62, 50],
+     "pivot": [31, 47],
+     "parent": "",
+     "pos": [3, -112],
+     "z": 1
+    }
+   ],
+   "muzzle": [36, -87],
+   "foot_y": 0
+  },
+  "bat": {
+   "sheet": "monsters",
+   "flip": false,
+   "scale": 0.5,
+   "parts": [
+    {
+     "name": "body",
+     "rect": [280, 855, 20, 48],
+     "pivot": [10, 23],
+     "parent": "",
+     "pos": [0, 3],
+     "z": 0
+    },
+    {
+     "name": "wing_back",
+     "rect": [234, 846, 48, 42],
+     "pivot": [48, 26],
+     "parent": "body",
+     "pos": [-8, -6],
+     "z": -1
+    },
+    {
+     "name": "wing_front",
+     "rect": [298, 846, 38, 40],
+     "pivot": [1, 26],
+     "parent": "body",
+     "pos": [9, -6],
+     "z": -1
+    }
+   ],
+   "muzzle": [0, 17],
+   "foot_y": 28
+  },
+  "aswang_crawler": {
+   "sheet": "monsters",
+   "flip": false,
+   "scale": 0.6,
+   "parts": [
+    {
+     "name": "body",
+     "rect": [15, 658, 145, 162],
+     "pivot": [73, 160],
+     "parent": "",
+     "pos": [0, -2],
+     "z": 0
+    }
+   ],
+   "muzzle": [62, -98],
+   "foot_y": 0
+  },
+  "aswang_flier": {
+   "sheet": "monsters",
+   "flip": false,
+   "scale": 0.55,
+   "parts": [
+    {
+     "name": "body",
+     "rect": [222, 660, 70, 152],
+     "pivot": [35, 80],
+     "parent": "",
+     "pos": [12, 0],
+     "z": 0
+    },
+    {
+     "name": "wing_back",
+     "rect": [166, 660, 60, 73],
+     "pivot": [58, 24],
+     "parent": "body",
+     "pos": [-33, -56],
+     "z": -1
+    },
+    {
+     "name": "wing_front",
+     "rect": [268, 650, 54, 98],
+     "pivot": [2, 40],
+     "parent": "body",
+     "pos": [13, -50],
+     "z": -1
+    },
+    {
+     "name": "leg_back",
+     "rect": [190, 733, 40, 80],
+     "pivot": [34, 12],
+     "parent": "body",
+     "pos": [-33, 5],
+     "z": -1
+    },
+    {
+     "name": "arm",
+     "rect": [283, 742, 32, 46],
+     "pivot": [3, 4],
+     "parent": "body",
+     "pos": [29, 6],
+     "z": 1
+    }
+   ],
+   "muzzle": [37, -5],
+   "foot_y": 71
+  }
+ },
+ "extra": [
+  {
+   "id": "totoy_shoot",
+   "sheet": "heroes",
+   "rect": [388, 662, 122, 106],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/totoy_shoot.png"
+  },
+  {
+   "id": "totoy_skill",
+   "sheet": "heroes",
+   "rect": [388, 768, 122, 102],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/totoy_skill.png"
+  },
+  {
+   "id": "totoy_special",
+   "sheet": "heroes",
+   "rect": [388, 870, 122, 116],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/totoy_special.png"
+  },
+  {
+   "id": "nene_shoot",
+   "sheet": "heroes",
+   "rect": [895, 662, 117, 108],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/nene_shoot.png"
+  },
+  {
+   "id": "nene_skill",
+   "sheet": "heroes",
+   "rect": [895, 770, 117, 108],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/nene_skill.png"
+  },
+  {
+   "id": "nene_special",
+   "sheet": "heroes",
+   "rect": [895, 879, 117, 112],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/nene_special.png"
+  },
+  {
+   "id": "teks_shoot",
+   "sheet": "heroes",
+   "rect": [1406, 658, 122, 114],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/teks_shoot.png"
+  },
+  {
+   "id": "teks_skill",
+   "sheet": "heroes",
+   "rect": [1406, 772, 122, 104],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/teks_skill.png"
+  },
+  {
+   "id": "teks_special",
+   "sheet": "heroes",
+   "rect": [1406, 876, 122, 118],
+   "mode": "flood",
+   "flip": false,
+   "out": "res://assets/sprites/icons/teks_special.png"
+  }
+ ]
+}
