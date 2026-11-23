@@ -1,9 +1,11 @@
 extends Node
-## Boot scene: hands straight over to the title screen (or the performance check scene with
-## `--spike` on the command line; on phones, tap the title screen's version line 5 times).
+## Boot scene: hands over to the lobby, or straight into a stage with `--stage=<id>`
+## (smoke runs and dev).
 
 func _ready() -> void:
-	var next := "res://scenes/title.tscn"
-	if "--spike" in OS.get_cmdline_user_args():
-		next = "res://scenes/debug/perf_spike.tscn"
-	get_tree().change_scene_to_file.call_deferred(next)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--stage="):
+			var id := arg.trim_prefix("--stage=")
+			Game.start_stage.call_deferred(id, true)
+			return
+	get_tree().change_scene_to_file.call_deferred("res://scenes/lobby.tscn")

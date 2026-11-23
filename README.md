@@ -1,15 +1,14 @@
 # Habulan
 
-A short-session mobile action RPG set in Filipino folklore. Roam the field, walk up to a
-dungeon, check whether your heroes are ready, and go in when you are. Your hero
-auto-attacks; you tap skills, dodge and drink potions. Three heroes (Barbarian, Mage, Archer),
-each with their own story through the same dungeons, share one bag of Diablo-style loot.
+A landscape 2D run-and-gun set in Filipino folklore. Pick Totoy, Nene or Teks, run and
+jump through the barrios, shoot the halimaws and their kin, rescue villagers, and take on
+the bosses at the end of each stage. Spend the coins you earn on gear from Misteryosong Tao
+and Ermitanyo's quests; there are no timers, energy or ads. World 1 has four stages.
 
-Portrait, fixed isometric camera, low-poly KayKit art. Built with **Godot 4.7.2**
-(Compatibility renderer) for Android and the web.
+Built with **Godot 4.7.2** (Compatibility renderer) for Android and the web.
 
-- Design: [docs/superpowers/specs/2026-11-20-habulan-design.md](docs/superpowers/specs/2026-11-20-habulan-design.md)
-- First playable slice plan: [docs/superpowers/plans/2026-11-20-habulan-first-slice.md](docs/superpowers/plans/2026-11-20-habulan-first-slice.md)
+- Design: [docs/superpowers/specs/2026-11-23-habulan-run-and-gun-design.md](docs/superpowers/specs/2026-11-23-habulan-run-and-gun-design.md)
+- World 1 plan: [docs/superpowers/plans/2026-11-23-habulan-world-1.md](docs/superpowers/plans/2026-11-23-habulan-world-1.md)
 - Asset credits: [CREDITS.md](CREDITS.md)
 
 ## Play
@@ -17,28 +16,26 @@ Portrait, fixed isometric camera, low-poly KayKit art. Built with **Godot 4.7.2*
 - **Web:** https://habulan.pages.dev (once deployed)
 - **Android:** download the APK from [Releases](https://github.com/kdgbduyu28/Habulan/releases)
 
-Controls on desktop: WASD / arrows to move, 1 2 3 skills, Space dodge, Q potion,
-E interact, Esc pause.
+Controls on desktop: WASD / arrows to move and aim up, S / Down to crouch, K jump,
+J shoot, L skill, I special, Esc pause. Gamepad: stick or d-pad, A jump, X shoot, B skill,
+Y special, Start pause. On phones, a touch stick and four buttons.
 
 ## Develop
 
 ```bash
 ./tools/install_godot.sh    # Godot 4.7.2 + Android/Web export templates (~1 GB)
-./tools/fetch_assets.sh     # re-download the CC0 assets (already committed)
+./tools/fetch_assets.sh     # re-download the CC0 audio and font (already committed)
 ```
 
-Open the folder in Godot 4.7.2. Content lives in `data/*.json` (classes, skills, enemies,
-dungeons, items, affixes, legendaries, NPCs) and `data/story/<hero>.json`. Game rules are
-pure scripts in `scripts/core/` (tested), and scenes are built in code from that data
-(`scripts/game/`, `scripts/ui/`).
+Open the folder in Godot 4.7.2. Content lives in `data/*.json` (heroes, worlds, stages,
+enemies, items, affixes, shop, quests, dialogue, rigs). Game rules are pure scripts in
+`scripts/core/` (tested), and stages are built in code from that data (`scripts/stage/`).
 
 Run the tests:
 
 ```bash
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit
 ```
-
-Performance check scene: `scenes/debug/perf_spike.tscn` (20 enemies + FPS overlay).
 
 Smoke-run every scene headless (fails on any script error):
 

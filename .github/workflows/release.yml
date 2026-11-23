@@ -35,7 +35,7 @@ jobs:
           android: 'true'
 
       - name: Unit tests
-        run: '"$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit'
+        run: '"$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit'
 
       - name: Signing key
         env:

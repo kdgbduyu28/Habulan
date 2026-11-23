@@ -81,7 +81,7 @@ echo "==> Importing assets"
 
 if $TESTS; then
   echo "==> Unit tests"
-  "$GODOT" --headless --path "$ROOT" -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+  "$GODOT" --headless --path "$ROOT" -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit
 fi
 
 echo "==> Exporting Web build"

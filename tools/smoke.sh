@@ -16,10 +16,11 @@ mkdir -p "$LOGDIR"
 
 # scene path | extra user args
 SCENES=(
-  "res://scenes/title.tscn|"
-  "res://scenes/overworld.tscn|"
-  "res://scenes/dungeon.tscn|"
-  "res://scenes/main.tscn|--spike"
+  "res://scenes/lobby.tscn|"
+  "res://scenes/stage.tscn|--stage=1-1"
+  "res://scenes/stage.tscn|--stage=1-2"
+  "res://scenes/stage.tscn|--stage=1-3"
+  "res://scenes/stage.tscn|--stage=1-4"
 )
 
 # On Linux (CI) this keeps smoke runs away from any real save.

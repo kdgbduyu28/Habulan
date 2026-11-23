@@ -1,5 +1,5 @@
 extends GutTest
-## XpCurve, CombatMath, Cooldown, Readiness, Targeting, Stash.
+## XpCurve, CombatMath, Cooldown, Stash.
 
 var rng: RandomNumberGenerator
 
@@ -65,32 +65,6 @@ func test_rank5() -> void:
 
 func test_cdr_capped() -> void:
 	assert_almost_eq(Cooldown.effective(10, 1, 0.9), 6.0, 0.001)
-
-
-# --- Readiness ---
-func test_bands() -> void:
-	assert_eq(Readiness.of(5, 4), Readiness.GREEN)
-	assert_eq(Readiness.of(4, 4), Readiness.GREEN)
-	assert_eq(Readiness.of(3, 4), Readiness.YELLOW)
-	assert_eq(Readiness.of(2, 4), Readiness.YELLOW)
-	assert_eq(Readiness.of(1, 4), Readiness.RED)
-
-
-# --- Targeting ---
-func test_nearest_in_range() -> void:
-	var pts := [Vector3(5, 0, 0), Vector3(2, 0, 0), Vector3(0, 0, 3)]
-	assert_eq(Targeting.nearest_index(Vector3.ZERO, pts, 10.0), 1)
-	assert_eq(Targeting.nearest_index(Vector3.ZERO, pts, 1.5), -1)
-	assert_eq(Targeting.nearest_index(Vector3.ZERO, [], 10.0), -1)
-
-
-func test_nearest_ignores_height() -> void:
-	var pts := [Vector3(0, 50, 1), Vector3(2, 0, 0)]
-	assert_eq(Targeting.nearest_index(Vector3.ZERO, pts, 10.0), 0)
-
-
-func test_nearest_tie_goes_to_lowest_index() -> void:
-	assert_eq(Targeting.nearest_index(Vector3.ZERO, [Vector3(1, 0, 0), Vector3(-1, 0, 0)], 5.0), 0)
 
 
 # --- Stash ---

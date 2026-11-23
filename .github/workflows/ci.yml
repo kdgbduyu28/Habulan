@@ -34,7 +34,7 @@ jobs:
 
       - name: Unit tests (GUT)
         run: |
-          "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+          "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit
 
       - name: Smoke-run every scene
         run: ./tools/smoke.sh
