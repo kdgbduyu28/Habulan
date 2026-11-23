@@ -200,6 +200,11 @@ func _spawn_item(it: Dictionary, in_wave: bool) -> void:
 		e.rise()
 
 
+## Public: spawns an enemy by id outside the trigger/wave queues (boss fights).
+func spawn_enemy(id: String, pos: Vector2) -> Enemy:
+	return _make(id, pos)
+
+
 ## Makes one enemy at a world position and registers it. Also the matriarch's summon hook.
 func _make(id: String, pos: Vector2) -> Enemy:
 	var e := Enemy.new()

@@ -5,6 +5,7 @@ extends RefCounted
 
 const KILL_PLANE_Y := 900.0
 const RESPAWN_BACKOFF := 40.0
+const BOSS_LEAD := 400.0
 
 var id := ""
 var world := 1
@@ -25,6 +26,8 @@ var spawns: Array = []
 var arenas: Array = []
 var boss := ""
 var reward_room := false
+## Where the hero triggers the boss fight (optional "boss_x"; default a few hundred px before end_x).
+var boss_x := 0.0
 
 
 static func from_dict(d: Dictionary) -> StageLayout:
@@ -58,6 +61,7 @@ static func from_dict(d: Dictionary) -> StageLayout:
 	l.arenas = _arr(d, "arenas").duplicate(true)
 	l.boss = str(d.get("boss", ""))
 	l.reward_room = bool(d.get("reward_room", false))
+	l.boss_x = float(d.get("boss_x", l.end_x - BOSS_LEAD))
 	return l
 
 

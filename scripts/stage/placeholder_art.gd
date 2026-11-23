@@ -234,3 +234,29 @@ static func draw_lantern(c: CanvasItem, lit: bool) -> void:
 	c.draw_rect(Rect2(top.x - 14, top.y + 28, 28, 6), Color("#2a1d1f"))
 	if lit:
 		c.draw_circle(top + Vector2(0, 10), 7.0, Color("#fff6d0"))
+
+
+## Gold crown, centred on x = 0 with its base on y = 0 (points up). w is the base width.
+static func draw_crown(c: CanvasItem, w := 60.0) -> void:
+	var h := w * 0.55
+	var pts := PackedVector2Array([
+		Vector2(-w * 0.5, 0.0), Vector2(-w * 0.5, -h * 0.55), Vector2(-w * 0.25, -h * 0.25),
+		Vector2(0.0, -h), Vector2(w * 0.25, -h * 0.25), Vector2(w * 0.5, -h * 0.55),
+		Vector2(w * 0.5, 0.0)])
+	c.draw_colored_polygon(pts, GOLD)
+	c.draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#7a5314"), 2.0)
+	for p in [Vector2(-w * 0.5, -h * 0.55), Vector2(0.0, -h), Vector2(w * 0.5, -h * 0.55)]:
+		c.draw_circle(p, w * 0.06, Color("#ff5a7a"))
+
+
+## Reward chest centred on x = 0 with its base on y = 0.
+static func draw_chest(c: CanvasItem, open := false) -> void:
+	c.draw_rect(Rect2(-34, -40, 68, 40), Color("#7a4a22"))
+	c.draw_rect(Rect2(-34, -40, 68, 40), Color("#3b2410"), false, 3.0)
+	if open:
+		c.draw_rect(Rect2(-34, -66, 68, 22), Color("#8a5a2b"))
+	else:
+		c.draw_rect(Rect2(-34, -56, 68, 18), Color("#8a5a2b"))
+	c.draw_rect(Rect2(-6, -34, 12, 14), GOLD)
+	if open:
+		c.draw_circle(Vector2(0, -52), 10.0, GOLD)

@@ -1,7 +1,7 @@
 class_name DialogueBox
 extends CanvasLayer
-## Story scene player: portrait, speaker, text. Tap to advance, Skip to finish.
-## Pauses the game while open.
+## Dialogue player for a simple list of {speaker, text} lines: portrait, speaker, text.
+## Tap / ui_accept to advance, Skip to finish. Pauses the game while open (works paused).
 
 signal finished
 
@@ -52,9 +52,11 @@ func _ready() -> void:
 	col.add_child(UiKit.label("Tap to continue", 18, UiKit.MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 
 
-## Plays a story scene (from data/story). Await `finished`.
-func play(scene: Dictionary) -> void:
-	_lines = scene.get("lines", [])
+## Plays a list of {speaker, text} lines (e.g. Db.dialogue()["pre_boss"]). Pauses the tree
+## while open and restores the previous pause state. Await `finished`. Tap, click, or
+## ui_accept advances; Skip ends it. An empty list just emits `finished`.
+func play(lines: Array) -> void:
+	_lines = lines
 	_i = 0
 	if _lines.is_empty():
 		finished.emit.call_deferred()
@@ -65,11 +67,27 @@ func play(scene: Dictionary) -> void:
 	_show()
 
 
+## Plays the dialogue entry `id` of data/dialogue.json (see Db.dialogue()).
+func play_id(id: String) -> void:
+	var v: Variant = Db.dialogue().get(id, [])
+	play(v if v is Array else [])
+
+
+## Builds a DialogueBox under `parent`, plays `lines`, frees it afterwards. Awaitable:
+## `await DialogueBox.show_lines(self, lines)`.
+static func show_lines(parent: Node, lines: Array) -> void:
+	var box := DialogueBox.new()
+	parent.add_child(box)
+	box.play(lines)
+	await box.finished
+	box.queue_free()
+
+
 func _show() -> void:
 	var line: Dictionary = _lines[_i]
 	for c in _portrait_slot.get_children():
 		c.queue_free()
-	_portrait_slot.add_child(UiKit.portrait(str(line.get("portrait", "")), 84))
+	_portrait_slot.add_child(UiKit.portrait(str(line.get("portrait", line.get("speaker", ""))), 84))
 	_speaker.text = str(line.get("speaker", ""))
 	_text.text = str(line.get("text", ""))
 	_text.visible_ratio = 0.0
@@ -93,7 +111,7 @@ func _on_tap(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and (event.is_action_pressed("interact") or event.is_action_pressed("dodge")):
+	if visible and event.is_action_pressed("ui_accept"):
 		var fake := InputEventMouseButton.new()
 		fake.pressed = true
 		fake.button_index = MOUSE_BUTTON_LEFT
@@ -107,14 +125,3 @@ func _finish() -> void:
 	visible = false
 	get_tree().paused = _was_paused
 	finished.emit()
-
-
-## Plays the hero's scene for a trigger if there is one; marks it seen. Awaitable.
-func play_trigger(hero_state: HeroState, trigger: String) -> void:
-	var scene := StoryRunner.scene_for(Db.story(hero_state.class_id), hero_state, trigger)
-	if scene.is_empty():
-		return
-	StoryRunner.mark_seen(hero_state, scene)
-	Game.persist()
-	play(scene)
-	await finished

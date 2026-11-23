@@ -4,8 +4,7 @@ extends Node2D
 ## spawner, pickups, villagers, checkpoints and HUD. Death / respawn / game over / clear / pause
 ## live in StageFlow.
 ##
-## Task 12 hooks: `_on_boss_defeated()` (call it when the boss dies), `hud.show_boss / set_boss_hp
-## / hide_boss / banner`, `spawner`, `flow`.
+## Boss stages: `boss_fight` (BossFight) runs the encounter and calls `_on_boss_defeated()`.
 
 signal checkpoint_reached(x: float)
 signal hero_died
@@ -23,6 +22,7 @@ var touch: TouchControls
 var hud: Hud
 var spawner: Spawner
 var flow: StageFlow
+var boss_fight: BossFight
 var world_root: Node2D
 var spawn_root: Node2D
 var pickup_root: Node2D
@@ -99,6 +99,11 @@ func setup(p_layout: StageLayout, p_run: RunState) -> void:
 	hud.pause_pressed.connect(flow.open_pause)
 	spawner.arena_cleared.connect(func(_i): hud.show_go())
 	hero_died.connect(flow.on_hero_died)
+	boss_fight = BossFight.new()
+	boss_fight.name = "BossFight"
+	add_child(boss_fight)
+	boss_fight.setup(self)
+	hero_died.connect(boss_fight.on_hero_died)
 	hero.hp_changed.connect(_on_hero_hp)
 	Audio.music("stage")
 
@@ -124,7 +129,8 @@ func _physics_process(delta: float) -> void:
 		flow.clear_stage()
 
 
-## Task 12 calls this when the stage's boss dies: runs the reward-room / clear flow.
+## BossFight calls this once the boss is down (and the reward chest opened, if the stage has
+## a reward room): runs the clear flow.
 func _on_boss_defeated() -> void:
 	if flow != null:
 		flow.clear_stage()
@@ -182,6 +188,13 @@ func _make_pickup(kind: String, at: Vector2, secret := "", burst := Vector2.ZERO
 func _spawn_pickup(kind: String, at: Vector2, secret := "", burst := Vector2.ZERO) -> void:
 	var pk := Pickup.spawn(pickup_root, kind, at, secret, burst)
 	pk.collected.connect(_on_pickup)
+
+
+## A burst of coins flying out of `at` (boss death, chest).
+func coin_burst(at: Vector2, n: int) -> void:
+	for i in n:
+		var k := float(i) - float(n - 1) * 0.5
+		_make_pickup("coin", at, "", Vector2(k * 36.0, Game.rng.randf_range(-40.0, 10.0)))
 
 
 func _on_dropped(kind: String, at: Vector2) -> void:

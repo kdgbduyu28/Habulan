@@ -12,6 +12,8 @@ extends CharacterBody2D
 signal died(enemy: Enemy)
 ## kind "coin" at a world position; Stage spawns the Pickup.
 signal dropped(kind: String, at: Vector2)
+## After every hit and on death (hp already updated); the boss bar listens.
+signal hp_changed(hp: int, max_hp: int)
 
 const GROUP := "enemy"
 const GRAVITY := 2200.0
@@ -27,7 +29,7 @@ const DEFAULT_SPEED := 140.0
 ## Collision size per rig-less enemy id (before def "scale"); default for anything else.
 const SIZES := {
 	"bat": Vector2(30, 26), "crawler": Vector2(66, 84), "flier": Vector2(44, 76),
-	"aswang_matriarch": Vector2(66, 84),
+	"aswang_matriarch": Vector2(66, 84), "aswang_queen": Vector2(44, 76),
 }
 const DEFAULT_SIZE := Vector2(60, 80)
 
@@ -40,6 +42,8 @@ var contact_damage := 0.0
 var speed := DEFAULT_SPEED
 var flying := false
 var dead := false
+## Brains set this for a moment (the queen's roar): hit() does nothing.
+var invulnerable := false
 var tags: Array = []
 var rig: Rig
 var brain: EnemyBrain
@@ -115,13 +119,26 @@ func setup(p_id: String, p_difficulty: float) -> void:
 	_contact.add_child(_contact_shape_node)
 	add_child(_contact)
 
+	if bool(def.get("crown", false)):
+		var crown := _Crown.new()
+		crown.position = Vector2(0.0, centre.y - size.y * 0.5)
+		crown.z_index = 1
+		crown.scale = Vector2(k, k) * 0.7
+		add_child(crown)
+
 	brain = _make_brain(str(def.get("brain", id)))
 	if brain != null:
 		add_child(brain)
 	rig.play("idle")
 
 
-## Brains by id. Task 12 adds "aswang_queen" here.
+## Placeholder crown (PlaceholderArt) for the queen; sits on top of the collision box.
+class _Crown extends Node2D:
+	func _draw() -> void:
+		PlaceholderArt.draw_crown(self, 60.0)
+
+
+## Brains by id.
 static func _make_brain(key: String) -> EnemyBrain:
 	match key:
 		"bat":
@@ -132,6 +149,8 @@ static func _make_brain(key: String) -> EnemyBrain:
 			return FlierBrain.new()
 		"aswang_matriarch":
 			return MatriarchBrain.new()
+		"aswang_queen":
+			return QueenBrain.new()
 	return null
 
 
@@ -192,13 +211,14 @@ func summon(enemy_id: String, at: Vector2) -> Enemy:
 
 ## Shots call this. tags_bonus is {tag: multiplier} (e.g. garlic vs "aswang").
 func hit(amount: int, tags_bonus: Dictionary = {}) -> void:
-	if dead or _rise_t > 0.0:
+	if dead or invulnerable or _rise_t > 0.0:
 		return
 	var dmg := float(amount)
 	for t in tags:
 		if tags_bonus.has(t):
 			dmg *= float(tags_bonus[t])
 	hp -= maxi(1, roundi(dmg))
+	hp_changed.emit(maxi(hp, 0), max_hp)
 	if hp <= 0:
 		_die()
 	else:
