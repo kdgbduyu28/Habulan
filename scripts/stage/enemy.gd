@@ -203,6 +203,7 @@ func hit(amount: int, tags_bonus: Dictionary = {}) -> void:
 		_die()
 	else:
 		rig.play("hurt")
+		Audio.sfx("hit")
 
 
 ## Optional shot knockback; bosses (heavy) shrug it off.

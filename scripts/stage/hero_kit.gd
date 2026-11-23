@@ -104,6 +104,7 @@ func shoot(aim: Vector2) -> void:
 	_shoot_cd = fire_interval(float(a.get("interval", 0.3)), stats.attack_speed,
 		float(_power_def().get("interval_mult", 1.0)) if rapid else 1.0)
 	_fire(aim)
+	Audio.sfx("shot")
 	if hero.rig != null:
 		hero.rig.play("shoot")
 	_spend_power_shot()
@@ -117,6 +118,7 @@ func skill() -> void:
 	_skill_left = _skill_total
 	cooldown_changed.emit(_skill_left, _skill_total)
 	_do_skill()
+	Audio.sfx("skill")
 	if hero.rig != null:
 		hero.rig.play("shoot")
 
@@ -127,6 +129,7 @@ func special() -> void:
 	specials_left -= 1
 	special_changed.emit(specials_left)
 	_do_special()
+	Audio.sfx("special")
 	if hero.rig != null:
 		hero.rig.play("shoot")
 
@@ -145,6 +148,20 @@ func apply_power(kind: String) -> void:
 	power_kind = kind
 	power_shots = int(def.get("shots", 20))
 	power_changed.emit(power_kind, power_shots)
+
+
+## Life lost / respawn: cancel active zones (Patintero Line, Spinning Defense), reset the
+## skill cooldown and refill the specials to at least the rank's maximum.
+func reset_for_respawn() -> void:
+	if fx_root != null:
+		for n in fx_root.get_children():
+			if n is Zone:
+				n.queue_free()
+	_skill_left = 0.0
+	cooldown_changed.emit(0.0, _skill_total)
+	specials_max = maxi(specials_max, HeroStats.special_max(int(ranks.get("special", 1))))
+	specials_left = maxi(specials_left, specials_max)
+	special_changed.emit(specials_left)
 
 
 func cooldown_left() -> float:

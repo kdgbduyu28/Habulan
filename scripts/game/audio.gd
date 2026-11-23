@@ -5,6 +5,17 @@ const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DIR := "res://assets/audio/music/"
 const MAX_VOICES := 12
 const FADE := 1.0
+## Game event -> file in assets/audio/sfx (a name not listed here is played as a file name).
+const SFX_MAP := {
+	"shot": "shoot", "hit": "hit", "enemy_die": "slash2", "coin": "coins", "pickup": "pickup",
+	"oneup": "level_up", "checkpoint": "door", "villager": "chest", "hurt": "slash",
+	"death": "ui_error", "boss_roar": "skill", "skill": "skill", "special": "skill",
+	"click": "ui_click", "confirm": "ui_confirm", "error": "ui_error", "chest": "chest",
+}
+## Music name -> file in assets/audio/music: the village loop for the lobby, the cave loop in stages.
+const MUSIC_MAP := {"lobby": "overworld", "stage": "dungeon"}
+## Minimum seconds between two plays of the same sound (fast fire would otherwise be a buzz).
+const MIN_GAP := 0.05
 
 var sfx_on := true
 var music_on := true
@@ -14,6 +25,7 @@ var _next := 0
 var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _track := ""
+var _last := {}
 
 
 func _ready() -> void:
@@ -49,11 +61,14 @@ func _stream(path: String) -> AudioStream:
 	return _cache[path]
 
 
-## `at` is accepted for future positional audio; sounds are 2D for now.
-func sfx(name: String, _at: Vector3 = Vector3.INF) -> void:
+func sfx(sound: String) -> void:
 	if not sfx_on:
 		return
-	var s := _stream(SFX_DIR + name + ".ogg")
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_last.get(sound, -1.0)) < MIN_GAP:
+		return
+	_last[sound] = now
+	var s := _stream(SFX_DIR + str(SFX_MAP.get(sound, sound)) + ".ogg")
 	if s == null:
 		return
 	var p: AudioStreamPlayer = _voices[_next]
@@ -69,7 +84,7 @@ func music(track: String) -> void:
 	_track = track
 	if not music_on:
 		return
-	var s := _stream(MUSIC_DIR + track + ".ogg")
+	var s := _stream(MUSIC_DIR + str(MUSIC_MAP.get(track, track)) + ".ogg")
 	if s == null:
 		return
 	if s is AudioStreamOggVorbis:

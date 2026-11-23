@@ -87,6 +87,22 @@ func restart_current_wave() -> void:
 	_begin_wave(_wave)
 
 
+## Respawn outside the locked arena: unlock the camera, drop the arena's enemies and mark the
+## arena as not started so it triggers again when the hero reaches it.
+func abort_arena() -> void:
+	if _arena < 0:
+		return
+	_wave_queue.clear()
+	for e in _alive:
+		if is_instance_valid(e) and e.has_meta("wave_arena"):
+			e.remove_silently()
+	_prune()
+	_arena = -1
+	_wave = -1
+	_wave_gap = 0.0
+	camera.unlock()
+
+
 func _physics_process(delta: float) -> void:
 	if layout == null or camera == null or hero == null:
 		return

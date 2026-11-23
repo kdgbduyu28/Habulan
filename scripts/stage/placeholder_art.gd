@@ -150,3 +150,87 @@ static func draw_projectile(c: CanvasItem, texture_id: String, radius: float) ->
 		_:
 			c.draw_circle(Vector2.ZERO, r * 1.4, Color(1, 1, 0.7, 0.3))
 			c.draw_circle(Vector2.ZERO, r, Color(1, 1, 0.7))
+
+
+## Pickup stand-in centred on the origin. kind: coin, food, special, crystal, power_rapid,
+## power_spread, power_heavy (anything else = a plain white dot).
+static func draw_pickup(c: CanvasItem, kind: String, r := 16.0) -> void:
+	match kind:
+		"coin":
+			c.draw_circle(Vector2.ZERO, r, Color("#c98a1c"))
+			c.draw_circle(Vector2.ZERO, r * 0.82, GOLD)
+			c.draw_arc(Vector2.ZERO, r * 0.5, 0.0, TAU, 16, Color("#a8700f"), 2.0)
+			c.draw_circle(Vector2(-r * 0.3, -r * 0.3), r * 0.18, Color(1, 1, 1, 0.7))
+		"food":
+			# a rice bowl with a drumstick-ish dome
+			c.draw_colored_polygon(PackedVector2Array([
+				Vector2(-r, -r * 0.1), Vector2(r, -r * 0.1), Vector2(r * 0.6, r * 0.8),
+				Vector2(-r * 0.6, r * 0.8)]), Color("#b5532b"))
+			c.draw_circle(Vector2(0, -r * 0.1), r * 0.9, Color("#f5f1de"))
+			c.draw_rect(Rect2(-r, -r * 0.1, r * 2.0, r * 0.18), Color("#b5532b"))
+		"special":
+			c.draw_circle(Vector2.ZERO, r, Color("#5b3a8c"))
+			c.draw_arc(Vector2.ZERO, r, 0.0, TAU, 20, Color("#b890f0"), 3.0)
+			var star := PackedVector2Array()
+			for i in 10:
+				var rr := r * (0.7 if i % 2 == 0 else 0.3)
+				var a := -PI * 0.5 + TAU * float(i) / 10.0
+				star.append(Vector2(cos(a), sin(a)) * rr)
+			c.draw_colored_polygon(star, Color("#ffe27a"))
+		"crystal":
+			c.draw_circle(Vector2.ZERO, r * 1.4, Color(0.5, 0.9, 1.0, 0.18))
+			c.draw_colored_polygon(PackedVector2Array([
+				Vector2(0, -r * 1.2), Vector2(r * 0.8, 0), Vector2(0, r * 1.2),
+				Vector2(-r * 0.8, 0)]), Color("#59d6ff"))
+			c.draw_colored_polygon(PackedVector2Array([
+				Vector2(0, -r * 1.2), Vector2(r * 0.8, 0), Vector2(0, r * 0.1)]), Color("#b8f0ff"))
+		"power_rapid", "power_spread", "power_heavy":
+			var col := {"power_rapid": Color("#ffcf4a"), "power_spread": Color("#4ad0a0"),
+				"power_heavy": Color("#e0604a")}[kind] as Color
+			c.draw_circle(Vector2.ZERO, r * 1.05, Color("#1b1214"))
+			c.draw_circle(Vector2.ZERO, r * 0.9, col)
+			var f := UiKit.font()
+			var letter: String = {"power_rapid": "R", "power_spread": "S", "power_heavy": "H"}[kind]
+			if f != null:
+				var fs := int(r * 1.2)
+				var w := f.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				c.draw_string(f, Vector2(-w * 0.5, fs * 0.36), letter, HORIZONTAL_ALIGNMENT_LEFT,
+					-1, fs, Color("#1b1214"))
+		_:
+			c.draw_circle(Vector2.ZERO, r * 0.6, Color.WHITE)
+
+
+## A villager standing on the origin (feet): tied up with a rope when `freed` is false.
+static func draw_villager(c: CanvasItem, freed: bool, t := 0.0) -> void:
+	var skin := Color("#d9a877")
+	var shirt := Color("#4a8fb5")
+	var bob := sin(t * 8.0) * 3.0 if freed else 0.0
+	c.draw_rect(Rect2(-14, -52 + bob, 28, 38), shirt)                  # torso
+	c.draw_rect(Rect2(-12, -16, 10, 16), Color("#3a2a2c"))             # legs
+	c.draw_rect(Rect2(2, -16, 10, 16), Color("#3a2a2c"))
+	c.draw_circle(Vector2(0, -66 + bob), 14, skin)                      # head
+	c.draw_rect(Rect2(-14, -80 + bob, 28, 8), Color("#2a1d1f"))        # hair
+	if freed:
+		c.draw_line(Vector2(-14, -48 + bob), Vector2(-26, -70 + bob), skin, 5.0)  # waving arm
+		c.draw_line(Vector2(14, -48 + bob), Vector2(26, -70 + bob), skin, 5.0)
+	else:
+		c.draw_line(Vector2(-16, -44), Vector2(16, -44), Color("#c9a45a"), 6.0)    # rope
+		c.draw_line(Vector2(-16, -30), Vector2(16, -30), Color("#c9a45a"), 6.0)
+		c.draw_rect(Rect2(-6, -62, 12, 5), Color("#e8dcc0"))                       # gag
+		c.draw_circle(Vector2(-5, -68), 2.0, Color("#1b1214"))
+		c.draw_circle(Vector2(5, -68), 2.0, Color("#1b1214"))
+
+
+## Lantern checkpoint post standing on the origin; lit = warm glow.
+static func draw_lantern(c: CanvasItem, lit: bool) -> void:
+	c.draw_rect(Rect2(-4, -150, 8, 150), Color("#4a3a2c"))
+	c.draw_rect(Rect2(-4, -150, 40, 6), Color("#4a3a2c"))
+	var top := Vector2(32, -118)
+	if lit:
+		c.draw_circle(top, 70.0, Color(1.0, 0.8, 0.35, 0.10))
+		c.draw_circle(top, 42.0, Color(1.0, 0.8, 0.35, 0.18))
+	c.draw_rect(Rect2(top.x - 12, top.y - 6, 24, 34), Color("#e8c46a") if lit else Color("#5a5048"))
+	c.draw_rect(Rect2(top.x - 14, top.y - 10, 28, 6), Color("#2a1d1f"))
+	c.draw_rect(Rect2(top.x - 14, top.y + 28, 28, 6), Color("#2a1d1f"))
+	if lit:
+		c.draw_circle(top + Vector2(0, 10), 7.0, Color("#fff6d0"))
