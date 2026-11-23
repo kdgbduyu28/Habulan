@@ -2,39 +2,39 @@ class_name Roster
 extends RefCounted
 ## All three heroes in one save. Gear lives in the shared Stash; heroes hold item uids.
 
-const CLASS_IDS := ["barbarian", "mage", "archer"]
+const HERO_IDS := ["totoy", "nene", "teks"]
 
-var heroes := {} # class id -> HeroState
+var heroes := {} # hero id -> HeroState
 
 
 func _init() -> void:
-	for c in CLASS_IDS:
-		heroes[c] = HeroState.new(c)
+	for id in HERO_IDS:
+		heroes[id] = HeroState.new(id)
 
 
-func hero(class_id: String) -> HeroState:
-	return heroes.get(class_id)
+func hero(hero_id: String) -> HeroState:
+	return heroes.get(hero_id)
 
 
 ## Puts an item from the stash on a hero. Wrong class or unknown item -> false.
 ## A shared item already worn by another hero moves over (their slot empties).
-func equip(class_id: String, uid: String, stash: Stash) -> bool:
-	var h := hero(class_id)
+func equip(hero_id: String, uid: String, stash: Stash) -> bool:
+	var h := hero(hero_id)
 	var item := stash.get_item(uid)
-	if h == null or item == null or not item.can_equip(class_id):
+	if h == null or item == null or not item.can_equip(hero_id):
 		return false
 	var slot := item.slot()
 	if not slot in HeroState.SLOTS:
 		return false
 	var wearer := wearer_of(uid)
-	if wearer != "" and wearer != class_id:
+	if wearer != "" and wearer != hero_id:
 		unequip(wearer, slot)
 	h.equipped[slot] = uid
 	return true
 
 
-func unequip(class_id: String, slot: String) -> void:
-	var h := hero(class_id)
+func unequip(hero_id: String, slot: String) -> void:
+	var h := hero(hero_id)
 	if h != null and h.equipped.has(slot):
 		h.equipped[slot] = ""
 
@@ -42,33 +42,33 @@ func unequip(class_id: String, slot: String) -> void:
 func wearer_of(uid: String) -> String:
 	if uid == "":
 		return ""
-	for c in CLASS_IDS:
-		if uid in heroes[c].equipped.values():
-			return c
+	for id in HERO_IDS:
+		if uid in heroes[id].equipped.values():
+			return id
 	return ""
 
 
 ## Clears equipped uids that no longer exist in the stash (e.g. after a bad save).
 func drop_missing(stash: Stash) -> void:
-	for c in CLASS_IDS:
-		for s in HeroState.SLOTS:
-			var uid: String = heroes[c].equipped[s]
+	for id in HERO_IDS:
+		for slot in HeroState.SLOTS:
+			var uid: String = heroes[id].equipped[slot]
 			if uid != "" and stash.get_item(uid) == null:
-				heroes[c].equipped[s] = ""
+				heroes[id].equipped[slot] = ""
 
 
 func to_dict() -> Dictionary:
 	var d := {}
-	for c in CLASS_IDS:
-		d[c] = heroes[c].to_dict()
+	for id in HERO_IDS:
+		d[id] = heroes[id].to_dict()
 	return d
 
 
 static func from_dict(d: Dictionary) -> Roster:
 	var r := Roster.new()
-	for c in CLASS_IDS:
-		if d.get(c) is Dictionary:
-			var h := HeroState.from_dict(d[c])
-			h.class_id = c
-			r.heroes[c] = h
+	for id in HERO_IDS:
+		if d.get(id) is Dictionary:
+			var h := HeroState.from_dict(d[id])
+			h.hero_id = id
+			r.heroes[id] = h
 	return r

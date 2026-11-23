@@ -1,64 +1,64 @@
 class_name HeroState
 extends RefCounted
-## One roster hero's saved progress: level, gear, story and dungeon record.
+## One roster hero's saved progress: level, gear and ability ranks.
 
-const UNLOCK_LEVELS := [1, 3, 6]
 const MAX_RANK := 5
-const SLOTS := ["weapon", "armour", "amulet"]
+const SLOTS := ["weapon", "armour", "accessory"]
+const ABILITIES := ["shoot", "skill", "special"]
 
-var class_id := ""
+var hero_id := ""
 var level := 1
 var xp := 0
-var equipped := {"weapon": "", "armour": "", "amulet": ""}
-var story_seen := {}   # scene id -> true
-var story_flags := {}  # flag -> true
-var clears := {}       # dungeon id -> {best_time: float, count: int}
+var equipped := {"weapon": "", "armour": "", "accessory": ""}
+var ranks := {"shoot": 1, "skill": 1, "special": 1}
 
 
-func _init(p_class_id: String = "") -> void:
-	class_id = p_class_id
+func _init(p_hero_id: String = "") -> void:
+	hero_id = p_hero_id
 
 
-func skill_unlocked(i: int) -> bool:
-	return i >= 0 and i < UNLOCK_LEVELS.size() and level >= UNLOCK_LEVELS[i]
+## One point per level above 1, minus the ranks already bought.
+func skill_points() -> int:
+	var spent := 0
+	for a in ABILITIES:
+		spent += int(ranks[a]) - 1
+	return (level - 1) - spent
 
 
-## 0 while locked, then 1 at the unlock level, +1 every 3 levels, capped at 5.
-func skill_rank(i: int) -> int:
-	if not skill_unlocked(i):
-		return 0
-	return clampi(1 + (level - UNLOCK_LEVELS[i]) / 3, 1, MAX_RANK)
-
-
-func skill_id(i: int) -> String:
-	var skills: Array = Db.class_def(class_id).get("skills", [])
-	return skills[i] if i >= 0 and i < skills.size() else ""
-
-
-func has_cleared(dungeon_id: String) -> bool:
-	return clears.has(dungeon_id)
+## Spends a point on an ability. False at MAX_RANK, with no points, or for an unknown ability.
+func rank_up(ability: String) -> bool:
+	if not ability in ABILITIES or int(ranks[ability]) >= MAX_RANK or skill_points() <= 0:
+		return false
+	ranks[ability] = int(ranks[ability]) + 1
+	return true
 
 
 func display_name() -> String:
-	return Db.class_def(class_id).get("name", class_id.capitalize())
+	return Db.hero_def(hero_id).get("name", hero_id.capitalize())
 
 
 func to_dict() -> Dictionary:
 	return {
-		"class_id": class_id, "level": level, "xp": xp, "equipped": equipped.duplicate(),
-		"story_seen": story_seen.duplicate(), "story_flags": story_flags.duplicate(),
-		"clears": clears.duplicate(true),
+		"hero_id": hero_id, "level": level, "xp": xp,
+		"equipped": equipped.duplicate(), "ranks": ranks.duplicate(),
 	}
 
 
 static func from_dict(d: Dictionary) -> HeroState:
-	var h := HeroState.new(str(d.get("class_id", "")))
+	var h := HeroState.new(str(d.get("hero_id", "")))
 	h.level = clampi(int(d.get("level", 1)), 1, XpCurve.LEVEL_CAP)
 	h.xp = maxi(0, int(d.get("xp", 0)))
 	var eq: Dictionary = d.get("equipped", {})
 	for s in SLOTS:
 		h.equipped[s] = str(eq.get(s, ""))
-	h.story_seen = d.get("story_seen", {}).duplicate()
-	h.story_flags = d.get("story_flags", {}).duplicate()
-	h.clears = d.get("clears", {}).duplicate(true)
+	var rk: Dictionary = d.get("ranks", {})
+	for a in ABILITIES:
+		h.ranks[a] = clampi(int(rk.get(a, 1)), 1, MAX_RANK)
+	# A hand-edited or corrupt save can't hold more ranks than the level paid for.
+	while h.skill_points() < 0:
+		var top := ""
+		for a in ABILITIES:
+			if int(h.ranks[a]) > 1 and (top == "" or int(h.ranks[a]) > int(h.ranks[top])):
+				top = a
+		h.ranks[top] = int(h.ranks[top]) - 1
 	return h

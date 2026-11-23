@@ -2,10 +2,10 @@ class_name HeroStats
 extends RefCounted
 
 
-## Class base + growth x (level - 1) + equipped gear (base stats and affixes).
+## Hero base + growth x (level - 1) + equipped gear (base stats and affixes).
 static func compute(hero: HeroState, stash: Stash) -> StatBlock:
 	var s := StatBlock.new()
-	var def := Db.class_def(hero.class_id)
+	var def := Db.hero_def(hero.hero_id)
 	var base: Dictionary = def.get("base", {})
 	var growth: Dictionary = def.get("growth", {})
 	var lv := hero.level - 1
@@ -28,11 +28,16 @@ static func compute(hero: HeroState, stash: Stash) -> StatBlock:
 	return s
 
 
-## The legendary effects a hero is wearing.
-static func legendaries(hero: HeroState, stash: Stash) -> Array:
-	var out: Array = []
-	for slot in HeroState.SLOTS:
-		var item := stash.get_item(hero.equipped.get(slot, ""))
-		if item != null and item.legendary_id != "":
-			out.append(item.legendary_id)
-	return out
+## Rough strength number for a build: shown on hero cards and stage recommendations.
+static func power_rating(s: StatBlock) -> int:
+	return roundi(s.max_hp * 0.1 + s.power * 2.0 + s.defence * 0.5)
+
+
+## Damage multiplier of an ability at a rank: +10% per rank above 1.
+static func ability_mult(rank: int) -> float:
+	return 1.0 + 0.1 * (rank - 1)
+
+
+## Special charges a hero can hold: 3, +1 at rank 3, +1 at rank 5.
+static func special_max(rank: int) -> int:
+	return 3 + int(rank >= 3) + int(rank >= 5)

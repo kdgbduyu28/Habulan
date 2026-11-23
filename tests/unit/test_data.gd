@@ -1,87 +1,54 @@
 extends GutTest
+## data/heroes.json and data/worlds.json.
 
 
-func _dungeon_xp(id: String) -> int:
-	var d := Db.dungeon(id)
-	var total := 0.0
-	for room in d.rooms:
-		for wave in room.waves:
-			for entry in wave:
-				var xp := float(Db.enemy(entry.enemy).xp)
-				total += entry.count * xp * (2.5 if entry.get("elite", false) else 1.0)
-	total += float(Db.enemy(d.boss).xp)
-	return int(total)
+func test_three_heroes_with_base_stats() -> void:
+	assert_eq(Db.heroes().keys().filter(func(k): return k != "powerups"), ["totoy", "nene", "teks"])
+	var want := {
+		"totoy": [140, 12, 10, 300, 12, 1.2, 1.0],
+		"nene": [90, 10, 0, 330, 7, 1.1, 0.3],
+		"teks": [110, 11, 5, 310, 9, 1.1, 0.6],
+	}
+	for id in want:
+		var d := Db.hero_def(id)
+		var w: Array = want[id]
+		assert_eq(float(d.base.max_hp), float(w[0]), id)
+		assert_eq(float(d.base.power), float(w[1]), id)
+		assert_eq(float(d.base.defence), float(w[2]), id)
+		assert_eq(float(d.base.move_speed), float(w[3]), id)
+		assert_almost_eq(float(d.growth.max_hp), float(w[4]), 0.0001, id)
+		assert_almost_eq(float(d.growth.power), float(w[5]), 0.0001, id)
+		assert_almost_eq(float(d.growth.defence), float(w[6]), 0.0001, id)
 
 
-func test_every_class_skill_exists() -> void:
-	for c in Db.classes().values():
-		assert_eq(c.skills.size(), 3)
-		for s in c.skills:
-			assert_true(Db.skills().has(s), "missing skill %s" % s)
+func test_heroes_have_card_text_and_abilities() -> void:
+	for id in Roster.HERO_IDS:
+		var d := Db.hero_def(id)
+		for k in ["name", "role", "blurb"]:
+			assert_ne(str(d.get(k, "")), "", "%s %s" % [id, k])
+		for a in HeroState.ABILITIES:
+			assert_true(d.abilities.has(a), "%s ability %s" % [id, a])
 
 
-func test_skill_unlock_levels_are_1_3_6() -> void:
-	for c in Db.classes().values():
-		var levels: Array = []
-		for s in c.skills:
-			levels.append(int(Db.skill(s).unlock_level))
-		assert_eq(levels, [1, 3, 6])
+func test_power_ups() -> void:
+	var p: Dictionary = Db.heroes().powerups
+	assert_eq(p.keys(), ["power_rapid", "power_spread", "power_heavy"])
+	assert_eq(int(p.power_rapid.shots), 40)
+	assert_eq(int(p.power_spread.shots), 30)
+	assert_eq(int(p.power_heavy.shots), 25)
 
 
-func test_every_dungeon_enemy_exists() -> void:
-	for id in Db.dungeons():
-		var d: Dictionary = Db.dungeon(id)
-		assert_true(Db.enemies().has(d.boss), "%s boss %s" % [id, d.boss])
-		for room in d.rooms:
-			for wave in room.waves:
-				for entry in wave:
-					assert_true(Db.enemies().has(entry.enemy), "%s enemy %s" % [id, entry.enemy])
-			for cls in room.get("side_room", {}):
-				assert_true(Db.classes().has(cls))
+func test_six_worlds_five_stages_only_world_1_open() -> void:
+	assert_eq(Db.worlds().size(), 6)
+	for n in range(1, 7):
+		var w := Db.world(n)
+		assert_eq(w.stages.size(), 5, "world %d" % n)
+		assert_eq(bool(w.open), n == 1, "world %d open" % n)
+		assert_true(w.stages[4].get("boss", false), "world %d boss stage" % n)
+		assert_eq(Db.stage_ids(n)[4], "%d-B" % n)
 
 
-func test_slice_enemies_have_models() -> void:
-	for id in ["punso_ng_duwende", "kweba_sa_sapa"]:
-		for e in Db.dungeon_enemy_ids(id) + [Db.dungeon(id).boss]:
-			assert_true(ResourceLoader.exists(Db.enemy(e).model), "model for %s" % e)
-
-
-func test_dungeon1_full_clear_levels_1_to_4() -> void:
-	var v := XpCurve.add(1, 0, _dungeon_xp("punso_ng_duwende"))
-	assert_eq(v.x, 4)
-
-
-func test_dungeon2_full_clear_levels_4_to_7() -> void:
-	var v := XpCurve.add(4, 0, _dungeon_xp("kweba_sa_sapa"))
-	assert_eq(v.x, 7)
-
-
-func test_only_d1_d2_unsealed() -> void:
-	var sealed: Array = []
-	for id in Db.dungeon_ids():
-		sealed.append(bool(Db.dungeon(id).sealed))
-	assert_eq(sealed, [false, false, true, true, true, true])
-
-
-func test_recommended_levels() -> void:
-	var recs: Array = []
-	for id in Db.dungeon_ids():
-		recs.append(int(Db.dungeon(id).recommended_level))
-	assert_eq(recs, [1, 4, 7, 10, 13, 16])
-
-
-func test_twelve_affixes_six_legendaries_two_per_class() -> void:
-	assert_eq(Db.affixes().size(), 12)
-	assert_eq(Db.legendaries().size(), 6)
-	var per_class := {}
-	for l in Db.legendaries().values():
-		per_class[l["class"]] = per_class.get(l["class"], 0) + 1
-	assert_eq(per_class, {"barbarian": 2, "mage": 2, "archer": 2})
-
-
-func test_every_base_has_valid_slot_and_classes() -> void:
-	for id in Db.item_bases():
-		var b: Dictionary = Db.item_bases()[id]
-		assert_true(b.slot in ["weapon", "armour", "amulet"], id)
-		for c in b.classes:
-			assert_true(Db.classes().has(c), "%s class %s" % [id, c])
+func test_world_1_stage_ids() -> void:
+	assert_eq(Db.stage_ids(1), ["1-1", "1-2", "1-3", "1-4", "1-B"])
+	assert_eq(Db.world(1).stages[3].name, "Shadow Woods")
+	assert_eq(Db.world(6).boss, "Hari ng Kadiliman")

@@ -1,70 +1,63 @@
 class_name SaveGame
 extends RefCounted
-## Everything persisted to user://save.json. Versioned; older saves are migrated.
+## Everything persisted to user://save.json. Versioned; a save older than v2 (the old
+## ARPG) starts a fresh game.
 
-const VERSION := 1
+const VERSION := 2
 
 var roster := Roster.new()
 var stash := Stash.new()
-var gold := 0
-var potion_slots := 3
-var potions := 3
-var bestiary := {}      # enemy id -> true once met
-var bosses_beaten := {} # boss id -> true
+var coins := 0
+var crystals := 0
+var active_hero := "nene"
+var progress := Progress.new()
+var quests := {}       # quest id -> progress/claimed state
+var stage_stats := {}  # stage id -> best run numbers
+var bestiary := {}     # enemy id -> true once met
 var settings := {"music": true, "sfx": true, "quality": ""}
-var active_hero := "barbarian"
-var last_entrance := ""
-var active_run := {}    # a RunLedger dict while inside a dungeon, else {}
-var last_result := {}   # set when an interrupted run is settled at load
+var seen := {}         # dialogue id -> true
 
 
 func to_dict() -> Dictionary:
 	return {
-		"version": VERSION, "roster": roster.to_dict(), "stash": stash.to_dict(), "gold": gold,
-		"potion_slots": potion_slots, "potions": potions, "bestiary": bestiary.duplicate(),
-		"bosses_beaten": bosses_beaten.duplicate(), "settings": settings.duplicate(),
-		"active_hero": active_hero, "last_entrance": last_entrance,
-		"active_run": active_run.duplicate(true),
+		"version": VERSION, "roster": roster.to_dict(), "stash": stash.to_dict(),
+		"coins": coins, "crystals": crystals, "active_hero": active_hero,
+		"progress": progress.to_dict(), "quests": quests.duplicate(true),
+		"stage_stats": stage_stats.duplicate(true), "bestiary": bestiary.duplicate(),
+		"settings": settings.duplicate(), "seen": seen.duplicate(),
 	}
 
 
 static func from_dict(d: Dictionary) -> SaveGame:
-	d = _migrate(d)
 	var s := SaveGame.new()
-	s.roster = Roster.from_dict(d.get("roster", {}))
-	s.stash = Stash.from_dict(d.get("stash", {}))
+	if int(d.get("version", 0)) < VERSION:
+		return s
+	s.roster = Roster.from_dict(_dict(d, "roster"))
+	s.stash = Stash.from_dict(_dict(d, "stash"))
 	s.roster.drop_missing(s.stash)
-	s.gold = maxi(0, int(d.get("gold", 0)))
-	s.potion_slots = clampi(int(d.get("potion_slots", 3)), 3, Shop.MAX_POTION_SLOTS)
-	s.potions = clampi(int(d.get("potions", s.potion_slots)), 0, s.potion_slots)
-	s.bestiary = d.get("bestiary", {}).duplicate()
-	s.bosses_beaten = d.get("bosses_beaten", {}).duplicate()
-	var st: Dictionary = d.get("settings", {})
+	s.coins = maxi(0, int(d.get("coins", 0)))
+	s.crystals = maxi(0, int(d.get("crystals", 0)))
+	s.active_hero = str(d.get("active_hero", "nene"))
+	if not s.active_hero in Roster.HERO_IDS:
+		s.active_hero = "nene"
+	s.progress = Progress.from_dict(_dict(d, "progress"))
+	s.quests = _dict(d, "quests").duplicate(true)
+	s.stage_stats = _dict(d, "stage_stats").duplicate(true)
+	s.bestiary = _dict(d, "bestiary").duplicate()
+	var st := _dict(d, "settings")
 	for k in s.settings:
 		if st.has(k):
 			s.settings[k] = st[k]
-	s.active_hero = str(d.get("active_hero", "barbarian"))
-	if not s.active_hero in Roster.CLASS_IDS:
-		s.active_hero = "barbarian"
-	s.last_entrance = str(d.get("last_entrance", ""))
-	s.active_run = d.get("active_run", {}).duplicate(true)
+	s.seen = _dict(d, "seen").duplicate()
 	return s
 
 
-## v0 (pre-release) kept heroes at the top level and had no version key.
-static func _migrate(d: Dictionary) -> Dictionary:
-	var out := d.duplicate(true)
-	var v := int(out.get("version", 0))
-	if v < 1:
-		if out.has("heroes") and not out.has("roster"):
-			out["roster"] = out["heroes"]
-			out.erase("heroes")
-		out["version"] = 1
-	return out
+static func _dict(d: Dictionary, key: String) -> Dictionary:
+	var v: Variant = d.get(key, {})
+	return v if v is Dictionary else {}
 
 
 ## Missing -> new game. Unreadable -> copy it to <path>.bak and start new.
-## An interrupted run (app closed mid-dungeon) is settled as a retreat.
 static func load_from(path: String) -> SaveGame:
 	if not FileAccess.file_exists(path):
 		return SaveGame.new()
@@ -79,12 +72,7 @@ static func load_from(path: String) -> SaveGame:
 			bak.close()
 		push_warning("SaveGame: %s was unreadable; backed up to .bak and started fresh" % path)
 		return SaveGame.new()
-	var s := SaveGame.from_dict(parsed)
-	if not s.active_run.is_empty():
-		var run := RunLedger.from_dict(s.active_run)
-		s.last_result = run.resolve("retreat", s)
-		s.active_run = {}
-	return s
+	return SaveGame.from_dict(parsed)
 
 
 func save_to(path: String) -> Error:
