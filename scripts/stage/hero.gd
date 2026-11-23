@@ -37,6 +37,12 @@ var aim := Vector2.RIGHT
 var crouching := false
 var dead := false
 var invuln := 0.0
+## Task 9 hooks (set by the HeroKit): incoming damage multiplier (Patintero Line = 0.5),
+## seconds left in which hits from in front are ignored (Shield Bash), and a scripted dash.
+var damage_taken_mult := 1.0
+var block_front_t := 0.0
+var dash_t := 0.0
+var dash_vx := 0.0
 ## Horizontal clamp, set by the Stage from the camera each frame.
 var min_x := -INF
 var max_x := INF
@@ -80,6 +86,8 @@ func setup(id: String, p_stats: StatBlock = null) -> void:
 func _physics_process(delta: float) -> void:
 	invuln = maxf(invuln - delta, 0.0)
 	_knock_t = maxf(_knock_t - delta, 0.0)
+	block_front_t = maxf(block_front_t - delta, 0.0)
+	dash_t = maxf(dash_t - delta, 0.0)
 	_update_drop(delta)
 	_blink()
 	if dead:
@@ -97,8 +105,8 @@ func _physics_process(delta: float) -> void:
 
 	var dir := Input.get_axis("move_left", "move_right")
 	if _knock_t <= 0.0:
-		velocity.x = 0.0 if crouching else dir * move_speed
-		if dir != 0.0:
+		velocity.x = dash_vx if dash_t > 0.0 else (0.0 if crouching else dir * move_speed)
+		if dir != 0.0 and dash_t <= 0.0:
 			facing = 1 if dir > 0.0 else -1
 
 	# Crouch + jump while standing on a one-way platform drops through it.
@@ -125,7 +133,9 @@ func _physics_process(delta: float) -> void:
 func take_hit(amount: float, from_x: float) -> void:
 	if dead or invuln > 0.0:
 		return
-	hp = maxf(hp - CombatMath.mitigate(amount, stats.defence if stats != null else 0.0), 0.0)
+	if block_front_t > 0.0 and (from_x - global_position.x) * float(facing) >= 0.0:
+		return  # Shield Bash: hits from the front bounce off
+	hp = maxf(hp - CombatMath.mitigate(amount, stats.defence if stats != null else 0.0) * damage_taken_mult, 0.0)
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0.0:
 		kill()
@@ -137,6 +147,12 @@ func take_hit(amount: float, from_x: float) -> void:
 	if rig != null:
 		rig.play("hurt")
 		_anim = "hurt"
+
+
+## Hook for kits: a horizontal dash at vx px/s for `time` seconds (overrides run input).
+func start_dash(vx: float, time: float) -> void:
+	dash_vx = vx
+	dash_t = time
 
 
 func heal(amount: float) -> void:
@@ -152,6 +168,9 @@ func kill(play_anim := true) -> void:
 		return
 	dead = true
 	velocity = Vector2.ZERO
+	dash_t = 0.0
+	block_front_t = 0.0
+	damage_taken_mult = 1.0
 	if rig != null and play_anim:
 		rig.play("die")
 		_anim = "die"
@@ -165,6 +184,9 @@ func respawn(pos: Vector2) -> void:
 	velocity = Vector2.ZERO
 	hp = max_hp
 	invuln = RESPAWN_INVULN
+	dash_t = 0.0
+	block_front_t = 0.0
+	damage_taken_mult = 1.0
 	_knock_t = 0.0
 	_coyote = 0.0
 	_jump_buf = 0.0

@@ -72,6 +72,7 @@ func setup(p_layout: StageLayout, p_run: RunState) -> void:
 	camera.name = "Camera"
 	camera.target = hero
 	add_child(camera)
+	HeroKit.attach(hero, fx_root, camera)
 	touch = TouchControls.new()
 	touch.name = "TouchControls"
 	add_child(touch)

@@ -109,3 +109,44 @@ static func end_marker() -> Node2D:
 		Vector2(4, -220), Vector2(90, -190), Vector2(4, -160)]), GOLD))
 	n.add_child(rect(-26, -10, 52, 10, PLATFORM))
 	return n
+
+
+## Projectile stand-in, centred on the canvas origin, facing +x. texture_id: tsinelas, marble,
+## card, top, garlic (anything else = a plain glowing dot). radius is the hit radius.
+static func draw_projectile(c: CanvasItem, texture_id: String, radius: float) -> void:
+	var r := radius
+	match texture_id:
+		"tsinelas":
+			var pts := PackedVector2Array()
+			for i in 16:
+				var a := TAU * i / 16.0
+				pts.append(Vector2(cos(a) * r * 1.5, sin(a) * r * 0.8))
+			c.draw_colored_polygon(pts, Color("#d94a3d"))
+			c.draw_line(Vector2(-r * 0.2, -r * 0.7), Vector2(r * 0.7, 0), Color("#f2e9c9"), 3.0)
+			c.draw_line(Vector2(-r * 0.2, r * 0.7), Vector2(r * 0.7, 0), Color("#f2e9c9"), 3.0)
+		"marble":
+			c.draw_circle(Vector2.ZERO, r, Color("#3fb6d9"))
+			c.draw_arc(Vector2.ZERO, r, 0.0, TAU, 16, Color("#1d6e8c"), 2.0)
+			c.draw_circle(Vector2(-r * 0.3, -r * 0.3), r * 0.3, Color(1, 1, 1, 0.8))
+		"card":
+			c.draw_rect(Rect2(-r * 0.7, -r, r * 1.4, r * 2.0), Color("#f2e9c9"))
+			c.draw_rect(Rect2(-r * 0.7, -r, r * 1.4, r * 2.0), Color("#e0a54a"), false, 2.0)
+			c.draw_circle(Vector2.ZERO, r * 0.35, Color("#c0392b"))
+		"top":
+			c.draw_colored_polygon(PackedVector2Array([
+				Vector2(-r, -r * 0.2), Vector2(0, -r), Vector2(r, -r * 0.2), Vector2(0, r * 1.1)]),
+				Color("#e0a54a"))
+			c.draw_rect(Rect2(-r, -r * 0.35, r * 2.0, r * 0.3), Color("#c0392b"))
+			c.draw_circle(Vector2(0, -r), r * 0.2, Color("#f2e9c9"))
+		"garlic":
+			c.draw_circle(Vector2.ZERO, r * 1.8, Color(0.9, 1.0, 0.8, 0.18))
+			c.draw_circle(Vector2.ZERO, r * 1.3, Color(0.9, 1.0, 0.8, 0.25))
+			c.draw_colored_polygon(PackedVector2Array([
+				Vector2(r * 1.3, 0), Vector2(r * 0.4, -r * 0.8), Vector2(-r * 0.7, -r),
+				Vector2(-r, 0), Vector2(-r * 0.7, r), Vector2(r * 0.4, r * 0.8)]),
+				Color("#f5f1de"))
+			c.draw_line(Vector2(-r * 0.6, -r * 0.7), Vector2(r * 0.4, 0), Color("#d8d0b0"), 2.0)
+			c.draw_line(Vector2(-r * 0.6, r * 0.7), Vector2(r * 0.4, 0), Color("#d8d0b0"), 2.0)
+		_:
+			c.draw_circle(Vector2.ZERO, r * 1.4, Color(1, 1, 0.7, 0.3))
+			c.draw_circle(Vector2.ZERO, r, Color(1, 1, 0.7))
