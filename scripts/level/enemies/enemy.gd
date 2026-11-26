@@ -125,9 +125,9 @@ func _ready() -> void:
 func _build_figure() -> void:
 	var color := Color.html(str(_def.get("color", "#4f7a3a")))
 	_figure.setup(color, FIGURE_HEIGHT)
-	var body := _figure.get_node("Body") as Node3D
+	var body := _figure.body()
 	var head_y := 0.7 + Figure.HEAD_RADIUS - 0.08
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var ear := CylinderMesh.new()
 		ear.top_radius = 0.0
 		ear.bottom_radius = 0.07
@@ -155,7 +155,8 @@ func _physics_process(delta: float) -> void:
 	var dist := 999.0
 	if target != null and is_instance_valid(target):
 		dist = _flat_dist(target.global_position)
-	var next := EnemyBrain.decide(_state, dist, _state_time, _def, _can_see())
+	var seen := _state == "idle" and _can_see()
+	var next := EnemyBrain.decide(_state, dist, _state_time, _def, seen)
 	if next != _state:
 		_enter(next)
 	_move(delta)

@@ -13,6 +13,7 @@ var _crouched := false
 
 func setup(color: Color, height := 1.1) -> void:
 	for c in get_children():
+		remove_child(c)
 		c.queue_free()
 	_scale = height / BASE_HEIGHT
 	_body = Node3D.new()
@@ -35,6 +36,10 @@ func setup(color: Color, height := 1.1) -> void:
 	var nose := BoxMesh.new()
 	nose.size = Vector3(0.1, 0.1, 0.1)
 	_add(nose, color.lightened(0.5), Vector3(0, head_y - 0.02, -HEAD_RADIUS))
+
+
+func body() -> Node3D:
+	return _body
 
 
 func set_crouch(on: bool) -> void:
