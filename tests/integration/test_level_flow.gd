@@ -66,6 +66,8 @@ func test_death_respawns_with_full_hearts() -> void:
 
 
 func test_focus_out_pauses_and_releases() -> void:
+	level.touch._on_down(0, Vector2(100, 500))
+	assert_eq(level.touch.active_fingers(), 1, "finger is down before focus loss")
 	level.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert_true(get_tree().paused)
 	assert_eq(level.touch.active_fingers(), 0)

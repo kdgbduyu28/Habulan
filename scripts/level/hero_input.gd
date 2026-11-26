@@ -6,7 +6,7 @@ extends RefCounted
 
 const ACTIONS: PackedStringArray = [
 	"interact", "jump", "attack_light", "attack_heavy", "guard", "dodge", "lock_on", "lock_next",
-	"aim", "skill", "quick_1", "quick_2", "quick_3", "quick_4", "pause",
+	"aim", "skill", "quick_1", "quick_2", "quick_3", "quick_4", "pause", "lock_release",
 ]
 const MOUSE_RATE := 0.003
 

@@ -30,6 +30,7 @@ var _fade: ColorRect = null
 var _pause_menu: PauseMenu = null
 var _clear_panel: CanvasLayer = null
 var _pause_cooldown := 0.0
+var _swallow_click := false
 
 
 func _ready() -> void:
@@ -199,8 +200,15 @@ func _physics_process(delta: float) -> void:
 	if not cleared:
 		elapsed += delta
 	input.poll(touch)
-	hero.input = input
-	_handle_input_actions()
+	if _swallow_click:
+		# The click that captured the mouse must not also swing.
+		input.pressed["attack_light"] = false
+		input.held["attack_light"] = false
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_swallow_click = false
+	if not _dying:
+		hero.input = input
+		_handle_input_actions()
 	touch.has_lock = lock_on.target != null
 	touch.interact_visible = hero.interact_target != null
 	if _dying:
@@ -247,6 +255,7 @@ func _begin_death() -> void:
 	_dying = true
 	_death_t = 0.0
 	_death_fading_in = false
+	hero.input = null  # no control during the fade; restored on respawn
 	touch.release_all()
 
 
@@ -268,6 +277,7 @@ func _tick_death(delta: float) -> void:
 
 ## Back on its feet at the respawn point with full hearts. Enemies keep their state.
 func _respawn_hero() -> void:
+	hero.input = input
 	hero.revive(respawn.origin)
 	var yaw := respawn.basis.get_euler().y
 	hero.facing = yaw
@@ -335,7 +345,9 @@ func _restart_level() -> void:
 func _notification(what: int) -> void:
 	if not _loaded:
 		return
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _pause_menu != null:
+		resume()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		pause()
 
 
@@ -388,5 +400,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT \
 				and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			_capture_mouse()
+			_swallow_click = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		input.add_mouse((event as InputEventMouseMotion).relative)
