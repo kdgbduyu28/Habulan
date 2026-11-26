@@ -6,6 +6,8 @@ const MUST_BE_WALKABLE: PackedStringArray = ["start", "checkpoint", "enemy", "bl
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
 ]
+## Marker types that may start a link (anything with is_active() in the level).
+const SOURCE_TYPES: PackedStringArray = ["switch", "plate", "brazier", "seed_spot", "nest", "barrier"]
 
 
 static func validate(l: LevelLayout) -> PackedStringArray:
@@ -25,9 +27,13 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 				out.append("%s '%s' at [%d, %d] is not on a walkable cell"
 						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
 	for link in l.links:
+		var known := true
 		for end in (link as Array):
 			if (l.marker(str(end))).is_empty():
 				out.append("link %s names unknown marker id '%s'" % [str(link), str(end)])
+				known = false
+		if known:
+			_check_link_types(l, link as Array, out)
 	if starts.size() == 1:
 		var s: Vector2i = _cell_of(starts[0])
 		if s.x >= 0 and l.is_walkable(s.x, s.y):
@@ -37,13 +43,71 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 				if e.x >= 0 and l.is_walkable(e.x, e.y) and not seen.has(e):
 					out.append("exit unreachable: '%s' at [%d, %d] cannot be reached from the start"
 							% [str((m as Dictionary).get("id", "")), e.x, e.y])
+			if not exits.is_empty():
+				_check_heroes(l, exits, out)
 	return out
 
 
-## Every cell reachable from `from` by 4-neighbour steps over walkable cells.
-static func reachable(l: LevelLayout, from: Vector2i) -> Dictionary:
+## A link runs from a source marker to a gate.
+static func _check_link_types(l: LevelLayout, link: Array, out: PackedStringArray) -> void:
+	var from_m: Dictionary = l.marker(str(link[0]))
+	var to_m: Dictionary = l.marker(str(link[1]))
+	var to_type := str(to_m.get("type", ""))
+	var from_type := str(from_m.get("type", ""))
+	if to_type != "gate":
+		out.append("link %s must end at a gate, but '%s' is a %s" % [str(link), str(link[1]), to_type])
+	if not SOURCE_TYPES.has(from_type):
+		out.append("link %s must start at a source (%s), but '%s' is a %s"
+				% [str(link), ", ".join(SOURCE_TYPES), str(link[0]), from_type])
+
+
+## Per-hero checks with PuzzleSolver: every hero with a `puzzle` block reaches an exit, and
+## (when the level demands extras) each hero has an extra only that hero can collect.
+static func _check_heroes(l: LevelLayout, exits: Array, out: PackedStringArray) -> void:
+	var puzzles: Dictionary = {}
+	var solved: Dictionary = {}
+	for id in Roster.HERO_IDS:
+		var p: Variant = Db.hero_def(str(id)).get("puzzle")
+		if not p is Dictionary or (p as Dictionary).is_empty():
+			continue
+		puzzles[str(id)] = p
+		solved[str(id)] = PuzzleSolver.solve(l, p)
+	for id in solved:
+		var reached: Dictionary = (solved[id] as Dictionary).get("reached", {})
+		var any := false
+		for m in exits:
+			if reached.has(_cell_of(m)):
+				any = true
+		if not any:
+			for m in exits:
+				var e: Vector2i = _cell_of(m)
+				out.append("exit unreachable for %s: '%s' at [%d, %d]"
+						% [id, str((m as Dictionary).get("id", "")), e.x, e.y])
+	if not l.extras_required:
+		return
+	var extras: Array = l.markers_of("extra")
+	for id in solved:
+		var mine: Array = []
+		for m in extras:
+			if str((m as Dictionary).get("hero", "")) == id:
+				mine.append(m)
+		if mine.is_empty():
+			out.append("no extra for %s" % id)
+		for m in mine:
+			var xid := str((m as Dictionary).get("id", ""))
+			if not PuzzleSolver.collectable(l, puzzles[id], m, solved[id]):
+				out.append("extra '%s' not collectable by %s" % [xid, id])
+			for other in solved:
+				if other != id and PuzzleSolver.collectable(l, puzzles[other], m, solved[other]):
+					out.append("extra '%s' for %s is also collectable by %s" % [xid, id, other])
+
+
+## Every cell reachable from `from` by 4-neighbour steps over walkable cells. `overrides`
+## (Vector2i -> cell dict, {} = not walkable) replaces grid cells; PuzzleSolver uses it for
+## closed gates, unbroken barriers, hidden slabs and grown vines, so both checks share one rule.
+static func reachable(l: LevelLayout, from: Vector2i, overrides: Dictionary = {}) -> Dictionary:
 	var seen: Dictionary = {}
-	if not l.is_walkable(from.x, from.y):
+	if not _walkable(l, overrides, from):
 		return seen
 	seen[from] = true
 	var queue: Array[Vector2i] = [from]
@@ -51,15 +115,31 @@ static func reachable(l: LevelLayout, from: Vector2i) -> Dictionary:
 	while head < queue.size():
 		var cur: Vector2i = queue[head]
 		head += 1
-		var a: Dictionary = l.cell_at(cur.x, cur.y)
+		var a: Dictionary = _cell(l, overrides, cur)
 		for d in NEIGHBOURS:
 			var nxt: Vector2i = cur + d
-			if seen.has(nxt) or not l.is_walkable(nxt.x, nxt.y):
+			if seen.has(nxt) or not _walkable(l, overrides, nxt):
 				continue
-			if _can_step(a, l.cell_at(nxt.x, nxt.y)):
+			if _can_step(a, _cell(l, overrides, nxt)):
 				seen[nxt] = true
 				queue.append(nxt)
 	return seen
+
+
+static func _cell(l: LevelLayout, overrides: Dictionary, c: Vector2i) -> Dictionary:
+	if overrides.has(c):
+		return overrides[c]
+	return l.cell_at(c.x, c.y)
+
+
+static func _walkable(l: LevelLayout, overrides: Dictionary, c: Vector2i) -> bool:
+	var cell: Dictionary = _cell(l, overrides, c)
+	return not cell.is_empty() and LevelLayout.WALKABLE.has(str(cell.get("piece", "")))
+
+
+## Public form of _cell_of for PuzzleSolver.
+static func cell_of(m: Variant) -> Vector2i:
+	return _cell_of(m)
 
 
 ## Marker `at` as a cell, or (-1, -1) when it is missing or malformed.

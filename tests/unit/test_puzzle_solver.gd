@@ -1,0 +1,194 @@
+extends GutTest
+## PuzzleSolver: per-hero reachability over puzzle markers, with the three heroes.json blocks.
+
+const HEROES := ["totoy", "nene", "teks"]
+const LEGEND := {
+	"#": {"piece": "wall"}, ".": {"piece": "floor"}, "T": {"piece": "floor", "h": 2}, " ": null,
+}
+
+
+func _p(hero: String) -> Dictionary:
+	return Db.hero_def(hero).get("puzzle", {})
+
+
+func _lay(grid: Array, markers: Array, links: Array = [], extras_required := false) -> LevelLayout:
+	return LevelLayout.parse({
+		"id": "t", "legend": LEGEND, "grid": grid, "markers": markers, "links": links,
+		"extras_required": extras_required,
+	})
+
+
+func _m(id: String, type: String, col: int, row: int, extra: Dictionary = {}) -> Dictionary:
+	var m := {"id": id, "type": type, "at": [col, row]}
+	m.merge(extra)
+	return m
+
+
+func _solved(l: LevelLayout, hero: String) -> Dictionary:
+	return PuzzleSolver.solve(l, _p(hero))
+
+
+func _reaches(l: LevelLayout, hero: String, cell: Vector2i) -> bool:
+	return (_solved(l, hero).reached as Dictionary).has(cell)
+
+
+func _has_error(errs: PackedStringArray, text: String) -> bool:
+	for e in errs:
+		if e.contains(text):
+			return true
+	return false
+
+
+## Start at (1,1); a gate at (1,2) holds the exit at (1,3). Row 1 is `row1`.
+func _gate_room(row1: String, markers: Array, links: Array) -> LevelLayout:
+	var w := row1.length()
+	var wall := "#".repeat(w)
+	var below := "#.%s" % "#".repeat(w - 2)
+	var all: Array = [_m("start", "start", 1, 1), _m("gate", "gate", 1, 2), _m("exit", "exit", 1, 3)]
+	all.append_array(markers)
+	return _lay([wall, row1, below, below, wall], all, links)
+
+
+func test_switch_by_each_hero() -> void:
+	# Reached cells stop at (2,1); the switch sits 4 cells across the pit.
+	var l := _gate_room("#..   .#", [_m("sw", "switch", 6, 1)], [["sw", "gate"]])
+	for hero in HEROES:
+		var s := _solved(l, hero)
+		assert_true((s.active as Dictionary).has("sw"), "%s hits the switch" % hero)
+		assert_true((s.reached as Dictionary).has(Vector2i(1, 3)), "%s reaches the exit" % hero)
+
+
+func test_far_switch_only_nene() -> void:
+	var l := _gate_room("#..      .#", [_m("sw", "switch", 9, 1)], [["sw", "gate"]])
+	assert_false(_reaches(l, "totoy", Vector2i(1, 3)), "lid 5 is short of 7")
+	assert_true(_reaches(l, "nene", Vector2i(1, 3)), "shot 8 reaches 7")
+	assert_false(_reaches(l, "teks", Vector2i(1, 3)), "spell 5 is short of 7")
+
+
+func test_heavy_block_plate_only_totoy() -> void:
+	var markers := [
+		_m("blk", "block", 3, 1, {"weight": "heavy"}),
+		_m("plate", "plate", 5, 1, {"block": "blk"}),
+	]
+	var l := _gate_room("#.....#", markers, [["plate", "gate"]])
+	assert_true(_reaches(l, "totoy", Vector2i(1, 3)))
+	assert_false(_reaches(l, "nene", Vector2i(1, 3)))
+	assert_false(_reaches(l, "teks", Vector2i(1, 3)))
+
+
+func test_block_behind_gate_does_not_count() -> void:
+	# The light block at (6,1) sits behind gate_a (4,1), which nothing opens.
+	var markers := [
+		_m("plate", "plate", 2, 1, {"block": "blk"}),
+		_m("gate_a", "gate", 4, 1),
+		_m("blk", "block", 6, 1, {"weight": "light"}),
+	]
+	var l := _gate_room("#......#", markers, [["plate", "gate"]])
+	for hero in HEROES:
+		var s := _solved(l, hero)
+		assert_false((s.reached as Dictionary).has(Vector2i(6, 1)), "%s can't get behind gate_a" % hero)
+		assert_false((s.active as Dictionary).has("plate"), "%s: the plate stays up" % hero)
+		assert_false((s.reached as Dictionary).has(Vector2i(1, 3)))
+	# Control: a switch beside the start opens gate_a, and then the block counts.
+	markers.append(_m("sw", "switch", 3, 1))
+	var l2 := _gate_room("#......#", markers, [["plate", "gate"], ["sw", "gate_a"]])
+	for hero in HEROES:
+		assert_true(_reaches(l2, hero, Vector2i(1, 3)), "%s, once gate_a opens" % hero)
+
+
+func test_cracked_wall_only_totoy() -> void:
+	var l := _lay(["######", "#....#", "######"], [
+		_m("start", "start", 1, 1), _m("wall", "barrier", 3, 1, {"material": "cracked"}),
+		_m("exit", "exit", 4, 1),
+	])
+	assert_true(_reaches(l, "totoy", Vector2i(4, 1)))
+	assert_false(_reaches(l, "nene", Vector2i(4, 1)))
+	assert_false(_reaches(l, "teks", Vector2i(4, 1)))
+
+
+func test_wood_barrier_all_heroes() -> void:
+	var l := _lay(["######", "#....#", "######"], [
+		_m("start", "start", 1, 1), _m("wall", "barrier", 3, 1, {"material": "wood"}),
+		_m("exit", "exit", 4, 1),
+	])
+	for hero in HEROES:
+		assert_true(_reaches(l, hero, Vector2i(4, 1)), "%s gets through wood" % hero)
+
+
+func test_torch_brazier_for_totoy() -> void:
+	var with_torch := _gate_room("#.....#", [
+		_m("torch", "torch", 3, 1, {"lit": true}), _m("br", "brazier", 5, 1),
+	], [["br", "gate"]])
+	assert_true(_reaches(with_torch, "totoy", Vector2i(1, 3)), "Totoy carries the lit torch over")
+	var no_torch := _gate_room("#.....#", [_m("br", "brazier", 5, 1)], [["br", "gate"]])
+	assert_false(_reaches(no_torch, "totoy", Vector2i(1, 3)), "Totoy can't ignite without a torch")
+	assert_true(_reaches(no_torch, "nene", Vector2i(1, 3)), "Nene ignites with a spark shot")
+	assert_true(_reaches(no_torch, "teks", Vector2i(1, 3)), "Teks ignites with the spark spell")
+
+
+func test_hidden_path_teks_only_without_trail() -> void:
+	var l := _lay(["#######", "#..  .#", "#######"], [
+		_m("start", "start", 1, 1), _m("exit", "exit", 5, 1),
+		_m("hid", "hidden", 3, 1, {"cells": [[3, 1], [4, 1]], "h": 0}),
+	])
+	assert_false(_reaches(l, "totoy", Vector2i(5, 1)))
+	assert_false(_reaches(l, "nene", Vector2i(5, 1)))
+	assert_true(_reaches(l, "teks", Vector2i(5, 1)), "reveal shows the path")
+
+
+func test_hidden_path_with_trail_all() -> void:
+	var l := _lay(["#######", "#..  .#", "#######"], [
+		_m("start", "start", 1, 1), _m("exit", "exit", 5, 1),
+		_m("hid", "hidden", 3, 1, {"cells": [[3, 1], [4, 1]], "h": 0, "trail": true}),
+	])
+	for hero in HEROES:
+		assert_true(_reaches(l, hero, Vector2i(5, 1)), "%s follows the trail" % hero)
+
+
+func test_seed_vine_only_nene() -> void:
+	# Start on the low floor; the exit is on a 2-level shelf. The seed spot grows a vine north.
+	var l := _lay(["#####", "#.TT#", "#..##", "#####"], [
+		_m("start", "start", 1, 2), _m("exit", "exit", 3, 1),
+		_m("seed", "seed_spot", 2, 2, {"top": 2, "dir": "n"}),
+	])
+	assert_false(_reaches(l, "totoy", Vector2i(3, 1)))
+	assert_true(_reaches(l, "nene", Vector2i(3, 1)))
+	assert_false(_reaches(l, "teks", Vector2i(3, 1)))
+
+
+func test_two_step_chain() -> void:
+	# The switch is 10 cells from anything reached before gate_a, so it needs gate_a first.
+	var wall := "################"
+	var l := _lay([wall, "#..............#", "##############.#", "##############.#", wall], [
+		_m("start", "start", 1, 1), _m("blk", "block", 2, 1, {"weight": "light"}),
+		_m("plate", "plate", 3, 1, {"block": "blk"}), _m("gate_a", "gate", 4, 1),
+		_m("sw", "switch", 13, 1), _m("gate_b", "gate", 14, 2), _m("exit", "exit", 14, 3),
+	], [["plate", "gate_a"], ["sw", "gate_b"]])
+	for hero in HEROES:
+		var s := _solved(l, hero)
+		for id in ["plate", "gate_a", "sw", "gate_b"]:
+			assert_true((s.active as Dictionary).has(id), "%s: %s" % [hero, id])
+		assert_true((s.reached as Dictionary).has(Vector2i(14, 3)), "%s reaches the exit" % hero)
+
+
+func test_validator_reports_extra_shared() -> void:
+	var l := _lay(["######", "#....#", "######"], [
+		_m("start", "start", 1, 1), _m("exit", "exit", 4, 1),
+		_m("x_totoy", "extra", 3, 1, {"hero": "totoy"}),
+	], [], true)
+	var errs := LayoutValidator.validate(l)
+	assert_true(_has_error(errs, "extra 'x_totoy' for totoy is also collectable by nene"), str(errs))
+	assert_true(_has_error(errs, "extra 'x_totoy' for totoy is also collectable by teks"), str(errs))
+	assert_true(_has_error(errs, "no extra for nene"))
+	assert_true(_has_error(errs, "no extra for teks"))
+	assert_false(_has_error(errs, "not collectable by totoy"))
+
+
+func test_validator_link_target_must_be_gate() -> void:
+	var l := _lay(["######", "#....#", "######"], [
+		_m("start", "start", 1, 1), _m("exit", "exit", 4, 1), _m("sw", "switch", 2, 1),
+		_m("g", "gate", 3, 1),
+	], [["sw", "exit"], ["exit", "g"]])
+	var errs := LayoutValidator.validate(l)
+	assert_true(_has_error(errs, "must end at a gate"), str(errs))
+	assert_true(_has_error(errs, "must start at a source"), str(errs))

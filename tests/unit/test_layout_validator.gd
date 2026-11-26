@@ -13,6 +13,7 @@ func _legend() -> Dictionary:
 func _level(grid: Array, markers: Array, links: Array = []) -> LevelLayout:
 	return LevelLayout.parse({
 		"id": "t", "legend": _legend(), "grid": grid, "markers": markers, "links": links,
+		"extras_required": false,
 	})
 
 
@@ -90,6 +91,7 @@ func test_ladder_base_limits_where_it_can_be_entered() -> void:
 				"H": {"piece": "ladder", "h": 1, "base": 1}},
 		"grid": ["#####", "#.HT#", "#####"],
 		"markers": [_start(), _exit(3)],
+		"extras_required": false,
 	}
 	var errs := LayoutValidator.validate(LevelLayout.parse(d))
 	assert_true(_has_error(errs, "exit unreachable"))
@@ -120,3 +122,19 @@ func test_marker_with_bad_at_does_not_crash() -> void:
 	var errs := LayoutValidator.validate(l)
 	assert_eq(errs.size(), 1)
 	assert_string_contains(errs[0], "bad")
+
+
+func test_closed_gate_makes_exit_unreachable_per_hero() -> void:
+	var gate := {"id": "g", "type": "gate", "at": [2, 1]}
+	var l := _level(["#####", "#...#", "#####"], [_start(), gate, _exit(3)])
+	var errs := LayoutValidator.validate(l)
+	assert_false(_has_error(errs, "exit unreachable:"), "the Plan 1 check ignores gates")
+	for hero in ["totoy", "nene", "teks"]:
+		assert_true(_has_error(errs, "exit unreachable for %s: 'exit' at [3, 1]" % hero), str(errs))
+
+
+func test_extras_required_defaults_true() -> void:
+	var l := LevelLayout.parse({"legend": _legend(), "grid": ["#####", "#...#", "#####"],
+			"markers": [_start(), _exit(3)]})
+	assert_true(l.extras_required)
+	assert_true(_has_error(LayoutValidator.validate(l), "no extra for totoy"))
