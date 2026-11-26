@@ -3,9 +3,6 @@ extends RefCounted
 ## Maps touch finger indices to button actions (pure, no Input calls). Each finger holds
 ## at most one button; sliding a finger off its button releases only that button.
 
-const STICK_X := 0.35
-const STICK_Y := 0.5
-
 var _buttons: Dictionary  # action -> Rect2
 var _fingers := {}        # finger index -> action
 
@@ -60,15 +57,15 @@ func is_held(action: String) -> bool:
 	return _fingers.values().has(action)
 
 
-## Directions the stick vector (-1..1 per axis) maps to.
-static func stick_actions(v: Vector2) -> Array:
+## Number of fingers currently holding a button.
+func active_fingers() -> int:
+	return _fingers.size()
+
+
+## Releases every held button. Returns the actions that were held (one per finger).
+func release_all() -> Array:
 	var out: Array = []
-	if v.x < -STICK_X:
-		out.append("move_left")
-	elif v.x > STICK_X:
-		out.append("move_right")
-	if v.y < -STICK_Y:
-		out.append("aim_up")
-	elif v.y > STICK_Y:
-		out.append("crouch")
+	for i in _fingers:
+		out.append(_fingers[i])
+	_fingers.clear()
 	return out

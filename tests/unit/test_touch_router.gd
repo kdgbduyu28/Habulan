@@ -36,7 +36,24 @@ func test_slide_off_releases_only_that_button() -> void:
 	assert_eq(_r.release(0), "", "already released")
 
 
-func test_stick_actions() -> void:
-	assert_eq(TouchRouter.stick_actions(Vector2(-0.8, -0.7)), ["move_left", "aim_up"])
-	assert_eq(TouchRouter.stick_actions(Vector2(0.2, 0.1)), [])
-	assert_eq(TouchRouter.stick_actions(Vector2(0.9, 0.8)), ["move_right", "crouch"])
+func test_release_all() -> void:
+	_r.press(0, Vector2(1050, 550))
+	_r.press(1, Vector2(850, 600))
+	var out := _r.release_all()
+	assert_eq(out.size(), 2)
+	assert_true("shoot" in out)
+	assert_true("jump" in out)
+	assert_eq(_r.active_fingers(), 0)
+	assert_eq(_r.held(), [])
+
+
+func test_active_fingers_counts() -> void:
+	assert_eq(_r.active_fingers(), 0)
+	_r.press(0, Vector2(1050, 550))
+	assert_eq(_r.active_fingers(), 1)
+	_r.press(1, Vector2(10, 10))
+	assert_eq(_r.active_fingers(), 1, "a miss holds nothing")
+	_r.press(2, Vector2(950, 350))
+	assert_eq(_r.active_fingers(), 2)
+	_r.release(0)
+	assert_eq(_r.active_fingers(), 1)
