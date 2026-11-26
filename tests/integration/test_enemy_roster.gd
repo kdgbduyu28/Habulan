@@ -177,9 +177,10 @@ func test_carried_lit_torch_lights_wisp() -> void:
 	assert_true(e.is_in_group("lockable"))
 	torch.interact(level.hero)
 	await wait_physics_frames(3)
-	level.hero.global_position = e.global_position + Vector3(9.0, 0.05 - Wisp.FLOAT_Y, 0)
+	torch.global_position = e.global_position + Vector3(9.0, 0.05 - Wisp.FLOAT_Y, 0)
+	level.hero.global_position = e.global_position + Vector3(9.0, 0.05 - Wisp.FLOAT_Y, 1.0)
 	await wait_physics_frames(3)
-	assert_true(e.is_hidden(), "the torch left behind is 9 m away: dark again")
+	assert_true(e.is_hidden(), "the dropped torch is 9 m away: dark again")
 
 
 func test_wisp_sinks_during_recover() -> void:
