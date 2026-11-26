@@ -8,7 +8,7 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 - Add a Hitbox integration test (fire, one hit per hurtbox, an already-overlapping target).
 
 ## Deferred minors (fix when convenient)
-- Lid throw ignores walls and can hit imps behind them. Props don't crouch with the figure. The corridor camera_volume covers 1 cell. The spring arm uses a ray, not a sphere.
+- ~~Lid throw ignores walls and can hit imps behind them.~~ Done in Plan 2 Task 3 (the lid raycasts the world on both legs). Props don't crouch with the figure. The corridor camera_volume covers 1 cell. The spring arm uses a ray, not a sphere.
 - ~~Crawl lids (top 1.1 m) are ledge-climbable. Add them to group `no_ledge`.~~ Done in Plan 2 Task 1.
 - Crawl exit pops the camera pitch, which can be stale if the crawl started while locked on.
 - ~~Ladder grab `dot > 0.7` still passes an exact 45° diagonal; raise it to 0.75.~~ Done in Plan 2 Task 1.

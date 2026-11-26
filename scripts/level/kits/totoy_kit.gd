@@ -315,13 +315,15 @@ func _on_lid_returned() -> void:
 
 
 ## Kinematic flying lid. Out along `dir` at `speed` for `max_range` m or `out_time` s, then
-## home to the hero's hand; hits each Hurtbox owner at most once and pings switches.
+## home to the hero's hand; hits each Hurtbox owner at most once (switches included, through
+## their Hurtbox). Both legs raycast the world each step: a wall on the way out starts the
+## return at once, and a wall on the way back ends the flight (the lid is caught).
 class Lid extends Node3D:
 	signal returned
 
 	const RADIUS := 0.4
-	const SWITCH_RANGE := 0.6
 	const CATCH_DIST := 0.5
+	const MASK_WORLD := 1
 
 	var hero: Hero = null
 	var dir := Vector3.FORWARD
@@ -334,7 +336,6 @@ class Lid extends Node3D:
 	var _travelled := 0.0
 	var _elapsed := 0.0
 	var _hit: Dictionary = {}
-	var _pinged: Dictionary = {}
 	var _shape := SphereShape3D.new()
 
 	func _init() -> void:
@@ -345,22 +346,40 @@ class Lid extends Node3D:
 			queue_free()
 			return
 		var hand := hero.global_position + Vector3(0.0, 0.8, 0.0)
+		var from := global_position
 		if not _returning:
-			global_position += dir * speed * delta
+			var to := from + dir * speed * delta
+			var wall := _wall_hit(from, to)
+			if not wall.is_empty():
+				to = (wall.position as Vector3) - dir * 0.05
+				_returning = true
+			global_position = to
 			_travelled += speed * delta
 			_elapsed += delta
 			if _travelled >= max_range or _elapsed >= out_time:
 				_returning = true
 		else:
-			var to_hand := hand - global_position
+			var to_hand := hand - from
 			var step := speed * delta
 			if to_hand.length() <= maxf(step, CATCH_DIST):
-				returned.emit()
-				queue_free()
+				_catch()
 				return
-			global_position += to_hand.normalized() * step
+			var to := from + to_hand.normalized() * step
+			if not _wall_hit(from, to).is_empty():
+				_catch()
+				return
+			global_position = to
 		rotate_y(delta * 20.0)
 		_check_hits()
+
+	func _wall_hit(from: Vector3, to: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(from, to, MASK_WORLD)
+		q.collide_with_areas = false
+		return get_world_3d().direct_space_state.intersect_ray(q)
+
+	func _catch() -> void:
+		returned.emit()
+		queue_free()
 
 	func _check_hits() -> void:
 		var q := PhysicsShapeQueryParameters3D.new()
@@ -379,12 +398,6 @@ class Lid extends Node3D:
 				i.from_pos = global_position
 				i.knock = dir * TotoyKit.KNOCK
 				hb.owner_node.take_hit(i)
-		for n in get_tree().get_nodes_in_group("switch"):
-			if _pinged.has(n) or not (n is Node3D):
-				continue
-			if (n as Node3D).global_position.distance_to(global_position) <= SWITCH_RANGE and n.has_method("on_lid_hit"):
-				_pinged[n] = true
-				n.on_lid_hit()
 
 
 # --- placeholder poses ----------------------------------------------------------------------
