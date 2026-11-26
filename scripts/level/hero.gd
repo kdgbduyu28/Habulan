@@ -21,8 +21,9 @@ const CRAWL_HEIGHT := 0.6
 const RADIUS := 0.35
 const LADDER_SPEED := 2.0
 const LEDGE_TIME := 0.45
-const DODGE_TIME := 0.3
-const DODGE_SPEED := 9.0
+const DODGE_TIME := 0.35
+const DODGE_SPEED := 10.0
+const DODGE_IFRAMES := 0.25
 const DODGE_COST := 25.0
 const HURT_TIME := 0.35
 const INVULN_TIME := 0.8
@@ -70,6 +71,7 @@ var _push_dir := Vector3i.ZERO
 var _dodge_dir := Vector3.ZERO
 var _knock := Vector3.ZERO
 var _tween: Tween = null
+var _iframes := 0.0
 var _guard_on := false
 var _aim_on := false
 var _zero_input := HeroInput.new()
@@ -123,13 +125,13 @@ func can_push_heavy() -> bool:
 
 
 ## Applies damage. `info` is the Task 8 HitInfo (or null). When a kit exists its on_hit(info)
-## decides: "hit" or "" lets the damage through, any other string (block, dodge, ...) absorbs it.
+## decides: "none" lets the damage through; "block" and "timed" absorb it.
 func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) -> void:
-	if state == State.DEAD or state == State.DODGE or invulnerable or _invuln_t > 0.0:
+	if state == State.DEAD or _iframes > 0.0 or invulnerable or _invuln_t > 0.0:
 		return
 	if kit:
 		var res: String = kit.on_hit(info)
-		if res != "" and res != "hit":
+		if res == "block" or res == "timed":
 			return
 	var taken := vitals.damage(quarters)
 	hurt.emit(taken)
@@ -146,6 +148,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 
 ## Puts the hero back on its feet at `pos` with full vitals (respawn).
 func revive(pos: Vector3) -> void:
+	_kill_tween()
 	vitals.refill()
 	global_position = pos
 	velocity = Vector3.ZERO
@@ -156,6 +159,7 @@ func revive(pos: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	vitals.tick(delta)
 	_invuln_t = maxf(0.0, _invuln_t - delta)
+	_iframes = maxf(0.0, _iframes - delta)
 	_ledge_cd = maxf(0.0, _ledge_cd - delta)
 	_ladder_cd = maxf(0.0, _ladder_cd - delta)
 	_state_t = maxf(0.0, _state_t - delta)
@@ -189,13 +193,34 @@ func _physics_process(delta: float) -> void:
 	_update_safe(delta)
 
 
+func _kill_tween() -> void:
+	if _tween:
+		_tween.kill()
+		_tween = null
+
+
+func _release_kit_holds() -> void:
+	if not kit:
+		return
+	if _guard_on:
+		_guard_on = false
+		kit.guard(false)
+	if _aim_on:
+		_aim_on = false
+		kit.aim(false)
+
+
 func _enter(s: State) -> void:
+	_kill_tween()
+	if s != State.IDLE and s != State.MOVE and s != State.AIR and s != State.ACT:
+		_release_kit_holds()
 	state = s
 	match s:
 		State.HURT:
 			_state_t = HURT_TIME
 		State.DODGE:
 			_state_t = DODGE_TIME
+			_iframes = DODGE_IFRAMES
 		State.DEAD:
 			velocity = Vector3.ZERO
 
@@ -408,7 +433,7 @@ func _push_step(delta: float) -> void:
 func _wants_ledge() -> bool:
 	if state == State.AIR:
 		return true
-	return state == State.MOVE and is_on_wall()
+	return (state == State.MOVE or state == State.IDLE) and is_on_wall()
 
 
 func _try_ledge() -> bool:
@@ -448,10 +473,9 @@ func _start_ledge(dest: Vector3) -> void:
 	state = State.LEDGE
 	velocity = Vector3.ZERO
 	_ledge_cd = 0.4
-	if _tween:
-		_tween.kill()
+	_kill_tween()
 	var up := Vector3(global_position.x, dest.y + 0.02, global_position.z)
-	_tween = create_tween()
+	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tween.tween_property(self, "global_position", up, LEDGE_TIME * 0.55)
 	_tween.tween_property(self, "global_position", dest + Vector3.UP * 0.02, LEDGE_TIME * 0.45)
 	_tween.finished.connect(_on_ledge_done)
@@ -480,7 +504,8 @@ func _try_ladder(wish: Vector3) -> bool:
 		if to.length() < 0.01 or wish.normalized().dot(to.normalized()) < 0.5:
 			continue
 		_ladder = a
-		facing = atan2(-to.x, -to.z)
+		var up_dir := _ladder_dir(a)
+		facing = atan2(-up_dir.x, -up_dir.z)
 		rotation.y = facing
 		velocity = Vector3.ZERO
 		state = State.LADDER
@@ -499,13 +524,45 @@ func _ladder_step(_delta: float, inp: HeroInput) -> void:
 	var top_y: float = float(_ladder.get_meta("top_y", 0.0))
 	velocity = Vector3(0.0, -inp.move.y * LADDER_SPEED, 0.0)
 	move_and_slide()
+	rotation.y = facing
 	if global_position.y >= top_y and inp.move.y < 0.0:
-		global_position.y = top_y
-		velocity = _facing_dir() * 2.0
-		_leave_ladder(State.MOVE)
-		global_position += _facing_dir() * 0.5
+		_step_off_top(top_y)
 	elif is_on_floor() and inp.move.y > 0.0:
 		_leave_ladder()
+
+
+## Direction you face going up, from the ladder's `dir` meta (n = -Z, s = +Z, e = +X, w = -X).
+static func _ladder_dir(a: Node) -> Vector3:
+	match str(a.get_meta("dir", "n")):
+		"s":
+			return Vector3(0, 0, 1)
+		"e":
+			return Vector3(1, 0, 0)
+		"w":
+			return Vector3(-1, 0, 0)
+	return Vector3(0, 0, -1)
+
+
+## At the top: walk one cell from the ladder's centre along `dir` onto the platform. If there
+## is no floor there, just stop at the top. Climbing down from the top stays unsupported (the
+## hero has to jump off or walk away).
+func _step_off_top(top_y: float) -> void:
+	var dir := _ladder_dir(_ladder)
+	var cell := layout.cell if layout else 2.0
+	var c := _ladder.global_position
+	var dest := Vector3(c.x, top_y, c.z) + dir * cell
+	var down := _ray(dest + Vector3.UP * 0.6, dest + Vector3.DOWN * 1.0)
+	_leave_ladder()
+	if down.is_empty():
+		global_position.y = top_y
+		return
+	var land: Vector3 = down.position + Vector3.UP * 0.02
+	state = State.LEDGE
+	velocity = Vector3.ZERO
+	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_tween.tween_property(self, "global_position", Vector3(global_position.x, land.y, global_position.z), 0.1)
+	_tween.tween_property(self, "global_position", land, 0.3)
+	_tween.finished.connect(_on_ledge_done)
 
 
 func _leave_ladder(next: State = State.IDLE) -> void:
