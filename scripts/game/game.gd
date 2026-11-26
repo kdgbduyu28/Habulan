@@ -20,8 +20,18 @@ var reopen_map := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.randomize()
+	_parse_cli()
 	save = SaveGame.load_from(SAVE_PATH)
 	apply_settings()
+
+
+## `--level=<id>` and `--hero=<id>` after `--` (so scenes/level.tscn launched directly honours them).
+func _parse_cli() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--level="):
+			level_id = arg.trim_prefix("--level=")
+		elif arg.begins_with("--hero="):
+			selected_hero = arg.trim_prefix("--hero=")
 
 
 func apply_settings() -> void:

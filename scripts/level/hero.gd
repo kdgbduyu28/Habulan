@@ -96,6 +96,18 @@ func _init() -> void:
 	ss.position.y = STAND_HEIGHT * 0.5
 	_sensor.add_child(ss)
 	add_child(_sensor)
+	var hb := Hurtbox.new()
+	hb.name = "Hurtbox"
+	hb.set_team("hero")
+	hb.owner_node = self
+	var hs := CollisionShape3D.new()
+	var hcap := CapsuleShape3D.new()
+	hcap.radius = RADIUS
+	hcap.height = STAND_HEIGHT
+	hs.shape = hcap
+	hs.position.y = STAND_HEIGHT * 0.5
+	hb.add_child(hs)
+	add_child(hb)
 
 
 func setup(id: String, lay: LevelLayout) -> void:

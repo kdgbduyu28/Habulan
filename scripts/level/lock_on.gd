@@ -55,6 +55,12 @@ func toggle() -> void:
 	_set_target(cands[1][idx])
 
 
+## Drops the current lock without recentering (touch swipe-off, "lock_release").
+func release() -> void:
+	if target != null:
+		_set_target(null)
+
+
 func next() -> void:
 	if target == null or _hero == null:
 		return

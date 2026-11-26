@@ -1,17 +1,37 @@
 {
 	"id": "dev-room", "name": "Dev Room", "cell": 2.0, "kill_y": -10.0,
+	"notes": "Start and imp arena (west), 1-level ledge east, ladder up a 2-level cliff, ramps down, 6-cell corridor south, crawl gap, heavy block (push north from the south nook), pit beside the walkway, exit at the west end.",
 	"legend": {
 		"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1},
-		"/": {"piece": "ramp", "dir": "n"}, "H": {"piece": "ladder", "dir": "n", "h": 2},
+		"=": {"piece": "floor", "h": 2}, "<": {"piece": "ramp", "dir": "w", "h": 1},
+		"(": {"piece": "ramp", "dir": "w", "h": 0}, "H": {"piece": "ladder", "dir": "n", "h": 2},
 		"_": {"piece": "crawl"}, " ": null
 	},
-	"grid": ["#####", "#.^.#", "#####"],
+	"grid": [
+		"##########################",
+		"#.........################",
+		"#.........####=======#####",
+		"#.........####=======<^(.#",
+		"#..........^^...H....###.#",
+		"#.........###........###.#",
+		"#.........###........###.#",
+		"#.........###........###.#",
+		"########################.#",
+		"##################.#####.#",
+		"#########.............__.#",
+		"############     #..######",
+		"############     #########",
+		"##########################"
+	],
 	"markers": [
-		{"id": "start", "type": "start", "at": [1, 1], "facing": 0},
-		{"id": "cp1", "type": "checkpoint", "at": [3, 1]},
-		{"id": "imp1", "type": "enemy", "kind": "forest_imp", "at": [2, 1]},
-		{"id": "blk1", "type": "block", "weight": "heavy", "at": [2, 1]},
-		{"id": "exit", "type": "exit", "at": [3, 1]}
+		{"id": "start", "type": "start", "at": [2, 6], "facing": 0},
+		{"id": "cp1", "type": "checkpoint", "at": [2, 3]},
+		{"id": "imp1", "type": "enemy", "kind": "forest_imp", "at": [6, 2]},
+		{"id": "imp2", "type": "enemy", "kind": "forest_imp", "at": [8, 4]},
+		{"id": "imp3", "type": "enemy", "kind": "forest_imp", "at": [8, 6]},
+		{"id": "cam1", "type": "camera_volume", "at": [24, 6], "distance": 3.0},
+		{"id": "blk1", "type": "block", "weight": "heavy", "at": [18, 10]},
+		{"id": "exit", "type": "exit", "at": [9, 10]}
 	],
 	"links": []
 }

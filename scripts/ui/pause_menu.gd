@@ -1,12 +1,12 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pause overlay. The Stage pauses the tree before adding it; it keeps running while paused
+## Pause overlay. The Level pauses the tree before adding it; it keeps running while paused
 ## (process_mode ALWAYS). Esc / Start resume; Enter / A activates the focused button, so it works with mouse, touch,
 ## keyboard and gamepad.
 
 signal resume_pressed
+signal checkpoint_pressed
 signal restart_pressed
-signal quit_pressed
 
 
 func _init() -> void:
@@ -32,19 +32,19 @@ func _ready() -> void:
 	var resume := UiKit.button("Resume", UiKit.ACCENT, 28)
 	resume.pressed.connect(func(): resume_pressed.emit())
 	v.add_child(resume)
-	var restart := UiKit.button("Restart stage", UiKit.PANEL_LIGHT, 24)
+	var checkpoint := UiKit.button("Restart from checkpoint", UiKit.PANEL_LIGHT, 24)
+	checkpoint.pressed.connect(func(): checkpoint_pressed.emit())
+	v.add_child(checkpoint)
+	var restart := UiKit.button("Restart level", UiKit.DANGER, 24)
 	restart.pressed.connect(func(): restart_pressed.emit())
 	v.add_child(restart)
-	var quit := UiKit.button("Quit to lobby", UiKit.DANGER, 24)
-	quit.pressed.connect(func(): quit_pressed.emit())
-	v.add_child(quit)
-	for b: Button in [resume, restart, quit]:
+	for b: Button in [resume, checkpoint, restart]:
 		b.focus_mode = Control.FOCUS_ALL
 	resume.grab_focus.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# ui_accept is left to the focused button (Resume / Restart / Quit).
+	# ui_accept is left to the focused button (Resume / Restart from checkpoint / Restart level).
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		resume_pressed.emit()
