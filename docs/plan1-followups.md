@@ -1,0 +1,23 @@
+# Plan 1 (3D foundation): follow-ups
+
+Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`. **Nothing has been run yet.** Task 15 (import → GUT → smoke → desktop play-through) is the next step, and it runs when the owner asks.
+
+## Expect during the first run (Task 15)
+- Kept-for-Plan-3 tests (test_data hero/powerups, test_rules, test_loot, test_save hero parts) read the old 2D hero data shape and will fail until Plan 3 rewrites the lobby and economy.
+- Visual checks: toon brightness (light divided by PI), outline cracks on box pieces, camera sign conventions, ramp winding.
+- Add a Hitbox integration test (fire, one hit per hurtbox, an already-overlapping target).
+
+## Deferred minors (fix when convenient)
+- Lid throw ignores walls and can hit imps behind them. Props don't crouch with the figure. The corridor camera_volume covers 1 cell. The spring arm uses a ray, not a sphere.
+- Crawl lids (top 1.1 m) are ledge-climbable. Add them to group `no_ledge`.
+- Crawl exit pops the camera pitch, which can be stale if the crawl started while locked on.
+- Ladder grab `dot > 0.7` still passes an exact 45° diagonal; raise it to 0.75.
+- On hybrid touch laptops, mouse input stays suppressed after a touch until a key is pressed.
+- Validator: a ladder as the source doesn't allow a step to top+1 or below base; ladder-to-ladder uses raw h when base ≠ 0; a marker outside the grid reports two errors.
+- The ladder mesh ignores `dir` (fine while every ladder faces north). Pushable blocks only enter `floor` cells.
+- Vitals: `damage(0)` deals 1, and there are no guards against negative values.
+- LockOn.toggle has no null-hero guard. Targeting has no tests for invisible targets, the out-of-cone edge, or cycling past dead targets.
+- Totoy: `_lid` null check should use is_instance_valid; the guard pose isn't reapplied after a move; the lid returns to a dead hero; heavy() works while guarding.
+- Enemy hitbox stays live about 2 ticks past the attack; re-stagger restarts the timer.
+- No touch pause button (Plan 3 HUD). The heart quarter-fill proportions are uneven.
+- hero.gd is about 600 lines. Split ledge/ladder/push into helpers in Plan 2.
