@@ -3,7 +3,9 @@ extends StaticBody3D
 ## Wall-sized gate on its cell. Level adds its sources (the `links` that end here); PuzzleLogic
 ## decides from their is_active() states and `mode`. Opening drops the collision and slides it
 ## 3 m down over OPEN_TIME. It closes again only when its sources say so AND no hero or enemy
-## capsule overlaps its cell, so it never closes on someone walking through.
+## capsule or PushableBlock overlaps its cell, so it never closes on someone walking through.
+## While closing it rises with no collision; the collision returns only when the rise ends with
+## the cell still clear, and anyone stepping in mid-rise sends it back down.
 
 signal opened_changed(open: bool)
 
@@ -13,12 +15,14 @@ const SLIDE := 3.0
 const OPEN_TIME := 0.4
 const LAYERS := 1 | 64  # world and camera_block
 const MASK_OCCUPANTS := 2 | 4  # hero and enemy bodies
+const MASK_WORLD := 1  # PushableBlocks live on the world layer
 
 var marker_id := ""
 var mode := "all"
 var sources: Array = []
 
 var _open := false
+var _closing := false
 var _size := 2.0
 var _home_y := 0.0
 var _tween: Tween = null
@@ -48,6 +52,7 @@ func add_source(src: Node) -> void:
 	sources.append(src)
 
 
+## True while open or still rising (collision comes back only when the rise ends).
 func is_open() -> bool:
 	return _open
 
@@ -59,22 +64,21 @@ func _states() -> Array[bool]:
 	return out
 
 
-func _ready() -> void:
-	_home_y = position.y
-
-
 func _physics_process(_delta: float) -> void:
 	var want := PuzzleLogic.gate_open(mode, _states())
-	if want and not _open:
-		_set_open(true)
-	elif not want and _open and not occupied():
-		_set_open(false)
+	if want and (not _open or _closing):
+		_start_open()
+	elif _closing and occupied():
+		_start_open()  # someone stepped (or a block slid) in mid-rise: back down
+	elif not want and _open and not _closing and not occupied():
+		_start_close()
 
 
-## True while a hero or enemy body overlaps the gate's cell.
+## True while a hero or enemy body, or a PushableBlock, overlaps the gate's cell.
 func occupied() -> bool:
 	if not is_inside_tree():
 		return false
+	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _probe
 	var base := global_position - Vector3(0, position.y - _home_y, 0)
@@ -82,14 +86,48 @@ func occupied() -> bool:
 	q.collision_mask = MASK_OCCUPANTS
 	q.collide_with_bodies = true
 	q.collide_with_areas = false
-	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	if not space.intersect_shape(q, 1).is_empty():
+		return true
+	q.collision_mask = MASK_WORLD
+	q.exclude = [get_rid()]
+	for r in space.intersect_shape(q, 8):
+		if r.get("collider") is PushableBlock:
+			return true
+	return false
 
 
-func _set_open(on: bool) -> void:
-	_open = on
-	collision_layer = 0 if on else LAYERS
+func _start_open() -> void:
+	var was_open := _open and not _closing
+	_open = true
+	_closing = false
+	collision_layer = 0
+	_slide(_home_y - SLIDE, Callable())
+	if not was_open:
+		opened_changed.emit(true)
+
+
+## Rises with no collision; the collision returns in _finish_close if the cell is still clear.
+func _start_close() -> void:
+	_closing = true
+	_slide(_home_y, _finish_close)
+
+
+func _finish_close() -> void:
+	if not _closing:
+		return
+	if occupied():
+		_start_open()
+		return
+	_closing = false
+	_open = false
+	collision_layer = LAYERS
+	opened_changed.emit(false)
+
+
+func _slide(to_y: float, done: Callable) -> void:
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_tween.tween_property(self, "position:y", _home_y - SLIDE if on else _home_y, OPEN_TIME)
-	opened_changed.emit(on)
+	_tween.tween_property(self, "position:y", to_y, OPEN_TIME)
+	if done.is_valid():
+		_tween.tween_callback(done)

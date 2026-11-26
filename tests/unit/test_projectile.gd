@@ -50,7 +50,7 @@ func _wall(at: Vector3) -> StaticBody3D:
 	return body
 
 
-func _shoot(team := "hero", max_range := 16.0) -> Projectile:
+func _shoot(team := "hero", max_range := 16.0, at := Vector3.ZERO) -> Projectile:
 	var p := Projectile.new()
 	p.info = HitInfo.new()
 	p.info.damage = 5
@@ -62,7 +62,7 @@ func _shoot(team := "hero", max_range := 16.0) -> Projectile:
 	p.speed = 20.0
 	p.max_range = max_range
 	root.add_child(p)
-	p.global_position = Vector3.ZERO
+	p.global_position = at
 	return p
 
 
@@ -114,3 +114,17 @@ func test_enemy_team_ignores_enemy_hurtboxes() -> void:
 	await wait_physics_frames(60)
 	assert_eq(same.hits, 0, "an enemy shot passes enemy hurtboxes")
 	assert_eq(hero.hits, 1, "and hits the hero behind them")
+
+
+func test_spawn_inside_wall_does_not_pass() -> void:
+	_wall(Vector3(0, 0, -3))  # faces at z -2.5 and -3.5
+	var behind := _target(Vector3(0, 0, -6))
+	await wait_physics_frames(2)
+	var p := _shoot("hero", 16.0, Vector3(0, 0, -2.55))
+	var at: Array = []
+	p.spent.connect(func(pos: Vector3) -> void: at.append(pos))
+	await wait_physics_frames(60)
+	assert_eq(behind.hits, 0, "a shot spawned inside a wall never comes out the far side")
+	assert_eq(at.size(), 1)
+	if at.size() == 1:
+		assert_gt((at[0] as Vector3).z, -2.6, "stopped where it started")

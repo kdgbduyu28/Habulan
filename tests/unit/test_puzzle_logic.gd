@@ -53,5 +53,5 @@ func test_accepts_rope_only_shot() -> void:
 	var post := PuzzleLogic.switch_accepts({})
 	for src in ["melee", "lid", "shot", "card", "spell"]:
 		assert_true(PuzzleLogic.accepts(post, src), "a post takes %s by default" % src)
-	assert_false(PuzzleLogic.accepts(PuzzleLogic.switch_accepts({"style": "rope"}), "melee"),
-			"a rope is out of melee reach by default")
+	var rope_default := PuzzleLogic.switch_accepts({"style": "rope"})
+	assert_eq(rope_default, ["shot"], "a high rope defaults to Nene's shot only")

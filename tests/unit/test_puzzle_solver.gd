@@ -192,3 +192,10 @@ func test_validator_link_target_must_be_gate() -> void:
 	var errs := LayoutValidator.validate(l)
 	assert_true(_has_error(errs, "must end at a gate"), str(errs))
 	assert_true(_has_error(errs, "must start at a source"), str(errs))
+
+
+func test_rope_switch_only_nene() -> void:
+	var l := _gate_room("#..   .#", [_m("sw", "switch", 6, 1, {"style": "rope"})], [["sw", "gate"]])
+	assert_false(_reaches(l, "totoy", Vector2i(1, 3)), "the lid can't pull a rope")
+	assert_true(_reaches(l, "nene", Vector2i(1, 3)))
+	assert_false(_reaches(l, "teks", Vector2i(1, 3)), "nor can a spell")

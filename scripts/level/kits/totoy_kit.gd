@@ -272,7 +272,7 @@ func skill() -> void:
 	var level := hero.get_parent()
 	if level == null:
 		return
-	var start := hero.global_position + LID_HAND + _forward() * 0.5
+	var start := HeroKit.clear_spawn(hero, hero.global_position + LID_HAND, _forward() * 0.5)
 	var dir := _forward()
 	var t: Node3D = hero.lock_target
 	if t != null and is_instance_valid(t):
@@ -351,7 +351,11 @@ class Lid extends Node3D:
 			var to := from + dir * speed * delta
 			var wall := _wall_hit(from, to)
 			if not wall.is_empty():
-				to = (wall.position as Vector3) - dir * 0.05
+				# Zero normal: the lid started inside the wall, so it turns back where it is.
+				if (wall.normal as Vector3) == Vector3.ZERO:
+					to = from
+				else:
+					to = (wall.position as Vector3) - dir * 0.05
 				_returning = true
 			global_position = to
 			_travelled += speed * delta
@@ -375,6 +379,7 @@ class Lid extends Node3D:
 	func _wall_hit(from: Vector3, to: Vector3) -> Dictionary:
 		var q := PhysicsRayQueryParameters3D.create(from, to, MASK_WORLD)
 		q.collide_with_areas = false
+		q.hit_from_inside = true
 		return get_world_3d().direct_space_state.intersect_ray(q)
 
 	func _catch() -> void:

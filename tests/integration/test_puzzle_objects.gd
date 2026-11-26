@@ -56,8 +56,10 @@ func test_switch_hit_opens_linked_gate() -> void:
 func test_rope_ignores_melee() -> void:
 	var rope := _obj("sw_rope") as Switch
 	rope.take_hit(_hit("melee"))
+	rope.take_hit(_hit("lid"))
+	rope.take_hit(_hit("spell", "spark"))
 	await wait_physics_frames(2)
-	assert_false(rope.is_active())
+	assert_false(rope.is_active(), "a rope takes only Nene's shot")
 	assert_false((_obj("gate_rope") as Gate).is_open())
 	rope.take_hit(_hit("shot", "pebble"))
 	await wait_physics_frames(2)
@@ -75,9 +77,22 @@ func test_gate_waits_for_hero_to_clear() -> void:
 	assert_false((_obj("sw_timed") as Switch).is_active(), "the 0.2 s hold has run out")
 	assert_true(gate.is_open(), "the gate never closes on the hero")
 	_put_hero(10, 5)
-	await wait_physics_frames(6)
+	await wait_seconds(0.6)
 	assert_false(gate.is_open(), "closes once the hero is clear")
-	assert_ne(gate.collision_layer, 0)
+	assert_ne(gate.collision_layer, 0, "collision returns when the rise ends")
+
+
+func test_gate_closing_reopens_if_entered_mid_rise() -> void:
+	var gate := _obj("gate_timed") as Gate
+	(_obj("sw_timed") as Switch).take_hit(_hit("melee"))
+	await wait_seconds(0.4)
+	assert_false((_obj("sw_timed") as Switch).is_active())
+	await wait_physics_frames(3)
+	assert_eq(gate.collision_layer, 0, "still no collision while rising")
+	_put_hero(10, 3)
+	await wait_seconds(0.6)
+	assert_true(gate.is_open(), "went back down for the hero")
+	assert_eq(gate.collision_layer, 0)
 
 
 func test_wood_barrier_spark_breaks() -> void:
@@ -165,3 +180,12 @@ func test_seed_grows_vine_ladder() -> void:
 	assert_true(spot.vine.is_in_group("ladder"))
 	assert_almost_eq(spot.vine.top_y, 2.0, 0.01)
 	assert_almost_eq(spot.vine.base_y, 0.0, 0.01)
+
+
+func test_seed_on_raised_cell_vine_starts_at_its_floor() -> void:
+	var spot := _obj("seed_high") as SeedSpot
+	spot.take_hit(_hit("shot", "seed"))
+	await wait_physics_frames(2)
+	assert_not_null(spot.vine)
+	assert_almost_eq(spot.vine.base_y, 1.0, 0.01, "base is the h=1 floor")
+	assert_almost_eq(spot.vine.top_y, 2.0, 0.01, "top is base + top")

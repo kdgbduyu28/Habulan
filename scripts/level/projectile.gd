@@ -48,9 +48,11 @@ func _physics_process(delta: float) -> void:
 	if hits_world and step > 0.0:
 		var q := PhysicsRayQueryParameters3D.create(from, to, MASK_WORLD)
 		q.collide_with_areas = false
+		q.hit_from_inside = true
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
-			to = hit.position
+			# A zero normal means the shot started inside the wall: stop where it is.
+			to = from if (hit.normal as Vector3) == Vector3.ZERO else hit.position
 			wall = true
 	if _sweep(from, to, d):
 		return

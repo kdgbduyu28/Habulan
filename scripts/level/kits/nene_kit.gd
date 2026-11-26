@@ -304,7 +304,7 @@ func skill() -> void:
 
 
 func _shot_origin() -> Vector3:
-	return hero.global_position + SHOT_HAND + _forward() * 0.4
+	return HeroKit.clear_spawn(hero, hero.global_position + SHOT_HAND, _forward() * 0.4)
 
 
 ## Locked: at the target. Aiming without a lock: along the camera, snapped to a "lockable"

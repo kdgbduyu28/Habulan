@@ -234,7 +234,7 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D) -> 
 		node.position = pos
 		node.set_meta("marker", m)
 		markers.add_child(node)
-		var obj: Node3D = _make_object(l, m, pos)
+		var obj: Node3D = _make_object(l, m, pos, fh)
 		if obj != null:
 			obj.name = mid
 			obj.position = pos
@@ -273,9 +273,9 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			hp.setup(l, m, pos)
 			return hp
 		"trail":
-			var tr := Trail.new()
-			tr.setup(l, m, pos)
-			return tr
+			var trail := Trail.new()
+			trail.setup(l, m, pos)
+			return trail
 		"extra":
 			var ex2 := ExtraPickup.new()
 			ex2.setup(m)

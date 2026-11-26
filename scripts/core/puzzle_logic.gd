@@ -4,8 +4,8 @@ extends RefCounted
 ## timers, plate presses and which hit sources a switch accepts.
 
 const ALL_SOURCES: Array = ["melee", "lid", "shot", "card", "spell"]
-## A rope hangs out of arm's reach, so by default only thrown or shot things pull it.
-const ROPE_SOURCES: Array = ["lid", "shot", "card", "spell"]
+## A high rope only Nene's shot reaches (spec), unless the marker lists `accepts`.
+const ROPE_SOURCES: Array = ["shot"]
 
 
 ## "any": one active source opens it; anything else ("all"): every source must be active.

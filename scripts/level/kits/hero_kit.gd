@@ -13,6 +13,23 @@ func setup(p_hero: Hero, p_stats: Dictionary) -> void:
 	stats = p_stats
 
 
+## Spawn point for a thrown or shot thing: `chest + offset`, pulled back to just before any
+## wall between the hero's chest and that point, so nothing spawns inside a wall.
+static func clear_spawn(p_hero: Hero, chest: Vector3, offset: Vector3) -> Vector3:
+	var want := chest + offset
+	if p_hero == null or not p_hero.is_inside_tree() or offset.length() < 0.001:
+		return want
+	var q := PhysicsRayQueryParameters3D.create(chest, want, 1, [p_hero.get_rid()])
+	q.collide_with_areas = false
+	q.hit_from_inside = true
+	var hit := p_hero.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return want
+	if (hit.normal as Vector3) == Vector3.ZERO:
+		return chest
+	return (hit.position as Vector3) - offset.normalized() * 0.05
+
+
 ## Number stat with default.
 func stat(key: String, default: float) -> float:
 	return float(stats.get(key, default))
