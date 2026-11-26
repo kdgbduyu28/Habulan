@@ -25,7 +25,7 @@ var interact_visible := false:
 		if v == interact_visible:
 			return
 		if not v and held.has("interact"):
-			_router.release_all_of("interact")
+			_router.release_action("interact")
 			_release_action("interact")
 		interact_visible = v
 		_rebuild()

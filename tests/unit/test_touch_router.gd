@@ -64,3 +64,11 @@ func test_active_fingers_counts() -> void:
 	assert_eq(_r.active_fingers(), 2)
 	_r.release(0)
 	assert_eq(_r.active_fingers(), 1)
+
+
+func test_release_action_drops_all_fingers_on_it() -> void:
+	_r.press(0, Vector2(1050, 550))
+	_r.press(1, Vector2(1060, 560))
+	assert_eq(_r.active_fingers(), 2)
+	_r.release_action("shoot")
+	assert_eq(_r.active_fingers(), 0)
