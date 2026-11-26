@@ -1,6 +1,8 @@
 class_name HitInfo
 extends RefCounted
 ## Payload of one hit. `damage_q` applies to the hero (quarters), `damage` to enemies (HP).
+## `source` is how it was delivered ("melee", "lid", "shot", "card", "spell") and `element`
+## what it carries ("", "pebble", "seed", "resin", "spark", "gust"); puzzle objects read both.
 
 var damage_q: int = 1
 var damage: int = 1
@@ -9,6 +11,12 @@ var knock := Vector3.ZERO
 var from_pos := Vector3.ZERO
 var unblockable: bool = false
 var team: String = "enemy"
+var source: String = "melee"
+var element: String = ""
+var heavy: bool = false
+## Speed multiplier while resin holds (0 = no slow), for `slow_time` seconds.
+var slow: float = 0.0
+var slow_time: float = 0.0
 
 
 func duplicate_info() -> HitInfo:
@@ -20,4 +28,9 @@ func duplicate_info() -> HitInfo:
 	c.from_pos = from_pos
 	c.unblockable = unblockable
 	c.team = team
+	c.source = source
+	c.element = element
+	c.heavy = heavy
+	c.slow = slow
+	c.slow_time = slow_time
 	return c

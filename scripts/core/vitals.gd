@@ -10,6 +10,8 @@ var max_quarters := 12
 var quarters := 12
 var taken_mult := 1.0
 var stamina := 100.0
+## Boy Teks only (Hero.setup gives him one); null for the other heroes.
+var focus: Focus = null
 
 ## Seconds since the last spend. Starts past the delay so a fresh Vitals regenerates at once.
 var _since_spend := REGEN_DELAY
@@ -33,11 +35,13 @@ func heal(q: int) -> void:
 	quarters = mini(max_quarters, quarters + q)
 
 
-## Restores full hearts and full stamina.
+## Restores full hearts and full stamina (and full focus when the hero has it).
 func refill() -> void:
 	quarters = max_quarters
 	stamina = STAMINA_MAX
 	_since_spend = REGEN_DELAY
+	if focus != null:
+		focus.refill()
 
 
 func is_dead() -> bool:

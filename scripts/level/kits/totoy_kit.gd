@@ -179,7 +179,7 @@ func light() -> void:
 		var base := int(stat("counter_damage", 20.0))
 		_start_move(
 			CombatRules.enemy_damage(base, true), int(stat("counter_stagger", 50.0)),
-			stat("light_time", 0.32), "counter")
+			stat("light_time", 0.32), "counter", true)
 		return
 	if is_guarding():
 		if not hero.vitals.spend(stat("bash_cost", 15.0)):
@@ -200,10 +200,11 @@ func heavy() -> void:
 	if not hero.vitals.spend(stat("heavy_cost", 20.0)):
 		return
 	_chain.reset()
-	_start_move(int(stat("heavy_damage", 25.0)), int(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7), "heavy")
+	_start_move(int(stat("heavy_damage", 25.0)), int(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7), "heavy", true)
 
 
-func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
+## `is_heavy` tags the hit for puzzles (heavy and counter hits break cracked walls).
+func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := false) -> void:
 	_busy_t = time
 	var info := HitInfo.new()
 	info.damage = dmg
@@ -211,6 +212,8 @@ func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
 	info.knock = _forward() * KNOCK
 	info.from_pos = hero.global_position
 	info.team = "hero"
+	info.source = "melee"
+	info.heavy = is_heavy
 	_fire_info = info
 	_fire_in = time * HIT_START
 	_fire_len = time * HIT_LENGTH
@@ -287,6 +290,7 @@ func skill() -> void:
 	lid.info.damage = int(stat("lid_damage", 12.0))
 	lid.info.stagger = int(stat("lid_stagger", 10.0))
 	lid.info.team = "hero"
+	lid.info.source = "lid"
 	lid.add_child(_make_lid_mesh())
 	lid.returned.connect(_on_lid_returned)
 	level.add_child(lid)
