@@ -174,3 +174,62 @@ func test_wisp_orb_blocked_by_lid() -> void:
 	assert_false(is_instance_valid(e.last_orb), "spent on the lid")
 	assert_eq(level.hero.vitals.quarters, 12, "the lid blocked it")
 	assert_lt(level.hero.vitals.stamina, Vitals.STAMINA_MAX, "a plain block costs stamina")
+
+
+# --- spirit nest (Task 10) ---------------------------------------------------------------------
+
+
+func _nest() -> SpiritNest:
+	return level.world.get_node("Objects/nest") as SpiritNest
+
+
+func _hit(damage: int) -> HitInfo:
+	var info := HitInfo.new()
+	info.team = "hero"
+	info.source = "melee"
+	info.damage = damage
+	return info
+
+
+## Wakes the nest (hero within 8 m) and waits out the 1 s pulse.
+func _wake_nest() -> SpiritNest:
+	await _load("totoy", [])
+	var nest := _nest()
+	assert_not_null(nest)
+	assert_eq(nest.rules.phase, "closed")
+	level.hero.global_position = _cell(14, 1) + Vector3.UP * 0.05
+	await wait_seconds(1.3)
+	return nest
+
+
+func test_nest_spawns_wave_and_opens_after_clear() -> void:
+	var nest: SpiritNest = await _wake_nest()
+	assert_eq(nest.spawned.size(), 1, "wave 0 is one imp")
+	assert_eq(nest.rules.phase, "closed")
+	assert_true(nest.spawned[0].global_position.distance_to(nest.global_position) > 2.5, "spawned on the ring")
+	nest.take_hit(_hit(10))
+	assert_eq(nest.hp, 30, "closed: a clink, no damage")
+	nest.spawned[0].take_hit(_hit(999))
+	await wait_physics_frames(2)
+	assert_eq(nest.rules.phase, "open")
+	assert_true(nest.is_weak_exposed())
+	nest.take_hit(_hit(10))
+	assert_eq(nest.hp, 20)
+	await wait_seconds(3.2)
+	assert_eq(nest.rules.phase, "spawning", "open time ran out: the next wave comes")
+
+
+func test_nest_death_opens_linked_gate() -> void:
+	var nest: SpiritNest = await _wake_nest()
+	var gate := level.world.get_node("Objects/nest_gate") as Gate
+	assert_false(gate.is_open())
+	nest.spawned[0].take_hit(_hit(999))
+	await wait_physics_frames(2)
+	watch_signals(nest)
+	nest.take_hit(_hit(30))
+	assert_false(nest.is_alive())
+	assert_true(nest.is_active())
+	assert_signal_emitted_with_parameters(nest, "active_changed", [true])
+	assert_false(nest.is_in_group("lockable"))
+	await wait_physics_frames(3)
+	assert_true(gate.is_open(), "the nest's death opens its gate")

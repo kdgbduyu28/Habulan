@@ -320,6 +320,10 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			var spot := SeedSpot.new()
 			spot.setup(m, size, fh)
 			return spot
+		"nest":
+			var nest := SpiritNest.new()
+			nest.setup(m)
+			return nest
 		"block":
 			var block := PushableBlock.new()
 			block.weight = str(m.get("weight", "light"))

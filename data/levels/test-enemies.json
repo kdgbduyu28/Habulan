@@ -1,7 +1,7 @@
 {
 	"id": "test-enemies", "name": "Test Enemies", "cell": 2.0, "kill_y": -10.0,
 	"extras_required": false,
-	"notes": "Test fixture for tests/integration/test_enemy_roster.gd (not a playable room; Ruling 1). One open floor with an L-wall: row 3 cols 5-11 and cols 10-11 of row 4. imp_l sits inside the L at (8, 4) and the start is just east of it at (12, 4), so a straight chase stalls against the wall and only the navmesh path (round row 5) reaches the hero. A shadow bat and a lantern wisp wait on row 7 (Task 9). Tests free the enemies they don't use and place the rest.",
+	"notes": "Test fixture for tests/integration/test_enemy_roster.gd (not a playable room; Ruling 1). One open floor with an L-wall: row 3 cols 5-11 and cols 10-11 of row 4. imp_l sits inside the L at (8, 4) and the start is just east of it at (12, 4), so a straight chase stalls against the wall and only the navmesh path (round row 5) reaches the hero. A shadow bat and a lantern wisp wait on row 7 (Task 9). A spirit nest (Task 10) sits in the north-east corner at (17, 1), more than 8 m from where the other tests stand, and opens nest_gate in the dead-end south-west corner. Tests free the enemies they don't use and place the rest.",
 	"legend": {
 		"#": {"piece": "wall"}, ".": {"piece": "floor"}, " ": null
 	},
@@ -24,7 +24,9 @@
 		{"id": "husk", "type": "enemy", "kind": "root_husk", "at": [3, 5]},
 		{"id": "elite", "type": "enemy", "kind": "root_husk_elite", "at": [2, 1]},
 		{"id": "bat", "type": "enemy", "kind": "shadow_bat", "at": [5, 7]},
-		{"id": "wisp", "type": "enemy", "kind": "lantern_wisp", "at": [8, 7]}
+		{"id": "wisp", "type": "enemy", "kind": "lantern_wisp", "at": [8, 7]},
+		{"id": "nest", "type": "nest", "at": [17, 1], "hp": 30, "open_time": 3, "waves": [["forest_imp"], ["forest_imp"]]},
+		{"id": "nest_gate", "type": "gate", "at": [1, 7]}
 	],
-	"links": []
+	"links": [["nest", "nest_gate"]]
 }
