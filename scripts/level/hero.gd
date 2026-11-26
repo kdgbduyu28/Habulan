@@ -149,6 +149,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 ## Puts the hero back on its feet at `pos` with full vitals (respawn).
 func revive(pos: Vector3) -> void:
 	_kill_tween()
+	_iframes = 0.0
 	vitals.refill()
 	global_position = pos
 	velocity = Vector3.ZERO
@@ -406,6 +407,7 @@ func _try_push(wish: Vector3) -> bool:
 	facing = atan2(-into.x, -into.z)
 	rotation.y = facing
 	_state_t = PushableBlock.PUSH_TIME
+	_release_kit_holds()
 	state = State.PUSH
 	return true
 
@@ -470,6 +472,7 @@ func _fits_at(feet: Vector3) -> bool:
 
 
 func _start_ledge(dest: Vector3) -> void:
+	_release_kit_holds()
 	state = State.LEDGE
 	velocity = Vector3.ZERO
 	_ledge_cd = 0.4
@@ -508,6 +511,7 @@ func _try_ladder(wish: Vector3) -> bool:
 		facing = atan2(-up_dir.x, -up_dir.z)
 		rotation.y = facing
 		velocity = Vector3.ZERO
+		_release_kit_holds()
 		state = State.LADDER
 		return true
 	return false
@@ -553,10 +557,11 @@ func _step_off_top(top_y: float) -> void:
 	var dest := Vector3(c.x, top_y, c.z) + dir * cell
 	var down := _ray(dest + Vector3.UP * 0.6, dest + Vector3.DOWN * 1.0)
 	_leave_ladder()
-	if down.is_empty():
+	if down.is_empty() or not _fits_at(down.position):
 		global_position.y = top_y
 		return
 	var land: Vector3 = down.position + Vector3.UP * 0.02
+	_release_kit_holds()
 	state = State.LEDGE
 	velocity = Vector3.ZERO
 	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
