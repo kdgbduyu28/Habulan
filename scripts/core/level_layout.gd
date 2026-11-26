@@ -1,0 +1,210 @@
+class_name LevelLayout
+extends RefCounted
+## A parsed data/levels/<id>.json: the character grid resolved to cells, plus markers and
+## links. Row 0 is north (-Z), column 0 is west (-X). Problems found while parsing go to
+## `errors`; parse() never returns null and never crashes on odd input.
+
+const PIECES: PackedStringArray = ["floor", "wall", "ramp", "ladder", "crawl", "void"]
+const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl"]
+const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
+const MARKER_TYPES: PackedStringArray = [
+	"start", "checkpoint", "enemy", "block", "exit", "camera_volume"
+]
+
+var id: String = ""
+var name: String = ""
+var cell: float = 2.0
+var kill_y: float = -10.0
+var width: int = 0
+var depth: int = 0
+var errors: PackedStringArray = PackedStringArray()
+var links: Array = []
+
+var _cells: Array[Array] = []
+var _markers: Array = []
+
+
+static func load_level(level_id: String) -> LevelLayout:
+	return parse(Db.level(level_id))
+
+
+static func parse(d: Dictionary) -> LevelLayout:
+	var l := LevelLayout.new()
+	l.id = str(d.get("id", ""))
+	l.name = str(d.get("name", l.id))
+	l.cell = _num(d.get("cell"), 2.0)
+	l.kill_y = _num(d.get("kill_y"), -10.0)
+	if l.cell <= 0.0:
+		l.errors.append("cell must be positive, got %s" % l.cell)
+		l.cell = 2.0
+	var legend: Dictionary = _resolve_legend(l, d.get("legend"))
+	l._parse_grid(d.get("grid"), legend)
+	l._parse_markers(d.get("markers"))
+	l._parse_links(d.get("links"))
+	return l
+
+
+static func _num(v: Variant, fallback: float) -> float:
+	if v is float or v is int:
+		return float(v)
+	return fallback
+
+
+## Maps each legend character to a resolved cell ({} for void) and reports bad entries once.
+static func _resolve_legend(l: LevelLayout, raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if raw == null:
+		l.errors.append("legend is missing")
+		return out
+	if not raw is Dictionary:
+		l.errors.append("legend must be an object")
+		return out
+	var legend: Dictionary = raw
+	for key in legend:
+		var ch: String = str(key)
+		var entry: Variant = legend[key]
+		if entry == null:
+			out[ch] = {}
+			continue
+		if not entry is Dictionary:
+			l.errors.append("legend '%s' must be an object or null" % ch)
+			out[ch] = {}
+			continue
+		var e: Dictionary = entry
+		var piece: String = str(e.get("piece", ""))
+		if not PIECES.has(piece):
+			l.errors.append("legend '%s' has unknown piece '%s'" % [ch, piece])
+			out[ch] = {}
+			continue
+		if piece == "void":
+			out[ch] = {}
+			continue
+		var dir: String = str(e.get("dir", ""))
+		if not DIRS.has(dir):
+			l.errors.append("legend '%s' has bad dir '%s'" % [ch, dir])
+			dir = ""
+		var h_val: Variant = e.get("h", 0)
+		var h: int = 0
+		if h_val is float or h_val is int:
+			h = int(h_val)
+		else:
+			l.errors.append("legend '%s' has non-numeric h" % ch)
+		out[ch] = {"piece": piece, "h": h, "dir": dir}
+	return out
+
+
+func _parse_grid(raw: Variant, legend: Dictionary) -> void:
+	if raw == null:
+		errors.append("grid is missing")
+		return
+	if not raw is Array:
+		errors.append("grid must be an array of strings")
+		return
+	var rows: Array = raw
+	depth = rows.size()
+	for r in rows.size():
+		var cells_row: Array = []
+		if not rows[r] is String:
+			errors.append("grid row %d must be a string" % r)
+			_cells.append(cells_row)
+			continue
+		var line: String = rows[r]
+		for c in line.length():
+			var ch: String = line[c]
+			if legend.has(ch):
+				cells_row.append((legend[ch] as Dictionary).duplicate())
+			else:
+				errors.append("unknown legend char '%s' at row %d, col %d" % [ch, r, c])
+				cells_row.append({})
+		width = maxi(width, cells_row.size())
+		_cells.append(cells_row)
+
+
+func _parse_markers(raw: Variant) -> void:
+	if raw == null:
+		return
+	if not raw is Array:
+		errors.append("markers must be an array")
+		return
+	var seen: Dictionary = {}
+	var index: int = 0
+	for item in raw:
+		index += 1
+		if not item is Dictionary:
+			errors.append("marker #%d must be an object" % index)
+			continue
+		var m: Dictionary = item
+		var mid: String = str(m.get("id", ""))
+		if mid.is_empty():
+			errors.append("marker #%d has no id" % index)
+			continue
+		if seen.has(mid):
+			errors.append("duplicate marker id '%s'" % mid)
+			continue
+		seen[mid] = true
+		var mtype: String = str(m.get("type", ""))
+		if not MARKER_TYPES.has(mtype):
+			errors.append("marker '%s' has unknown type '%s'" % [mid, mtype])
+		var at: Variant = m.get("at")
+		if not (at is Array and (at as Array).size() == 2
+				and ((at as Array)[0] is float or (at as Array)[0] is int)
+				and ((at as Array)[1] is float or (at as Array)[1] is int)):
+			errors.append("marker '%s' needs at: [col, row]" % mid)
+		else:
+			var col: int = int(floorf(float((at as Array)[0])))
+			var row: int = int(floorf(float((at as Array)[1])))
+			if col < 0 or row < 0 or col >= width or row >= depth:
+				errors.append("marker '%s' at [%d, %d] is outside the grid" % [mid, col, row])
+		_markers.append(m)
+
+
+func _parse_links(raw: Variant) -> void:
+	if raw == null:
+		return
+	if not raw is Array:
+		errors.append("links must be an array")
+		return
+	for pair in raw:
+		if pair is Array and (pair as Array).size() == 2:
+			links.append(pair)
+		else:
+			errors.append("link %s must be [from_id, to_id]" % str(pair))
+
+
+## {piece, h, dir} for the cell, or {} for void and anything out of bounds (ragged rows too).
+func cell_at(col: int, row: int) -> Dictionary:
+	if row < 0 or row >= _cells.size():
+		return {}
+	var cells_row: Array = _cells[row]
+	if col < 0 or col >= cells_row.size():
+		return {}
+	return (cells_row[col] as Dictionary).duplicate()
+
+
+func is_walkable(col: int, row: int) -> bool:
+	var c: Dictionary = cell_at(col, row)
+	return not c.is_empty() and WALKABLE.has(str(c.piece))
+
+
+## Centre of a cell in world space. A negative `h` means "the floor height of that cell".
+func world_pos(col: float, row: float, h: float = -1.0) -> Vector3:
+	var y: float = h
+	if h < 0.0:
+		var c: Dictionary = cell_at(int(floorf(col)), int(floorf(row)))
+		y = float(c.get("h", 0))
+	return Vector3((col + 0.5) * cell, y * 1.0, (row + 0.5) * cell)
+
+
+func markers_of(type: String) -> Array:
+	var out: Array = []
+	for m in _markers:
+		if str((m as Dictionary).get("type", "")) == type:
+			out.append(m)
+	return out
+
+
+func marker(marker_id: String) -> Dictionary:
+	for m in _markers:
+		if str((m as Dictionary).get("id", "")) == marker_id:
+			return m
+	return {}
