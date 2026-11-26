@@ -146,6 +146,11 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	_enter(State.HURT)
 
 
+## Hurtbox entry point: unpacks a HitInfo into take_damage.
+func take_hit(info: HitInfo) -> void:
+	take_damage(info.damage_q, info.from_pos, info)
+
+
 ## Puts the hero back on its feet at `pos` with full vitals (respawn).
 func revive(pos: Vector3) -> void:
 	_kill_tween()
