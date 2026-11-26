@@ -16,6 +16,9 @@ var carrier: Hero = null
 var _flame: MeshInstance3D = null
 var _light: OmniLight3D = null
 var _home_parent: Node = null
+var _home_xform := Transform3D.IDENTITY
+var _home_lit := false
+var _home_set := false
 
 
 static func flame_mesh(radius: float) -> MeshInstance3D:
@@ -54,10 +57,12 @@ func setup(m: Dictionary) -> void:
 	_light.visible = false
 	if bool(m.get("lit", false)):
 		light()
+	_home_lit = lit
 
 
 func light() -> void:
 	lit = true
+	add_to_group("light_source")  # lights hidden wisps (also while carried)
 	if _flame != null:
 		_flame.visible = true
 	if _light != null:
@@ -79,6 +84,9 @@ func interact(hero: Hero) -> void:
 
 func pick_up(hero: Hero) -> void:
 	_home_parent = get_parent()
+	if not _home_set and is_inside_tree():
+		_home_set = true
+		_home_xform = global_transform
 	carrier = hero
 	hero.carrying = self
 	hero._release_kit_holds()
@@ -109,3 +117,25 @@ func _move_to(parent: Node, at: Vector3, local: bool) -> void:
 		position = at
 	else:
 		global_position = at
+
+
+## Back to where the level placed it and its starting lit state (death respawn). The hero
+## drops it first.
+func reset() -> void:
+	if carrier != null and is_instance_valid(carrier) and carrier.carrying == self:
+		carrier.carrying = null  # dropped here, not via drop(): its deferred move would undo the reset
+	carrier = null
+	if _home_set:
+		var parent: Node = _home_parent if _home_parent != null and is_instance_valid(_home_parent) else get_parent()
+		if parent != null and get_parent() != parent:
+			reparent(parent, false)
+		global_transform = _home_xform
+	if lit and not _home_lit:
+		lit = false
+		remove_from_group("light_source")
+		if _flame != null:
+			_flame.visible = false
+		if _light != null:
+			_light.visible = false
+	elif _home_lit and not lit:
+		light()

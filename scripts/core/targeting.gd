@@ -2,8 +2,8 @@ class_name Targeting
 extends RefCounted
 ## Pure lock-on targeting rules.
 ## A candidate is a Dictionary {pos: Vector3, alive: bool, visible: bool, weak: bool,
-## object: bool}. `object` marks puzzle objects (switches), which score OBJECT_PENALTY worse so
-## an enemy wins a near tie.
+## object: bool}. `object` marks puzzle objects (switches): they are considered only when no
+## valid non-object candidate exists (an enemy anywhere in the cone and range beats a switch).
 ## `visible` is precomputed by the caller (LockOn: not occluded at pick time).
 ##
 ## Yaw convention matches CameraRig: yaw 0 looks toward -Z, so a hero facing yaw `a` has
@@ -19,7 +19,6 @@ const BREAK_DIST := 20.0
 const CONE_DEG := 70.0
 const OCCLUDED_BREAK := 1.5
 const WEAK_BONUS := 0.5
-const OBJECT_PENALTY := 0.4
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -36,11 +35,18 @@ static func pick(hero_pos: Vector3, fwd: Vector3, cands: Array) -> int:
 	if f.length_squared() < 0.000001:
 		return -1
 	f = f.normalized()
+	var best := _pick_among(hero_pos, f, cands, false)
+	if best == -1:
+		best = _pick_among(hero_pos, f, cands, true)
+	return best
+
+
+static func _pick_among(hero_pos: Vector3, f: Vector3, cands: Array, objects: bool) -> int:
 	var best := -1
 	var best_score := INF
 	for i in cands.size():
 		var c: Dictionary = cands[i]
-		if not _valid(c):
+		if not _valid(c) or bool(c.get("object", false)) != objects:
 			continue
 		var d: Vector3 = (c["pos"] as Vector3) - hero_pos
 		var dist := d.length()
@@ -55,8 +61,6 @@ static func pick(hero_pos: Vector3, fwd: Vector3, cands: Array) -> int:
 		var score := angle / CONE_DEG + dist / MAX_DIST
 		if bool(c.get("weak", false)):
 			score -= WEAK_BONUS
-		if bool(c.get("object", false)):
-			score += OBJECT_PENALTY
 		if score < best_score:
 			best_score = score
 			best = i
@@ -76,6 +80,13 @@ static func cycle(hero_pos: Vector3, cam_right: Vector3, cands: Array, current: 
 	var cur_angle := -INF
 	if current >= 0 and current < cands.size():
 		cur_angle = screen_angle(hero_pos, cam_right, (cands[current] as Dictionary)["pos"])
+	var skip_objects := false
+	for i in cands.size():
+		var o: Dictionary = cands[i]
+		if _valid(o) and not bool(o.get("object", false)) \
+				and ((o["pos"] as Vector3) - hero_pos).length() <= MAX_DIST:
+			skip_objects = true
+			break
 	var next := -1
 	var next_angle := INF
 	var first := -1
@@ -85,6 +96,8 @@ static func cycle(hero_pos: Vector3, cam_right: Vector3, cands: Array, current: 
 			continue
 		var c: Dictionary = cands[i]
 		if not _valid(c) or ((c["pos"] as Vector3) - hero_pos).length() > MAX_DIST:
+			continue
+		if skip_objects and bool(c.get("object", false)):
 			continue
 		var a := screen_angle(hero_pos, cam_right, c["pos"])
 		if a < first_angle:

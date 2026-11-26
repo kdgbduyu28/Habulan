@@ -58,3 +58,21 @@ func test_lockon_prefers_enemy_over_switch() -> void:
 	var enemy := _c(Vector3(0, 0, -6))
 	assert_eq(Targeting.pick(Vector3.ZERO, FWD, [switch, enemy]), 1, "enemy wins a near tie")
 	assert_eq(Targeting.pick(Vector3.ZERO, FWD, [switch]), 0, "a lone switch can still be locked")
+
+
+func test_enemy_off_axis_beats_switch_dead_ahead() -> void:
+	var switch := _c(Vector3(0, 0, -2))
+	switch["object"] = true
+	var enemy := _c(Vector3(-9, 0, -6))  # ~56 degrees off axis, far: still inside the cone
+	assert_eq(Targeting.pick(Vector3.ZERO, FWD, [switch, enemy]), 1, "any valid enemy beats a switch")
+	var cands := [switch, enemy, _c(Vector3(4, 0, -4))]
+	assert_ne(Targeting.cycle(Vector3.ZERO, Vector3.RIGHT, cands, 1), 0, "cycling skips the switch while enemies are valid")
+	assert_ne(Targeting.cycle(Vector3.ZERO, Vector3.RIGHT, cands, 2), 0)
+
+
+func test_switch_picked_when_no_enemy() -> void:
+	var switch := _c(Vector3(0, 0, -4))
+	switch["object"] = true
+	var dead := _c(Vector3(0, 0, -3), false)
+	var behind := _c(Vector3(0, 0, 4))
+	assert_eq(Targeting.pick(Vector3.ZERO, FWD, [dead, behind, switch]), 2, "no valid enemy: the switch is lockable")

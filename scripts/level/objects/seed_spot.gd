@@ -30,7 +30,7 @@ func setup(m: Dictionary, size: float, base: int) -> void:
 	var d := Ladder.dir_vector(dir)
 	var at := d * (size * 0.5 - 0.35)
 	add_child(LevelBuilder.box_mesh(Vector3(0.7, 0.12, 0.7), at + Vector3(0, 0.06, 0), SOIL))
-	add_child(LevelBuilder.make_hurtbox(self, Vector3(1.0, 0.8, 1.0), at + Vector3(0, 0.4, 0)))
+	add_child(LevelBuilder.make_hurtbox(self, Vector3(1.0, 1.4, 1.0), at + Vector3(0, 0.7, 0)))
 
 
 func is_active() -> bool:

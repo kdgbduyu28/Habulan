@@ -2,7 +2,7 @@ class_name Switch
 extends Node3D
 ## A post (or a hanging rope) that a hit turns on. `hold` 0 latches; otherwise it stays on for
 ## `hold` seconds after the last hit. Only hits whose source is in `allowed` count. Lockable,
-## so Nene and Teks can aim at it (lock-on prefers enemies, see Targeting.OBJECT_PENALTY).
+## so Nene and Teks can aim at it (lock-on only picks it when no enemy is lockable; a latched one leaves "lockable").
 
 signal active_changed(on: bool)
 
@@ -73,6 +73,8 @@ func _set_active(on: bool) -> void:
 	if on == _active:
 		return
 	_active = on
+	if on and hold <= 0.0 and is_in_group("lockable"):
+		remove_from_group("lockable")  # latched for good: nothing left to lock onto
 	if _knob != null:
 		_knob.material_override = Toon.material(COLOR, true, COLOR) if on else Toon.material(COLOR)
 	active_changed.emit(on)

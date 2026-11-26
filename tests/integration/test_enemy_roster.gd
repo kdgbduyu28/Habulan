@@ -158,6 +158,45 @@ func test_wisp_hidden_until_spark() -> void:
 	assert_true(e.is_in_group("lockable"))
 
 
+func test_carried_lit_torch_lights_wisp() -> void:
+	await _load("totoy", ["wisp"])
+	var e := _enemy("wisp") as Wisp
+	e.target = null
+	await wait_physics_frames(2)
+	assert_true(e.is_hidden(), "hidden in the dark")
+	var torch := Torch.new()
+	torch.setup({"id": "carried", "lit": true})
+	level.world.get_node("Objects").add_child(torch)
+	assert_true(torch.is_in_group("light_source"), "a lit torch is a light source")
+	level.hero.global_position = e.global_position + Vector3(2.0, 0.05 - Wisp.FLOAT_Y, 0)
+	await wait_physics_frames(2)
+	torch.interact(level.hero)
+	await wait_physics_frames(4)
+	assert_eq(torch.get_parent(), level.hero, "carried in the hand")
+	assert_true(e.is_lit(), "the carried torch lights it within 4 m")
+	assert_true(e.is_in_group("lockable"))
+	torch.interact(level.hero)
+	await wait_physics_frames(3)
+	level.hero.global_position = e.global_position + Vector3(9.0, 0.05 - Wisp.FLOAT_Y, 0)
+	await wait_physics_frames(3)
+	assert_true(e.is_hidden(), "the torch left behind is 9 m away: dark again")
+
+
+func test_wisp_sinks_during_recover() -> void:
+	await _load("totoy", ["wisp"])
+	var e := _enemy("wisp") as Wisp
+	e.target = null
+	await wait_physics_frames(30)
+	var floor_y := e._floor_y()
+	assert_almost_eq(e.global_position.y - floor_y, Wisp.FLOAT_Y, 0.2, "floats high")
+	e.force_state("recover")
+	await wait_seconds(1.0)
+	assert_almost_eq(e.global_position.y - floor_y, Wisp.RECOVER_Y, 0.2, "sunk into melee reach")
+	e.force_state("drift")
+	await wait_seconds(1.0)
+	assert_gt(e.global_position.y - floor_y, 1.4, "rises again after recovering")
+
+
 func test_wisp_orb_blocked_by_lid() -> void:
 	await _load("totoy", ["wisp"])
 	var e := _enemy("wisp") as Wisp

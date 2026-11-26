@@ -291,5 +291,15 @@ func update_safe(delta: float) -> void:
 	var col := floori(pos.x / hero.layout.cell)
 	var row := floori(pos.z / hero.layout.cell)
 	var c: Dictionary = hero.layout.cell_at(col, row)
-	if not c.is_empty() and str(c.piece) == "floor":
+	if not c.is_empty() and str(c.piece) == "floor" and not _blocked_cell(col, row):
 		hero.last_safe = hero.layout.world_pos(col, row)
+
+
+## A cell holding a gate or a barrier marker can be shut (or a wall) when the hero falls back,
+## so it never counts as safe ground.
+func _blocked_cell(col: int, row: int) -> bool:
+	for t in ["gate", "barrier"]:
+		for m in hero.layout.markers_of(t):
+			if LevelBuilder._marker_cell(m) == Vector2i(col, row):
+				return true
+	return false

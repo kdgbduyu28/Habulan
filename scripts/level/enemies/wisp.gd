@@ -8,6 +8,9 @@ extends Enemy
 ## Its wind-up always glows bright and swells to WINDUP_SCALE, hidden or not (Review Focus 5).
 
 const FLOAT_Y := 1.6
+## While recovering it sinks to RECOVER_Y (over SINK_TIME) so melee and lids can reach it.
+const RECOVER_Y := 0.9
+const SINK_TIME := 0.3
 const HIDDEN_ALPHA := 0.12
 const LIGHT_RADIUS := 4.0
 const SPARK_TIME := 5.0
@@ -23,6 +26,7 @@ var _hides := false
 var _spark_t := 0.0
 var _lit := true
 var _look := ""
+var _float_y := FLOAT_Y
 var _strafe := 1.0
 var _ghost: StandardMaterial3D = null
 
@@ -167,7 +171,9 @@ func _move(delta: float) -> void:
 			want = flat.cross(Vector3.UP) * spd * 0.5 * _strafe
 	elif _state == "windup" or _state == "cast":
 		_face_target()
-	var up := _floor_y() + FLOAT_Y - global_position.y
+	_float_y = move_toward(_float_y, RECOVER_Y if _state == "recover" else FLOAT_Y,
+			(FLOAT_Y - RECOVER_Y) / SINK_TIME * delta)
+	var up := _floor_y() + _float_y - global_position.y
 	want.y = clampf(up * 2.0, -spd, spd)
 	want += _knock_vel
 	velocity = want

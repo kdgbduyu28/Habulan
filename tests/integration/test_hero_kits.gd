@@ -70,6 +70,23 @@ func test_quick_shot_spawns_projectile_with_ammo_element() -> void:
 	assert_eq(kit.last_shot.info.element, "seed")
 
 
+func test_nene_held_aim_through_dodge_no_tap_shot() -> void:
+	await _load("nene")
+	var kit := level.hero.kit as NeneKit
+	Input.action_press("aim")
+	await wait_physics_frames(2)
+	level.hero._enter(Hero.State.DODGE)  # a forced release while Aim stays held
+	var waited := 0
+	while level.hero.state == Hero.State.DODGE and waited < 120:
+		await wait_physics_frames(1)
+		waited += 1
+	await wait_physics_frames(2)  # the hold is re-asserted, well inside TAP_TIME
+	assert_null(kit.last_shot, "no shot from the forced release")
+	Input.action_release("aim")
+	await wait_physics_frames(2)
+	assert_null(kit.last_shot, "releasing a re-armed hold never quick-fires")
+
+
 func test_skill_cycles_ammo() -> void:
 	await _load("nene")
 	var kit := level.hero.kit as NeneKit

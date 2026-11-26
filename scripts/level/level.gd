@@ -359,6 +359,8 @@ func _respawn_hero() -> void:
 	for obj in world.get_node("Objects").get_children():
 		if obj is PushableBlock:
 			(obj as PushableBlock).reset()
+		elif obj is Torch:
+			(obj as Torch).reset()
 	follow_cam.snap()
 	var yaw := respawn.basis.get_euler().y
 	hero.facing = yaw

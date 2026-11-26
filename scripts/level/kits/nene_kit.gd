@@ -28,6 +28,7 @@ var _last_move := ""
 var _aim_down := false
 var _aim_t := 0.0
 var _aiming := false
+var _rearmed := false  # a hold re-asserted after a forced release: never a tap shot
 var _shot_cd := 0.0
 
 var _hitbox: Hitbox = null
@@ -263,22 +264,26 @@ func _spin_hit() -> void:
 
 
 ## Guard and aim are the same button for Nene.
-func guard(on: bool, _fresh_press := true) -> void:
-	aim(on)
+func guard(on: bool, fresh_press := true) -> void:
+	aim(on, fresh_press)
 
 
 ## Press starts the hold timer; past TAP_TIME it is aim mode. A release before then is a tap,
-## which fires a quick shot.
-func aim(on: bool, _fresh_press := true) -> void:
+## which fires a quick shot. `fresh_press` false is the Hero re-asserting a button still held
+## after a forced release (dodge, hurt, climb): that hold never quick-fires on release.
+func aim(on: bool, fresh_press := true) -> void:
 	if on:
 		if _aim_down:
 			return
 		_aim_down = true
 		_aim_t = 0.0
+		_rearmed = not fresh_press
 		return
 	if not _aim_down:
 		return
-	var tap := not _aiming and PressClassifier.classify(_aim_t, TAP_TIME) == "light"
+	var rearmed := _rearmed
+	_rearmed = false
+	var tap := not rearmed and not _aiming and PressClassifier.classify(_aim_t, TAP_TIME) == "light"
 	_aim_down = false
 	_aiming = false
 	_aim_t = 0.0
@@ -288,6 +293,7 @@ func aim(on: bool, _fresh_press := true) -> void:
 
 ## Drops the aim hold without firing (the Hero calls this on hurt, dodge, climb and pick-up).
 func cancel_aim() -> void:
+	_rearmed = false
 	_aim_down = false
 	_aiming = false
 	_aim_t = 0.0

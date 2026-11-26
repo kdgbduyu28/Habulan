@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 				_occluded_for += delta
 			else:
 				_occluded_for = 0.0
-			if Targeting.should_break(dist, _alive(target), _occluded_for):
+			if not target.is_in_group("lockable") or Targeting.should_break(dist, _alive(target), _occluded_for):
 				_set_target(null)
 	if target != null:
 		_reticle.global_position = _lock_point(target)
@@ -175,7 +175,7 @@ func _on_windup(n: Node) -> void:
 	if not _auto_lock_enabled() or not is_instance_valid(n) or not (n is Node3D):
 		return
 	var node := n as Node3D
-	if not _alive(node) or _is_occluded(node):
+	if not node.is_in_group("lockable") or not _alive(node) or _is_occluded(node):
 		return
 	if _hero.global_position.distance_to(_lock_point(node)) > AUTO_LOCK_RADIUS:
 		return
