@@ -117,7 +117,17 @@ func setup(id: String, lay: LevelLayout) -> void:
 
 ## HOOK (Task 11): construct the hero's HeroKit here (Totoy's kit for every id in Plan 1).
 func _make_kit() -> Node:
-	return null
+	if kit != null and is_instance_valid(kit):
+		kit.queue_free()
+	var def: Dictionary = Db.hero_def(hero_id)
+	var kind := str(def.get("kit", "totoy"))
+	if hero_id != "totoy" or kind != "totoy":
+		push_warning("Hero '%s': only Totoy's kit exists yet, using it as a fallback." % hero_id)
+	var k := TotoyKit.new()
+	k.name = "Kit"
+	add_child(k)
+	k.setup(self, def.get("kit_stats", {}))
+	return k
 
 
 func can_push_heavy() -> bool:

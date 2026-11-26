@@ -1,5 +1,6 @@
 {
-  "totoy": {"name": "Totoy Patintero", "color": "#c8372d", "damage_taken_mult": 0.75, "speed_walk": 2.5, "speed_run": 5.5, "kit": "totoy"},
+  "totoy": {"name": "Totoy Patintero", "color": "#c8372d", "damage_taken_mult": 0.75, "speed_walk": 2.5, "speed_run": 5.5, "kit": "totoy",
+    "kit_stats": {"light_damage": 10, "light_stagger": 8, "light_time": 0.32, "sweep_damage": 15, "sweep_stagger": 20, "sweep_time": 0.45, "heavy_damage": 25, "heavy_stagger": 35, "heavy_time": 0.7, "heavy_cost": 20, "bash_damage": 5, "bash_stagger": 30, "bash_cost": 15, "bash_time": 0.35, "counter_damage": 20, "counter_stagger": 50, "counter_window": 0.8, "block_cost": 10, "guard_break_time": 0.6, "dodge_cost": 25, "lid_damage": 12, "lid_stagger": 10, "lid_range": 10, "lid_speed": 18, "lid_return_time": 0.9}},
   "nene": {"name": "Nene Tirador", "color": "#e0a526", "damage_taken_mult": 1.25, "speed_walk": 2.5, "speed_run": 5.5, "kit": "totoy"},
   "teks": {"name": "Boy Teks & Trumpo", "color": "#6b3fa0", "damage_taken_mult": 1.0, "speed_walk": 2.5, "speed_run": 5.5, "kit": "totoy"}
 }
