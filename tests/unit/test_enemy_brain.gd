@@ -56,3 +56,8 @@ func test_combo_rewinds_once() -> void:
 func test_combo_zero_recover() -> void:
 	assert_eq(EnemyBrain.decide("attack", 1.0, 0.25, _def, true, 0), "recover")
 	assert_eq(EnemyBrain.decide("attack", 1.0, 0.25, _def, true), "recover", "default is Plan 1 behaviour")
+
+
+## Review Focus 5: a hidden wisp never winds up unseen.
+func test_ranged_windup_always_visible() -> void:
+	assert_true(RangedBrain.windup_visible())

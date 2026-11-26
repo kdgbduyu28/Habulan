@@ -95,3 +95,82 @@ func test_imp_paths_around_wall() -> void:
 	await wait_seconds(3.0)
 	assert_lt(e.global_position.distance_to(level.hero.global_position), 3.0,
 			"round the L-wall, not stuck against it")
+
+
+# --- bats and wisps (Task 9) -------------------------------------------------------------------
+
+
+## Puts the hero on a cell of row 6 facing west (-X), toward the free floor at lower columns.
+func _hero_west(col: int, row: int) -> void:
+	level.hero.global_position = _cell(col, row) + Vector3.UP * 0.05
+	level.hero.facing = PI / 2.0
+	level.hero.rotation.y = PI / 2.0
+	level.hero.velocity = Vector3.ZERO
+
+
+func test_bat_dives_and_recovers() -> void:
+	await _load("totoy", ["bat"])
+	var e := _enemy("bat")
+	assert_true(e is Bat)
+	_hero_west(14, 6)
+	e.global_position = level.hero.global_position + Vector3(-4.0, 2.5, 0.0)
+	await wait_physics_frames(2)
+	e.force_state("windup")
+	await wait_seconds(0.6)
+	assert_eq(e.state(), "dive")
+	await wait_seconds(0.7)
+	assert_eq(e.state(), "recover")
+	assert_lt(level.hero.vitals.quarters, 12, "the dive hit the hero")
+
+
+func test_gust_cancels_bat_dive() -> void:
+	await _load("teks", ["bat"])
+	var e := _enemy("bat")
+	_hero_west(14, 6)
+	e.global_position = level.hero.global_position + Vector3(-3.0, 2.5, 0.0)
+	await wait_physics_frames(2)
+	var kit := level.hero.kit as TeksKit
+	while kit.current_spell() != "gust":
+		kit.skill()
+	e.force_state("dive")
+	assert_true(kit.cast_spell("gust"))
+	assert_eq(e.state(), "stagger", "gust knocks it out of the dive")
+	await wait_seconds(0.7)
+	assert_eq(e.state(), "recover")
+
+
+func test_wisp_hidden_until_spark() -> void:
+	await _load("totoy", ["wisp"])
+	var e := _enemy("wisp") as Wisp
+	assert_not_null(e)
+	await wait_physics_frames(2)
+	assert_true(e.is_hidden(), "hidden in the dark")
+	assert_false(e.is_in_group("lockable"))
+	var info := HitInfo.new()
+	info.team = "hero"
+	info.source = "shot"
+	info.element = "spark"
+	info.damage = 1
+	e.take_hit(info)
+	assert_true(e.is_alive(), "hits land on a hidden wisp")
+	assert_eq(e.hp, 19)
+	assert_true(e.is_lit(), "lit by the spark")
+	assert_true(e.is_in_group("lockable"))
+
+
+func test_wisp_orb_blocked_by_lid() -> void:
+	await _load("totoy", ["wisp"])
+	var e := _enemy("wisp") as Wisp
+	_hero_west(14, 6)
+	e.global_position = _cell(10, 6) + Vector3.UP * Wisp.FLOAT_Y
+	await wait_physics_frames(2)
+	(level.hero.kit as TotoyKit).guard(true)
+	await wait_seconds(0.5)  # past the timed-block window: a plain block
+	e.force_state("windup")
+	await wait_seconds(1.05)
+	assert_true(is_instance_valid(e.last_orb), "the orb is in flight")
+	assert_eq(e.last_orb.info.source, "spell")
+	await wait_seconds(1.4)  # 8 m at 7 m/s lands near 1.95 s; stamina regen waits 0.8 s after
+	assert_false(is_instance_valid(e.last_orb), "spent on the lid")
+	assert_eq(level.hero.vitals.quarters, 12, "the lid blocked it")
+	assert_lt(level.hero.vitals.stamina, Vitals.STAMINA_MAX, "a plain block costs stamina")

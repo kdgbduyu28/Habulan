@@ -188,6 +188,10 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 
 func _new_enemy(brain: String) -> Enemy:
 	match brain:
+		"flier":
+			return Bat.new()
+		"ranged":
+			return Wisp.new()
 		_:
 			return Enemy.new()
 
