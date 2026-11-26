@@ -1,0 +1,66 @@
+class_name Vitals
+extends RefCounted
+## Player hearts (counted in quarters: 1 heart = 4 quarters) and stamina. Pure logic, no nodes.
+
+const STAMINA_MAX := 100.0
+const REGEN := 40.0
+const REGEN_DELAY := 0.8
+
+var max_quarters := 12
+var quarters := 12
+var taken_mult := 1.0
+var stamina := 100.0
+
+## Seconds since the last spend. Starts past the delay so a fresh Vitals regenerates at once.
+var _since_spend := REGEN_DELAY
+
+
+## Hero damage: scaled by taken_mult, rounded up, at least 1 quarter. Returns the quarters
+## actually taken (fewer if health was lower than the hit).
+func damage(q: int) -> int:
+	var amount := maxi(1, ceili(q * taken_mult))
+	var taken := mini(amount, quarters)
+	quarters = maxi(0, quarters - taken)
+	return taken
+
+
+## Removes exactly q quarters, ignoring taken_mult (e.g. falling out of the world).
+func lose(q: int) -> void:
+	quarters = maxi(0, quarters - q)
+
+
+func heal(q: int) -> void:
+	quarters = mini(max_quarters, quarters + q)
+
+
+## Restores full hearts and full stamina.
+func refill() -> void:
+	quarters = max_quarters
+	stamina = STAMINA_MAX
+	_since_spend = REGEN_DELAY
+
+
+func is_dead() -> bool:
+	return quarters <= 0
+
+
+func can_spend(cost: float) -> bool:
+	return stamina >= cost
+
+
+## Takes cost stamina and resets the regen timer. Returns false, with no change, when short.
+func spend(cost: float) -> bool:
+	if not can_spend(cost):
+		return false
+	stamina -= cost
+	_since_spend = 0.0
+	return true
+
+
+## Only the part of delta past REGEN_DELAY regenerates, capped at STAMINA_MAX.
+func tick(delta: float) -> void:
+	var before := _since_spend
+	_since_spend += delta
+	var regen_time := _since_spend - maxf(before, REGEN_DELAY)
+	if regen_time > 0.0:
+		stamina = minf(STAMINA_MAX, stamina + regen_time * REGEN)
