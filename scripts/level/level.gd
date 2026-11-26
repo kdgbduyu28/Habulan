@@ -240,6 +240,7 @@ func _physics_process(delta: float) -> void:
 		hero.input = input
 		_handle_input_actions()
 	touch.has_lock = lock_on.target != null
+	follow_cam.aim = hero.is_aiming()
 	touch.interact_visible = hero.interact_target != null
 	touch.interact_label = _interact_label()
 	if _dying:

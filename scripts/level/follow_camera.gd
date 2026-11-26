@@ -15,12 +15,18 @@ const CRAWL_PITCH := deg_to_rad(-8.0)
 const CRAWL_RATE := 5.0
 const MASK_CAMERA_BLOCK := 64
 const MASK_INTERACT := 32
+const AIM_DISTANCE := 2.2
+const AIM_SHOULDER := 0.6
+const AIM_TIME := 0.15
 
 var target: Hero = null
 var yaw := 0.0
 var pitch := deg_to_rad(-20.0)
 ## LockOn node (Task 9). Untyped so this parses before it exists; needs a `target` property.
 var lock_on: Node = null
+## Aim mode (Level sets it from Hero.is_aiming()): close over the right shoulder, no recenter,
+## and the hero turns with the camera yaw.
+var aim := false
 
 var arm: SpringArm3D = SpringArm3D.new()
 var camera: Camera3D = Camera3D.new()
@@ -34,6 +40,7 @@ var _focus_h := SHOULDER_HEIGHT
 var _was_crawling := false
 var _pitch_before_crawl := 0.0
 var _sensor: Area3D = Area3D.new()
+var _aim_w := 0.0
 
 
 func _init() -> void:
@@ -112,7 +119,10 @@ func _physics_process(delta: float) -> void:
 			want_dist = float(a.get_meta("distance", want_dist))
 			break
 	_distance = lerpf(_distance, want_dist, 1.0 - exp(-DIST_RATE * delta))
-	arm.spring_length = _distance
+	_aim_w = move_toward(_aim_w, 1.0 if aim else 0.0, delta / AIM_TIME)
+	arm.spring_length = lerpf(_distance, AIM_DISTANCE, _aim_w)
+	# Shoulder offset along the camera's right vector (yaw 0 looks -Z, so right is +X).
+	arm.position = Vector3(cos(yaw), 0.0, -sin(yaw)) * AIM_SHOULDER * _aim_w
 
 	_apply_rotation()
 	target.cam_yaw = yaw
@@ -140,7 +150,7 @@ func _free_look(delta: float) -> void:
 	if cam_delta != Vector2.ZERO:
 		yaw -= cam_delta.x
 		pitch = CameraRig.clamp_pitch(pitch + (cam_delta.y if invert else -cam_delta.y))
-	if active:
+	if active or aim:
 		_idle = 0.0
 		_recenter_left = 0.0
 		return

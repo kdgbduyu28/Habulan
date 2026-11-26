@@ -53,6 +53,11 @@ func is_guarding() -> bool:
 	return false
 
 
+## True while in aim mode (Nene). The Hero walks at half speed and faces the camera yaw.
+func is_aiming() -> bool:
+	return false
+
+
 ## Returns "none" (damage goes through), "block" or "timed" (Hero absorbs the hit).
 func on_hit(_info: HitInfo) -> String:
 	return "none"

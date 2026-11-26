@@ -31,6 +31,7 @@ const SAFE_INTERVAL := 0.5
 const PUSH_REACH := 0.9
 const INTERACT_REACH := 1.2
 const ACT_SPEED_MULT := 0.4
+const AIM_SPEED_MULT := 0.5
 const MASK_WORLD := 1
 const LAYER_HERO := 2
 const MASK_WORLD_ENEMY := 1 | 4
@@ -133,19 +134,33 @@ func setup(id: String, lay: LevelLayout) -> void:
 	last_ground_y = last_safe.y
 
 
-## HOOK (Task 11): construct the hero's HeroKit here (Totoy's kit for every id in Plan 1).
+## Builds the HeroKit named by heroes.json `kit`. An unknown kit (Teks's until it exists)
+## falls back to Totoy's kit and stats with a warning.
 func _make_kit() -> Node:
 	if kit != null and is_instance_valid(kit):
 		kit.queue_free()
 	var def: Dictionary = Db.hero_def(hero_id)
 	var kind := str(def.get("kit", "totoy"))
-	if hero_id != "totoy" or kind != "totoy":
-		push_warning("Hero '%s': only Totoy's kit exists yet, using it as a fallback." % hero_id)
-	var k := TotoyKit.new()
+	var stats: Variant = def.get("kit_stats", {})
+	var k: HeroKit = null
+	match kind:
+		"totoy":
+			k = TotoyKit.new()
+		"nene":
+			k = NeneKit.new()
+		_:
+			push_warning("Hero '%s': kit '%s' doesn't exist yet, using Totoy's as a fallback." % [hero_id, kind])
+			k = TotoyKit.new()
+			stats = Db.hero_def("totoy").get("kit_stats", {})
 	k.name = "Kit"
 	add_child(k)
-	k.setup(self, def.get("kit_stats", {}))
+	k.setup(self, stats if stats is Dictionary else {})
 	return k
+
+
+## True while the kit is in aim mode (Nene's slingshot). Kits without aim count as false.
+func is_aiming() -> bool:
+	return kit != null and is_instance_valid(kit) and kit.has_method("is_aiming") and bool(kit.is_aiming())
 
 
 func can_push_heavy() -> bool:
@@ -286,6 +301,9 @@ func _kill_tween() -> void:
 func _release_kit_holds() -> void:
 	if not kit:
 		return
+	# A forced release (hurt, dodge, climb, pick-up) must not count as a tap.
+	if kit.has_method("cancel_aim"):
+		kit.cancel_aim()
 	if _guard_on:
 		_guard_on = false
 		kit.guard(false)
@@ -340,6 +358,8 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		speed = minf(speed, _walk)
 	if state == State.ACT:
 		speed *= ACT_SPEED_MULT
+	if is_aiming():
+		speed *= AIM_SPEED_MULT
 	var target := wish.normalized() * speed if speed > 0.0 else Vector3.ZERO
 	var accel := GROUND_ACCEL if is_on_floor() else AIR_ACCEL
 	var h := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, accel * delta)
@@ -413,6 +433,11 @@ func _update_facing(delta: float, wish: Vector3) -> void:
 	if lock_target != null and is_instance_valid(lock_target):
 		dir = lock_target.global_position - global_position
 		dir.y = 0.0
+	elif is_aiming():
+		# Aim mode: the camera yaw drives the facing.
+		facing = cam_yaw
+		rotation.y = facing
+		return
 	elif wish.length() > 0.1:
 		dir = wish
 	if dir.length() > 0.01:
