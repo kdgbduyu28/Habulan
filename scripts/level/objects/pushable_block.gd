@@ -7,6 +7,18 @@ const WORLD_MASK: int = 1 | 2 | 4 # world, hero, enemy
 
 var weight: String = "light" # "light" | "heavy"
 var _moving: bool = false
+var _home: Variant = null
+var _tween: Tween = null
+
+
+## Puts the block back on its marker cell (death respawn / restart from checkpoint).
+func reset() -> void:
+	if _tween != null:
+		_tween.kill()
+		_tween = null
+	_moving = false
+	if _home != null:
+		position = _home
 
 
 ## Moves exactly one cell along `dir` (x/z only) when the target is a floor cell at the same
@@ -14,6 +26,8 @@ var _moving: bool = false
 func try_push(dir: Vector3i, can_push_heavy: bool, layout: LevelLayout) -> bool:
 	if _moving:
 		return false
+	if _home == null:
+		_home = position
 	if weight == "heavy" and not can_push_heavy:
 		return false
 	if dir.y != 0 or absi(dir.x) + absi(dir.z) != 1:
@@ -35,9 +49,9 @@ func try_push(dir: Vector3i, can_push_heavy: bool, layout: LevelLayout) -> bool:
 		position = target
 		return true
 	_moving = true
-	var tween := create_tween()
-	tween.tween_property(self, "position", target, PUSH_TIME)
-	tween.finished.connect(func() -> void: _moving = false)
+	_tween = create_tween()
+	_tween.tween_property(self, "position", target, PUSH_TIME)
+	_tween.finished.connect(func() -> void: _moving = false)
 	return true
 
 

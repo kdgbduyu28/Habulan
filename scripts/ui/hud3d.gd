@@ -56,6 +56,8 @@ func _input(event: InputEvent) -> void:
 		_device = "pad"
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
 		_device = "pad"
+	elif event is InputEventMouseButton and _device == "touch":
+		pass  # emulated from a finger
 	elif event is InputEventKey or event is InputEventMouseButton \
 			or (event is InputEventMouseMotion and _device == "pad"):
 		_device = "kbd"

@@ -26,7 +26,7 @@ func heavy() -> void:
 	pass
 
 
-func guard(_on: bool) -> void:
+func guard(_on: bool, _fresh_press := true) -> void:
 	pass
 
 

@@ -31,6 +31,16 @@ static func recenter_yaw(cam_yaw: float, hero_yaw: float, idle: float, moving: b
 	return cam_yaw + signf(diff) * step
 
 
+## Auto-recenter only while the player is mostly walking forward (move.y < -0.5, up on the
+## stick) and the hero already faces within RECENTER_CONE of the camera yaw, so strafing and
+## circling don't drag the camera round.
+const RECENTER_CONE := deg_to_rad(60.0)
+
+
+static func wants_recenter(move: Vector2, hero_yaw: float, cam_yaw: float) -> bool:
+	return move.y < -0.5 and absf(wrapf(hero_yaw - cam_yaw, -PI, PI)) <= RECENTER_CONE
+
+
 ## Yaw that puts the camera behind the hero looking toward the target (flat, y ignored).
 static func lock_yaw(hero_pos: Vector3, target_pos: Vector3) -> float:
 	var d := target_pos - hero_pos

@@ -10,6 +10,9 @@ const LOCK_PITCH := deg_to_rad(-15.0)
 const LOCK_RATE := 6.0
 const DIST_RATE := 5.0
 const RECENTER_TIME := 0.25
+const CRAWL_FOCUS_HEIGHT := 0.5
+const CRAWL_PITCH := deg_to_rad(-8.0)
+const CRAWL_RATE := 5.0
 const MASK_CAMERA_BLOCK := 64
 const MASK_INTERACT := 32
 
@@ -27,6 +30,9 @@ var _distance := CameraRig.DEFAULT_DISTANCE
 var _focus := Vector3.ZERO
 var _has_focus := false
 var _recenter_left := 0.0
+var _focus_h := SHOULDER_HEIGHT
+var _was_crawling := false
+var _pitch_before_crawl := 0.0
 var _sensor: Area3D = Area3D.new()
 
 
@@ -56,6 +62,11 @@ func _ready() -> void:
 	_apply_rotation()
 
 
+## Drops the lagged focus so the next physics frame re-snaps onto the hero (teleports).
+func snap() -> void:
+	_has_focus = false
+
+
 ## Snaps behind the hero over RECENTER_TIME. LockOn calls this when nothing gets locked.
 func recenter_now() -> void:
 	_recenter_left = RECENTER_TIME
@@ -64,7 +75,12 @@ func recenter_now() -> void:
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	var goal := target.global_position + Vector3(0.0, SHOULDER_HEIGHT, 0.0)
+	var crawling := target.is_crawling()
+	_focus_h = lerpf(
+		_focus_h, CRAWL_FOCUS_HEIGHT if crawling else SHOULDER_HEIGHT,
+		1.0 - exp(-CRAWL_RATE * delta)
+	)
+	var goal := target.global_position + Vector3(0.0, _focus_h, 0.0)
 	if not _has_focus:
 		_focus = goal
 		_has_focus = true
@@ -82,6 +98,13 @@ func _physics_process(delta: float) -> void:
 		_recenter_left = 0.0
 	else:
 		_free_look(delta)
+		if crawling:
+			if not _was_crawling:
+				_pitch_before_crawl = pitch
+			pitch = lerpf(pitch, CRAWL_PITCH, 1.0 - exp(-CRAWL_RATE * delta))
+		elif _was_crawling:
+			pitch = _pitch_before_crawl
+	_was_crawling = crawling
 
 	var want_dist := CameraRig.DEFAULT_DISTANCE
 	for a in _sensor.get_overlapping_areas():
@@ -127,7 +150,8 @@ func _free_look(delta: float) -> void:
 		yaw = lerp_angle(yaw, target.facing, w)
 		_recenter_left = maxf(0.0, _recenter_left - delta)
 		return
-	var moving := target.state == Hero.State.MOVE
+	var moving := target.state == Hero.State.MOVE and target.input != null \
+			and CameraRig.wants_recenter(target.input.move, target.facing, yaw)
 	yaw = CameraRig.recenter_yaw(yaw, target.facing, _idle, moving, delta)
 
 

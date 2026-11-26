@@ -12,3 +12,15 @@ func setup(base: float, top: float) -> void:
 	set_meta("top_y", top)
 	set_meta("base_y", base)
 	add_to_group("ladder")
+
+
+## Unit vector you face going up, for a `dir` letter (n = -Z, s = +Z, e = +X, w = -X).
+static func dir_vector(dir: String) -> Vector3:
+	match dir:
+		"s":
+			return Vector3(0, 0, 1)
+		"e":
+			return Vector3(1, 0, 0)
+		"w":
+			return Vector3(-1, 0, 0)
+	return Vector3(0, 0, -1)

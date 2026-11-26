@@ -9,6 +9,7 @@ const ACTIONS: PackedStringArray = [
 	"aim", "skill", "quick_1", "quick_2", "quick_3", "quick_4", "pause", "lock_release",
 ]
 const MOUSE_RATE := 0.003
+const MOUSE_ACTIONS: PackedStringArray = ["attack_light", "attack_heavy", "lock_next"]
 
 var move := Vector2.ZERO
 ## Right stick, in rate units (per second scaling is the camera's job).
@@ -52,6 +53,13 @@ func poll(touch: Object) -> void:
 		released[a] = known and Input.is_action_just_released(a)
 	if touch == null:
 		return
+	# Touch also emulates a left mouse click (needed for UI Buttons); drop the
+	# mouse-bound actions so a finger on the stick doesn't swing an attack.
+	if "touch_active" in touch and touch.touch_active:
+		for a in MOUSE_ACTIONS:
+			held[a] = false
+			pressed[a] = false
+			released[a] = false
 	var tm: Vector2 = touch.move
 	if tm != Vector2.ZERO:
 		move = tm.limit_length(1.0)

@@ -206,7 +206,7 @@ func _physics_process(delta: float) -> void:
 		input.held["attack_light"] = false
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			_swallow_click = false
-	if not _dying:
+	if not _dying and not cleared:
 		hero.input = input
 		_handle_input_actions()
 	touch.has_lock = lock_on.target != null
@@ -235,7 +235,9 @@ func _handle_input_actions() -> void:
 func _fall_out() -> void:
 	hero.vitals.lose(FALL_QUARTERS)
 	hero.global_position = hero.last_safe + Vector3.UP * SPAWN_LIFT
+	hero.last_ground_y = hero.last_safe.y
 	hero.velocity = Vector3.ZERO
+	follow_cam.snap()
 	if hero.vitals.is_dead():
 		_begin_death()
 
@@ -278,7 +280,11 @@ func _tick_death(delta: float) -> void:
 ## Back on its feet at the respawn point with full hearts. Enemies keep their state.
 func _respawn_hero() -> void:
 	hero.input = input
-	hero.revive(respawn.origin)
+	hero.revive(respawn.origin + Vector3.UP * SPAWN_LIFT)
+	for obj in world.get_node("Objects").get_children():
+		if obj is PushableBlock:
+			(obj as PushableBlock).reset()
+	follow_cam.snap()
 	var yaw := respawn.basis.get_euler().y
 	hero.facing = yaw
 	hero.rotation.y = yaw

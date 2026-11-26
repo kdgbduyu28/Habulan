@@ -220,9 +220,11 @@ func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
 # --- guard / block / counter ----------------------------------------------------------------
 
 
-func guard(on: bool) -> void:
+## `fresh_press` is false when the hero re-asserts a still-held guard after a forced release;
+## only a real new press restarts the timed-block window.
+func guard(on: bool, fresh_press := true) -> void:
 	_want_guard = on
-	if on:
+	if on and fresh_press:
 		_guard_age = 0.0
 	if on and _lid == null:
 		_play_guard_pose(true)

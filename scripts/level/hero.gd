@@ -46,6 +46,8 @@ var interact_target: Node3D = null
 var lock_target: Node3D = null
 var state: State = State.IDLE
 var last_safe := Vector3.ZERO
+## Feet y when last on the floor; an air ledge grab can never reach beyond this ground.
+var last_ground_y := 0.0
 var facing := 0.0
 var invulnerable := false
 
@@ -125,6 +127,7 @@ func setup(id: String, lay: LevelLayout) -> void:
 	figure.setup(Color(str(def.get("color", "#c8372d"))), STAND_HEIGHT)
 	kit = _make_kit()
 	last_safe = global_position if is_inside_tree() else position
+	last_ground_y = last_safe.y
 
 
 ## HOOK (Task 11): construct the hero's HeroKit here (Totoy's kit for every id in Plan 1).
@@ -179,6 +182,7 @@ func revive(pos: Vector3) -> void:
 	_iframes = 0.0
 	vitals.refill()
 	global_position = pos
+	last_ground_y = pos.y
 	velocity = Vector3.ZERO
 	_invuln_t = INVULN_TIME
 	_enter(State.IDLE)
@@ -218,7 +222,13 @@ func _physics_process(delta: float) -> void:
 			_push_step(delta)
 		_:
 			_free_move(delta, inp)
+	if is_on_floor():
+		last_ground_y = global_position.y
 	_update_safe(delta)
+
+
+func is_crawling() -> bool:
+	return _crawling
 
 
 func _kill_tween() -> void:
@@ -338,7 +348,7 @@ func _forward_kit(inp: HeroInput) -> void:
 	var g: bool = inp.held.get("guard", false)
 	if g != _guard_on:
 		_guard_on = g
-		kit.guard(g)
+		kit.guard(g, inp.pressed.get("guard", false))
 	var a: bool = inp.held.get("aim", false)
 	if a != _aim_on:
 		_aim_on = a
@@ -475,8 +485,13 @@ func _try_ledge() -> bool:
 	var top := _ray(top_from, top_from + Vector3.DOWN * 2.0)
 	if top.is_empty() or (top.normal as Vector3).y < 0.7:
 		return false
+	if (top.collider as Node).is_in_group("no_ledge"):
+		return false
 	var top_y: float = top.position.y
-	if not HeroMotion.ledge_climbable(foot.y, top_y):
+	var ref_y := foot.y
+	if state == State.AIR:
+		ref_y = minf(foot.y, last_ground_y)
+	if not HeroMotion.ledge_climbable(ref_y, top_y):
 		return false
 	var dest: Vector3 = top.position + dir * 0.1
 	if not _fits_at(dest):
@@ -529,12 +544,16 @@ func _try_ladder(wish: Vector3) -> bool:
 		var top_y: float = float(a.get_meta("top_y", 0.0))
 		if global_position.y >= top_y - 0.3:
 			continue
-		var to := a.global_position - global_position
-		to.y = 0.0
-		if to.length() < 0.01 or wish.normalized().dot(to.normalized()) < 0.5:
+		var up_dir := _ladder_dir(a)
+		if wish.normalized().dot(up_dir) <= 0.7:
 			continue
 		_ladder = a
-		var up_dir := _ladder_dir(a)
+		# Step onto the ladder face (just inside the cell, on the entry side).
+		var cell := layout.cell if layout else 2.0
+		var c := a.global_position
+		var along := (global_position - c).dot(up_dir)
+		var want_along := -(cell * 0.5 - 0.5)
+		global_position += up_dir * (want_along - along)
 		facing = atan2(-up_dir.x, -up_dir.z)
 		rotation.y = facing
 		velocity = Vector3.ZERO
@@ -611,6 +630,9 @@ func _update_safe(delta: float) -> void:
 	if _safe_t < SAFE_INTERVAL or layout == null or not is_on_floor():
 		return
 	_safe_t = 0.0
+	var under := _ray(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6)
+	if under.is_empty() or not (under.collider is StaticBody3D) or under.collider is PushableBlock:
+		return
 	var col := floori(global_position.x / layout.cell)
 	var row := floori(global_position.z / layout.cell)
 	var c: Dictionary = layout.cell_at(col, row)

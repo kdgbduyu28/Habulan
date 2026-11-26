@@ -45,3 +45,10 @@ func test_invert_y_flips_pitch() -> void:
 func test_stick_right_turns_camera_right() -> void:
 	var r := CameraRig.apply_input(0.0, -0.3, Vector2(1, 0), 1.0, false, 0.1)
 	assert_almost_eq(r.x, -0.3, 0.0001)
+
+
+func test_wants_recenter_only_when_walking_forward_roughly_along_view() -> void:
+	assert_true(CameraRig.wants_recenter(Vector2(0, -1), 0.1, 0.0))
+	assert_false(CameraRig.wants_recenter(Vector2(1, 0), 0.0, 0.0), "strafing")
+	assert_false(CameraRig.wants_recenter(Vector2(0, 1), 0.0, 0.0), "walking back")
+	assert_false(CameraRig.wants_recenter(Vector2(0, -1), PI * 0.5, 0.0), "facing 90 deg off")

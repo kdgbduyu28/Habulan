@@ -52,6 +52,8 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 		body.name = BODY_NAMES[piece]
 		body.collision_layer = BODY_LAYERS
 		body.collision_mask = 0
+		if piece == "wall":
+			body.add_to_group("no_ledge")
 		bodies[piece] = body
 	for row in l.depth:
 		for col in l.width:
@@ -175,11 +177,16 @@ static func _add_ladder_area(
 	area.position = Vector3(centre.x, float(fh), centre.z)
 	area.setup(float(fh) * 1.0, float(fh + levels) * 1.0)
 	area.set_meta("dir", dir)
+	# Thin box on the entry face (the side opposite `dir`), taller than the climb by 0.5 m.
+	var d: Vector3 = Ladder.dir_vector(dir)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(size, maxf(float(levels), 0.1), size)
+	var depth := 0.8
+	var lateral := size * 0.8
+	var h := float(levels) + 0.5
+	box.size = Vector3(lateral if absf(d.x) < 0.5 else depth, h, lateral if absf(d.z) < 0.5 else depth)
 	cs.shape = box
-	cs.position = Vector3(0, float(levels) / 2.0, 0)
+	cs.position = Vector3(0, h / 2.0, 0) - d * (size * 0.5 - depth * 0.5)
 	area.add_child(cs)
 	geometry.add_child(area, true)
 
@@ -193,7 +200,8 @@ static func _add_crawl_zone(geometry: Node3D, centre: Vector3, fh: int, size: fl
 	area.setup()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(size, Kit.CRAWL_CEILING, size)
+	# Wider than the cell on its open sides so the hero is already crouched when entering.
+	box.size = Vector3(size + 1.0, Kit.CRAWL_CEILING, size + 1.0)
 	cs.shape = box
 	cs.position = Vector3(0, Kit.CRAWL_CEILING / 2.0, 0)
 	area.add_child(cs)

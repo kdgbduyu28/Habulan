@@ -1,6 +1,6 @@
 {
 	"id": "dev-room", "name": "Dev Room", "cell": 2.0, "kill_y": -10.0,
-	"notes": "Start and imp arena (west), 1-level ledge east, ladder up a 2-level cliff, ramps down, 6-cell corridor south, crawl gap, heavy block (push north from the south nook), pit beside the walkway, exit at the west end.",
+	"notes": "Start and imp arena (west), 1-level ledge east, ladder up a 2-level cliff, ramps down, 6-cell corridor south, crawl gap, heavy block (push north from the south nook; a crawl cell west of it refuses a west push), pit beside the walkway, exit at the west end.",
 	"legend": {
 		"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1},
 		"=": {"piece": "floor", "h": 2}, "<": {"piece": "ramp", "dir": "w", "h": 1},
@@ -18,7 +18,7 @@
 		"#.........###........###.#",
 		"########################.#",
 		"##################.#####.#",
-		"#########.............__.#",
+		"#########........_....__.#",
 		"############     #..######",
 		"############     #########",
 		"##########################"
