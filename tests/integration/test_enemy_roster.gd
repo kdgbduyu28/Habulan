@@ -187,7 +187,7 @@ func test_wisp_sinks_during_recover() -> void:
 	await _load("totoy", ["wisp"])
 	var e := _enemy("wisp") as Wisp
 	e.target = null
-	await wait_physics_frames(30)
+	await wait_seconds(2.5)  # it eases up from the spawn height
 	var floor_y := e._floor_y()
 	assert_almost_eq(e.global_position.y - floor_y, Wisp.FLOAT_Y, 0.2, "floats high")
 	e.force_state("recover")
@@ -239,11 +239,15 @@ func _wake_nest() -> SpiritNest:
 	assert_not_null(nest)
 	assert_eq(nest.rules.phase, "closed")
 	level.hero.global_position = _cell(22, 4) + Vector3.UP * 0.05
-	var t := 0.0
-	while nest.spawned.is_empty() and t < 2.0:
+	var woke_at := -1
+	var start := Engine.get_physics_frames()
+	while nest.spawned.is_empty() and Engine.get_physics_frames() - start < 240:
+		if woke_at < 0 and nest.rules.started:
+			woke_at = Engine.get_physics_frames()
 		await wait_physics_frames(1)
-		t += 1.0 / float(Engine.physics_ticks_per_second)
-	assert_gt(t, 0.9, "the 1 s pulse comes first")
+	assert_gt(woke_at, -1, "the hero wakes the nest")
+	var pulse := float(Engine.get_physics_frames() - woke_at) / float(Engine.physics_ticks_per_second)
+	assert_gt(pulse, 0.9, "the 1 s pulse comes first")
 	return nest
 
 

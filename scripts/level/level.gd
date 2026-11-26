@@ -82,6 +82,12 @@ func _own(n: Node) -> void:
 func _clear() -> void:
 	for n in _built:
 		if is_instance_valid(n):
+			# queue_free is deferred: switch the old navmesh off now so a reload never has two
+			# overlapping regions on the map (Godot reports those as edge errors).
+			for region in n.find_children("*", "NavigationRegion3D", true, false):
+				(region as NavigationRegion3D).enabled = false
+			if n is NavigationRegion3D:
+				(n as NavigationRegion3D).enabled = false
 			n.queue_free()
 	_built.clear()
 	_dying = false

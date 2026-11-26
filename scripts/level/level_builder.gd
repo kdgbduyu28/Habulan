@@ -43,9 +43,11 @@ static func new_nav_mesh() -> NavigationMesh:
 	var nm := NavigationMesh.new()
 	nm.agent_radius = 0.4
 	nm.agent_height = 1.2
-	nm.cell_size = 0.25
-	nm.cell_height = 0.25
-	nm.agent_max_climb = 0.5
+	# Must match the map's cell size (project.godot navigation/3d/default_cell_size) and
+	# divide the agent sizes exactly, or Godot ceils them and reports edge errors.
+	nm.cell_size = 0.2
+	nm.cell_height = 0.2
+	nm.agent_max_climb = 0.4
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = LAYER_WORLD
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN

@@ -6,6 +6,12 @@ var level: Level
 
 
 func _load(hero_id: String) -> void:
+	if level != null and is_instance_valid(level):
+		# One level at a time, like the game: the previous one's navmesh must leave the map.
+		for region in level.find_children("*", "NavigationRegion3D", true, false):
+			(region as NavigationRegion3D).enabled = false
+		level.queue_free()
+		await wait_physics_frames(1)
 	level = (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
 	add_child_autofree(level)
 	level.load_level("dev-room", hero_id)
@@ -284,7 +290,7 @@ func test_no_focus_no_cast() -> void:
 func test_held_cast_through_dodge_does_not_recast() -> void:
 	var kit: TeksKit = await _teks()
 	_set_spell(kit, "reveal")
-	Input.action_press("guard")
+	_send("guard", true)
 	await wait_physics_frames(3)
 	assert_almost_eq(level.hero.vitals.focus.value, 80.0, 0.5, "the press casts reveal once")
 	level.hero._enter(Hero.State.DODGE)  # a forced release while Cast stays held
@@ -292,12 +298,12 @@ func test_held_cast_through_dodge_does_not_recast() -> void:
 	var f := level.hero.vitals.focus.value
 	assert_gt(f, 79.5, "re-asserting the held button casts nothing")
 	assert_lt(f, 83.0, "only regen since the cast")
-	Input.action_release("guard")
+	_send("guard", false)
 	await wait_physics_frames(2)
 	# Spark: the held button re-arms aim after the dodge but never fires on its own.
 	_set_spell(kit, "spark")
 	level.hero.vitals.focus.refill()
-	Input.action_press("guard")
+	_send("guard", true)
 	await wait_physics_frames(2)
 	level.hero._enter(Hero.State.DODGE)
 	await wait_seconds(0.4)
@@ -305,7 +311,7 @@ func test_held_cast_through_dodge_does_not_recast() -> void:
 	await wait_seconds(0.3)
 	assert_true(kit.is_aiming(), "the re-armed hold aims again")
 	assert_null(kit.last_spark, "and does not auto-fire")
-	Input.action_release("guard")
+	_send("guard", false)
 	await wait_physics_frames(2)
 	assert_not_null(kit.last_spark, "releasing the aimed hold fires")
 	assert_almost_eq(level.hero.vitals.focus.value, 85.0, 0.5, "focus spent once")
@@ -354,3 +360,12 @@ func test_hud_tool_chip_text() -> void:
 	assert_eq(level.hud.tool_text(), "Spark 15")
 	(level.hero.kit as TeksKit).focus_short.emit("spark")
 	assert_true(level.hud.focus_flashing(), "a short cast flashes the focus bar")
+
+
+## Real input events (not Input.action_press) so the press is "just pressed" in the next
+## physics frame, the way a key or button press arrives in the game.
+func _send(action: String, on: bool) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = on
+	Input.parse_input_event(ev)
