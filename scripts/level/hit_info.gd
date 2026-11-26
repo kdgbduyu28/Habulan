@@ -9,3 +9,15 @@ var knock := Vector3.ZERO
 var from_pos := Vector3.ZERO
 var unblockable: bool = false
 var team: String = "enemy"
+
+
+func duplicate_info() -> HitInfo:
+	var c := HitInfo.new()
+	c.damage_q = damage_q
+	c.damage = damage
+	c.stagger = stagger
+	c.knock = knock
+	c.from_pos = from_pos
+	c.unblockable = unblockable
+	c.team = team
+	return c

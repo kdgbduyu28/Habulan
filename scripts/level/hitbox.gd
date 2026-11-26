@@ -7,6 +7,7 @@ var _info: HitInfo = null
 var _time_left := 0.0
 var _active := false
 var _hit: Dictionary = {}
+var _polled_steps := 0
 
 
 func _init() -> void:
@@ -17,7 +18,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	area_entered.connect(_on_area_entered)
-	set_physics_process(false)
+	if not _active:
+		set_physics_process(false)
 
 
 func set_team(team: String) -> void:
@@ -30,8 +32,11 @@ func is_active() -> bool:
 
 
 func fire(info: HitInfo, duration: float) -> void:
-	_info = info
-	_time_left = duration
+	_info = info.duplicate_info()
+	if _info.from_pos == Vector3.ZERO:
+		_info.from_pos = global_position
+	_time_left = maxf(duration, 2.0 / float(Engine.physics_ticks_per_second))
+	_polled_steps = 0
 	_hit.clear()
 	_active = true
 	set_deferred("monitoring", true)
@@ -53,6 +58,12 @@ func _physics_process(delta: float) -> void:
 	if monitoring:
 		for area in get_overlapping_areas():
 			_try_hit(area)
+		if not _active:
+			return
+		_polled_steps += 1
+	# Don't burn the timer until monitoring has been on for one full physics step.
+	if _polled_steps < 2:
+		return
 	_time_left -= delta
 	if _time_left <= 0.0:
 		cancel()
@@ -65,12 +76,10 @@ func _on_area_entered(area: Area3D) -> void:
 
 func _try_hit(area: Area3D) -> void:
 	var hurtbox := area as Hurtbox
-	if hurtbox == null or _hit.has(hurtbox):
+	if _info == null or hurtbox == null or _hit.has(hurtbox):
 		return
 	_hit[hurtbox] = true
 	var target := hurtbox.owner_node
 	if target == null or not target.has_method("take_hit"):
 		return
-	if _info.from_pos == Vector3.ZERO:
-		_info.from_pos = global_position
 	target.take_hit(_info)

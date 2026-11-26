@@ -12,6 +12,7 @@ var owner_node: Node = null
 func _init() -> void:
 	monitoring = false
 	monitorable = true
+	collision_layer = 0
 	collision_mask = 0
 
 
