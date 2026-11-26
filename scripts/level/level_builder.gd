@@ -52,7 +52,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 		body.name = BODY_NAMES[piece]
 		body.collision_layer = BODY_LAYERS
 		body.collision_mask = 0
-		if piece == "wall":
+		if piece == "wall" or piece == "crawl":
 			body.add_to_group("no_ledge")
 		bodies[piece] = body
 	for row in l.depth:

@@ -53,6 +53,7 @@ var invulnerable := false
 
 var layout: LevelLayout = null
 var figure: Figure = null
+var traversal := HeroTraversal.new()
 
 var _walk := 2.5
 var _run := 5.5
@@ -82,34 +83,34 @@ var _front_normal := Vector3.ZERO
 
 
 func _init() -> void:
+	traversal.hero = self
 	collision_layer = LAYER_HERO
 	collision_mask = MASK_WORLD_ENEMY
 	floor_snap_length = 0.3
 	_col.shape = _shape
 	add_child(_col)
-	_set_crawl(false, true)
+	traversal.set_crawl(false, true)
 	_sensor.collision_layer = 0
 	_sensor.collision_mask = MASK_INTERACT
-	var ss := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = RADIUS
-	cap.height = STAND_HEIGHT
-	ss.shape = cap
-	ss.position.y = STAND_HEIGHT * 0.5
-	_sensor.add_child(ss)
+	_sensor.add_child(_stand_shape())
 	add_child(_sensor)
 	var hb := Hurtbox.new()
 	hb.name = "Hurtbox"
 	hb.set_team("hero")
 	hb.owner_node = self
-	var hs := CollisionShape3D.new()
-	var hcap := CapsuleShape3D.new()
-	hcap.radius = RADIUS
-	hcap.height = STAND_HEIGHT
-	hs.shape = hcap
-	hs.position.y = STAND_HEIGHT * 0.5
-	hb.add_child(hs)
+	hb.add_child(_stand_shape())
 	add_child(hb)
+
+
+## A standing-capsule collision shape centred on the body, for the interact sensor and hurtbox.
+static func _stand_shape() -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = RADIUS
+	cap.height = STAND_HEIGHT
+	cs.shape = cap
+	cs.position.y = STAND_HEIGHT * 0.5
+	return cs
 
 
 func setup(id: String, lay: LevelLayout) -> void:
@@ -205,7 +206,7 @@ func _physics_process(delta: float) -> void:
 		State.LEDGE:
 			pass
 		State.LADDER:
-			_ladder_step(delta, inp)
+			traversal.tick_ladder(delta, inp)
 		State.HURT:
 			velocity.x = _knock.x * (_state_t / HURT_TIME)
 			velocity.z = _knock.z * (_state_t / HURT_TIME)
@@ -219,12 +220,12 @@ func _physics_process(delta: float) -> void:
 			if _state_t <= 0.0:
 				_enter(State.IDLE)
 		State.PUSH:
-			_push_step(delta)
+			traversal.tick_push(delta)
 		_:
 			_free_move(delta, inp)
 	if is_on_floor():
 		last_ground_y = global_position.y
-	_update_safe(delta)
+	traversal.update_safe(delta)
 
 
 func is_crawling() -> bool:
@@ -274,7 +275,7 @@ func _fall_only(delta: float, zero_h: float) -> void:
 
 
 func _free_move(delta: float, inp: HeroInput) -> void:
-	_update_crawl()
+	traversal.update_crawl()
 	_forward_kit(inp)
 	var busy: bool = kit != null and kit.busy()
 	if busy and state != State.ACT:
@@ -321,18 +322,18 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		else:
 			state = State.IDLE
 
-	_update_front()
+	traversal.update_front()
 	if state == State.ACT:
 		return
-	if inp.pressed.get("dodge", false) and is_on_floor() and _try_dodge(wish):
+	if inp.pressed.get("dodge", false) and is_on_floor() and traversal.try_dodge(wish):
 		return
-	if _try_ladder(wish):
+	if traversal.try_ladder(wish):
 		return
 	var holding: bool = inp.held.get("interact", false)
-	if holding and _try_push(wish):
+	if holding and traversal.try_push(wish):
 		return
-	if not holding and _ledge_cd <= 0.0 and inp.move.length() > 0.3 and _wants_ledge():
-		_try_ledge()
+	if not holding and _ledge_cd <= 0.0 and inp.move.length() > 0.3 and traversal.wants_ledge():
+		traversal.try_ledge()
 
 
 ## Forwards presses and held changes to the kit (all guarded; no kit means no-op).
@@ -355,21 +356,6 @@ func _forward_kit(inp: HeroInput) -> void:
 		kit.aim(a)
 
 
-func _try_dodge(wish: Vector3) -> bool:
-	var ok := false
-	if kit:
-		ok = kit.dodge()
-	else:
-		ok = vitals.spend(DODGE_COST)
-	if not ok:
-		return false
-	_dodge_dir = wish.normalized() if wish.length() > 0.1 else _facing_dir()
-	facing = atan2(-_dodge_dir.x, -_dodge_dir.z)
-	rotation.y = facing
-	_enter(State.DODGE)
-	return true
-
-
 func _facing_dir() -> Vector3:
 	return Vector3(-sin(facing), 0.0, -cos(facing))
 
@@ -386,255 +372,6 @@ func _update_facing(delta: float, wish: Vector3) -> void:
 	rotation.y = facing
 
 
-# --- collider / crawl ---------------------------------------------------------------------
-
-
-func _update_crawl() -> void:
-	var want := false
-	for a in _areas:
-		if a.is_in_group("crawl"):
-			want = true
-			break
-	if want != _crawling:
-		_set_crawl(want)
-
-
-func _set_crawl(on: bool, force := false) -> void:
-	if on == _crawling and not force:
-		return
-	_crawling = on
-	var h := CRAWL_HEIGHT if on else STAND_HEIGHT
-	_shape.height = h
-	_shape.radius = minf(RADIUS, h * 0.5)
-	_col.position.y = h * 0.5
-	if figure:
-		figure.set_crouch(on)
-
-
-# --- raycasts: front target, push, ledge ----------------------------------------------------
-
-
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_WORLD, [get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(q)
-
-
-func _update_front() -> void:
-	interact_target = null
-	var from := global_position + Vector3.UP * 0.5
-	var hit := _ray(from, from + _facing_dir() * INTERACT_REACH)
-	if not hit.is_empty() and hit.collider is PushableBlock:
-		interact_target = hit.collider as Node3D
-		_front_dist = from.distance_to(hit.position)
-		_front_normal = hit.normal
-
-
-func _try_push(wish: Vector3) -> bool:
-	if interact_target == null or layout == null or wish.length() < 0.3:
-		return false
-	if _front_dist > PUSH_REACH:
-		return false
-	var gd := _grid_dir(wish)
-	var into := Vector3(gd.x, 0.0, gd.z)
-	if into.dot(-_front_normal) < 0.5:
-		return false
-	if not (interact_target as PushableBlock).try_push(gd, can_push_heavy(), layout):
-		return false
-	_push_dir = gd
-	facing = atan2(-into.x, -into.z)
-	rotation.y = facing
-	_state_t = PushableBlock.PUSH_TIME
-	_release_kit_holds()
-	state = State.PUSH
-	return true
-
-
-static func _grid_dir(v: Vector3) -> Vector3i:
-	if absf(v.x) > absf(v.z):
-		return Vector3i(int(signf(v.x)), 0, 0)
-	return Vector3i(0, 0, int(signf(v.z)))
-
-
-## The hero walks along with the block at the block's own speed.
-func _push_step(delta: float) -> void:
-	var speed := (layout.cell if layout else 2.0) / PushableBlock.PUSH_TIME
-	velocity.x = _push_dir.x * speed
-	velocity.z = _push_dir.z * speed
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
-	move_and_slide()
-	if _state_t <= 0.0:
-		velocity.x = 0.0
-		velocity.z = 0.0
-		state = State.IDLE
-
-
-func _wants_ledge() -> bool:
-	if state == State.AIR:
-		return true
-	return (state == State.MOVE or state == State.IDLE) and is_on_wall()
-
-
-func _try_ledge() -> bool:
-	var dir := _facing_dir()
-	var foot := global_position
-	var chest := foot + Vector3.UP * 0.8
-	if _ray(chest, chest + dir * 0.6).is_empty():
-		return false
-	var top_from := foot + Vector3.UP * 1.4 + dir * 0.5
-	var top := _ray(top_from, top_from + Vector3.DOWN * 2.0)
-	if top.is_empty() or (top.normal as Vector3).y < 0.7:
-		return false
-	if (top.collider as Node).is_in_group("no_ledge"):
-		return false
-	var top_y: float = top.position.y
-	var ref_y := foot.y
-	if state == State.AIR:
-		ref_y = minf(foot.y, last_ground_y)
-	if not HeroMotion.ledge_climbable(ref_y, top_y):
-		return false
-	var dest: Vector3 = top.position + dir * 0.1
-	if not _fits_at(dest):
-		return false
-	_start_ledge(dest)
-	return true
-
-
-## Whether a standing capsule rests clear of the world with its feet at `feet`.
-func _fits_at(feet: Vector3) -> bool:
-	var cap := CapsuleShape3D.new()
-	cap.radius = RADIUS - 0.03
-	cap.height = STAND_HEIGHT
-	var p := PhysicsShapeQueryParameters3D.new()
-	p.shape = cap
-	p.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (STAND_HEIGHT * 0.5 + 0.06))
-	p.collision_mask = MASK_WORLD
-	p.exclude = [get_rid()]
-	return get_world_3d().direct_space_state.intersect_shape(p, 1).is_empty()
-
-
-func _start_ledge(dest: Vector3) -> void:
-	_release_kit_holds()
-	state = State.LEDGE
-	velocity = Vector3.ZERO
-	_ledge_cd = 0.4
-	_kill_tween()
-	var up := Vector3(global_position.x, dest.y + 0.02, global_position.z)
-	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_tween.tween_property(self, "global_position", up, LEDGE_TIME * 0.55)
-	_tween.tween_property(self, "global_position", dest + Vector3.UP * 0.02, LEDGE_TIME * 0.45)
-	_tween.finished.connect(_on_ledge_done)
-
-
-func _on_ledge_done() -> void:
-	if state == State.LEDGE:
-		velocity = Vector3.ZERO
-		state = State.IDLE
-
-
-# --- ladder -----------------------------------------------------------------------------------
-
-
-func _try_ladder(wish: Vector3) -> bool:
-	if _ladder_cd > 0.0 or wish.length() < 0.3:
-		return false
-	for a in _areas:
-		if not a.is_in_group("ladder"):
-			continue
-		var top_y: float = float(a.get_meta("top_y", 0.0))
-		if global_position.y >= top_y - 0.3:
-			continue
-		var up_dir := _ladder_dir(a)
-		if wish.normalized().dot(up_dir) <= 0.7:
-			continue
-		_ladder = a
-		# Step onto the ladder face (just inside the cell, on the entry side).
-		var cell := layout.cell if layout else 2.0
-		var c := a.global_position
-		var along := (global_position - c).dot(up_dir)
-		var want_along := -(cell * 0.5 - 0.5)
-		global_position += up_dir * (want_along - along)
-		facing = atan2(-up_dir.x, -up_dir.z)
-		rotation.y = facing
-		velocity = Vector3.ZERO
-		_release_kit_holds()
-		state = State.LADDER
-		return true
-	return false
-
-
-func _ladder_step(_delta: float, inp: HeroInput) -> void:
-	if _ladder == null or not is_instance_valid(_ladder) or not _areas.has(_ladder):
-		_leave_ladder()
-		return
-	if inp.pressed.get("jump", false):
-		velocity = -_facing_dir() * 2.5 + Vector3.UP * 4.0
-		_leave_ladder(State.AIR)
-		return
-	var top_y: float = float(_ladder.get_meta("top_y", 0.0))
-	velocity = Vector3(0.0, -inp.move.y * LADDER_SPEED, 0.0)
-	move_and_slide()
-	rotation.y = facing
-	if global_position.y >= top_y and inp.move.y < 0.0:
-		_step_off_top(top_y)
-	elif is_on_floor() and inp.move.y > 0.0:
-		_leave_ladder()
-
-
-## Direction you face going up, from the ladder's `dir` meta (n = -Z, s = +Z, e = +X, w = -X).
-static func _ladder_dir(a: Node) -> Vector3:
-	match str(a.get_meta("dir", "n")):
-		"s":
-			return Vector3(0, 0, 1)
-		"e":
-			return Vector3(1, 0, 0)
-		"w":
-			return Vector3(-1, 0, 0)
-	return Vector3(0, 0, -1)
-
-
-## At the top: walk one cell from the ladder's centre along `dir` onto the platform. If there
-## is no floor there, just stop at the top. Climbing down from the top stays unsupported (the
-## hero has to jump off or walk away).
-func _step_off_top(top_y: float) -> void:
-	var dir := _ladder_dir(_ladder)
-	var cell := layout.cell if layout else 2.0
-	var c := _ladder.global_position
-	var dest := Vector3(c.x, top_y, c.z) + dir * cell
-	var down := _ray(dest + Vector3.UP * 0.6, dest + Vector3.DOWN * 1.0)
-	_leave_ladder()
-	if down.is_empty() or not _fits_at(down.position):
-		global_position.y = top_y
-		return
-	var land: Vector3 = down.position + Vector3.UP * 0.02
-	_release_kit_holds()
-	state = State.LEDGE
-	velocity = Vector3.ZERO
-	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_tween.tween_property(self, "global_position", Vector3(global_position.x, land.y, global_position.z), 0.1)
-	_tween.tween_property(self, "global_position", land, 0.3)
-	_tween.finished.connect(_on_ledge_done)
-
-
-func _leave_ladder(next: State = State.IDLE) -> void:
-	_ladder = null
-	_ladder_cd = 0.5
-	state = next
-
-
-# --- safe ground --------------------------------------------------------------------------------
-
-
-func _update_safe(delta: float) -> void:
-	_safe_t += delta
-	if _safe_t < SAFE_INTERVAL or layout == null or not is_on_floor():
-		return
-	_safe_t = 0.0
-	var under := _ray(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6)
-	if under.is_empty() or not (under.collider is StaticBody3D) or under.collider is PushableBlock:
-		return
-	var col := floori(global_position.x / layout.cell)
-	var row := floori(global_position.z / layout.cell)
-	var c: Dictionary = layout.cell_at(col, row)
-	if not c.is_empty() and str(c.piece) == "floor":
-		last_safe = layout.world_pos(col, row)

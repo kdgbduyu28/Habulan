@@ -9,9 +9,9 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 
 ## Deferred minors (fix when convenient)
 - Lid throw ignores walls and can hit imps behind them. Props don't crouch with the figure. The corridor camera_volume covers 1 cell. The spring arm uses a ray, not a sphere.
-- Crawl lids (top 1.1 m) are ledge-climbable. Add them to group `no_ledge`.
+- ~~Crawl lids (top 1.1 m) are ledge-climbable. Add them to group `no_ledge`.~~ Done in Plan 2 Task 1.
 - Crawl exit pops the camera pitch, which can be stale if the crawl started while locked on.
-- Ladder grab `dot > 0.7` still passes an exact 45° diagonal; raise it to 0.75.
+- ~~Ladder grab `dot > 0.7` still passes an exact 45° diagonal; raise it to 0.75.~~ Done in Plan 2 Task 1.
 - On hybrid touch laptops, mouse input stays suppressed after a touch until a key is pressed.
 - Validator: a ladder as the source doesn't allow a step to top+1 or below base; ladder-to-ladder uses raw h when base ≠ 0; a marker outside the grid reports two errors.
 - The ladder mesh ignores `dir` (fine while every ladder faces north). Pushable blocks only enter `floor` cells.
@@ -20,4 +20,4 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 - Totoy: `_lid` null check should use is_instance_valid; the guard pose isn't reapplied after a move; the lid returns to a dead hero; heavy() works while guarding.
 - Enemy hitbox stays live about 2 ticks past the attack; re-stagger restarts the timer.
 - No touch pause button (Plan 3 HUD). The heart quarter-fill proportions are uneven.
-- hero.gd is about 600 lines. Split ledge/ladder/push into helpers in Plan 2.
+- ~~hero.gd is about 600 lines. Split ledge/ladder/push into helpers in Plan 2.~~ Done in Plan 2 Task 1 (`hero_traversal.gd`).
