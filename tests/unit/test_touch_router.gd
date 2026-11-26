@@ -47,6 +47,13 @@ func test_release_all() -> void:
 	assert_eq(_r.held(), [])
 
 
+func test_move_after_button_removed() -> void:
+	_r.press(0, Vector2(1050, 550))
+	_r.set_buttons({"jump": Rect2(800, 560, 112, 112)})
+	assert_eq(_r.move(0, Vector2(1050, 550)), "shoot")
+	assert_eq(_r.active_fingers(), 0)
+
+
 func test_active_fingers_counts() -> void:
 	assert_eq(_r.active_fingers(), 0)
 	_r.press(0, Vector2(1050, 550))

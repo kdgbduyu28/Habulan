@@ -22,6 +22,11 @@ var has_lock := false
 ## Set by Level: show the Interact button.
 var interact_visible := false:
 	set(v):
+		if v == interact_visible:
+			return
+		if not v and held.has("interact"):
+			_router.release_all_of("interact")
+			_release_action("interact")
 		interact_visible = v
 		_rebuild()
 var hero_label := "Guard"
@@ -71,9 +76,10 @@ func active_fingers() -> int:
 ## Lets go of everything (e.g. on pause or when switching to keyboard); emits releases.
 func release_all() -> void:
 	for a in _router.release_all():
-		_release_action(a)
+		if a != "attack":
+			_release_action(a)
 	if _attack_finger != -1:
-		_end_attack()
+		_end_attack(true)
 	_stick_finger = -1
 	_cam_finger = -1
 	_lock_finger = -1
@@ -119,7 +125,7 @@ func _input(event: InputEvent) -> void:
 		if t.pressed:
 			_on_down(t.index, t.position)
 		else:
-			_on_up(t.index, t.position)
+			_on_up(t.index, t.position, t.canceled)
 	elif event is InputEventScreenDrag:
 		_set_touch_active(true)
 		var d := event as InputEventScreenDrag
@@ -175,12 +181,12 @@ func _on_drag(index: int, pos: Vector2, rel: Vector2) -> void:
 	else:
 		var a := _router.move(index, pos)
 		if a == "attack":
-			_end_attack()
+			_end_attack(true)
 		elif a != "":
 			_release_action(a)
 
 
-func _on_up(index: int, pos: Vector2) -> void:
+func _on_up(index: int, pos: Vector2, cancel := false) -> void:
 	if index == _stick_finger:
 		_stick_finger = -1
 		move = Vector2.ZERO
@@ -188,6 +194,8 @@ func _on_up(index: int, pos: Vector2) -> void:
 		_cam_finger = -1
 	elif index == _lock_finger:
 		_lock_finger = -1
+		if cancel:
+			return
 		if pos.y - _lock_start.y >= LOCK_SWIPE:
 			_fire_tap("lock_release")
 		elif (pos - _lock_start).length() < LOCK_SWIPE:
@@ -195,16 +203,17 @@ func _on_up(index: int, pos: Vector2) -> void:
 	else:
 		var a := _router.release(index)
 		if a == "attack":
-			_end_attack()
+			_end_attack(cancel)
 		elif a != "":
 			_release_action(a)
 
 
-func _end_attack() -> void:
+## cancel: no light tap (slid off, interrupted); a heavy that already fired still releases.
+func _end_attack(cancel := false) -> void:
 	if _attack_heavy:
 		held.erase("attack_heavy")
 		_released.append("attack_heavy")
-	elif PressClassifier.classify(_attack_time) == "light":
+	elif not cancel and PressClassifier.classify(_attack_time) == "light":
 		_fire_tap("attack_light")
 	_attack_finger = -1
 	_attack_time = 0.0

@@ -29,6 +29,9 @@ func move(index: int, pos: Vector2) -> String:
 	if not _fingers.has(index):
 		return ""
 	var action: String = _fingers[index]
+	if not _buttons.has(action):
+		_fingers.erase(index)
+		return action
 	if (_buttons[action] as Rect2).has_point(pos):
 		return ""
 	_fingers.erase(index)
@@ -69,3 +72,10 @@ func release_all() -> Array:
 		out.append(_fingers[i])
 	_fingers.clear()
 	return out
+
+
+## Drops every finger holding this action (e.g. its button is about to disappear).
+func release_action(action: String) -> void:
+	for i in _fingers.keys():
+		if _fingers[i] == action:
+			_fingers.erase(i)
