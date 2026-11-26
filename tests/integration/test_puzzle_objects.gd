@@ -189,3 +189,30 @@ func test_seed_on_raised_cell_vine_starts_at_its_floor() -> void:
 	assert_not_null(spot.vine)
 	assert_almost_eq(spot.vine.base_y, 1.0, 0.01, "base is the h=1 floor")
 	assert_almost_eq(spot.vine.top_y, 2.0, 0.01, "top is base + top")
+
+
+func test_gate_on_raised_cell_uses_its_floor_height() -> void:
+	var gate := _obj("gate_high") as Gate
+	assert_almost_eq(gate.position.y, 1.0, 0.01, "closed at the h1 floor top")
+	var opened: Array = []
+	gate.opened_changed.connect(func(on: bool) -> void: opened.append(on))
+	(_obj("sw_high") as Switch).take_hit(_hit("melee"))
+	await wait_seconds(0.5)
+	assert_true(gate.is_open())
+	assert_almost_eq(gate.position.y, -2.0, 0.01, "open is 3 m below its own floor")
+	_put_hero(12, 7)
+	await wait_physics_frames(2)
+	assert_true(gate.occupied(), "a hero standing in the raised gate cell is seen")
+	assert_eq(opened, [true], "opened_changed fired once")
+
+
+func test_reopening_a_closing_gate_does_not_re_emit() -> void:
+	var gate := _obj("gate_timed") as Gate
+	var events: Array = []
+	gate.opened_changed.connect(func(on: bool) -> void: events.append(on))
+	(_obj("sw_timed") as Switch).take_hit(_hit("melee"))
+	await wait_seconds(0.4)
+	_put_hero(10, 3)
+	await wait_seconds(0.3)
+	assert_true(gate.is_open())
+	assert_eq(events, [true], "no second opened_changed(true) when the rise is aborted")

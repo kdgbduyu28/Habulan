@@ -1,7 +1,7 @@
 {
 	"id": "test-puzzles", "name": "Test Puzzles", "cell": 2.0, "kill_y": -10.0,
 	"extras_required": false,
-	"notes": "Test fixture for tests/integration/test_puzzle_objects.gd (not a playable room). One open floor with each puzzle object set apart: three switch/gate pairs on row 1/3 (post, rope, timed hold 0.2), wood and cracked barriers at the east end, a brazier and a lit torch on row 7, a 2-cell hidden platform over a pit at (7-8, 5) with no trail, a Nene extra, a seed spot at (1, 7) that grows a vine north onto the 2-level shelf, and a second on the h1 cell (3, 6) whose vine climbs west onto it. The rope switch takes only shots. The exit path never crosses a gate or barrier.",
+	"notes": "Test fixture for tests/integration/test_puzzle_objects.gd (not a playable room). One open floor with each puzzle object set apart: three switch/gate pairs on row 1/3 (post, rope, timed hold 0.2), wood and cracked barriers at the east end, a brazier and a lit torch on row 7, a 2-cell hidden platform over a pit at (7-8, 5) with no trail, a Nene extra, a seed spot at (1, 7) that grows a vine north onto the 2-level shelf, and a second on the h1 cell (3, 6) whose vine climbs west onto it. The rope switch takes only shots. gate_high sits on the h1 cell (12, 7), opened by sw_high. The exit path never crosses a gate or barrier.",
 	"legend": {
 		"#": {"piece": "wall"}, ".": {"piece": "floor"}, "=": {"piece": "floor", "h": 2}, "^": {"piece": "floor", "h": 1}, " ": null
 	},
@@ -13,7 +13,7 @@
 		"#..............#",
 		"#......  ......#",
 		"#==^...........#",
-		"#..............#",
+		"#...........^..#",
 		"################"
 	],
 	"markers": [
@@ -32,7 +32,9 @@
 		{"id": "hid", "type": "hidden", "cells": [[7, 5], [8, 5]], "h": 0, "at": [7, 5]},
 		{"id": "extra_nene", "type": "extra", "hero": "nene", "at": [12, 5]},
 		{"id": "seed", "type": "seed_spot", "top": 2, "dir": "n", "at": [1, 7]},
+		{"id": "sw_high", "type": "switch", "at": [10, 6]},
+		{"id": "gate_high", "type": "gate", "at": [12, 7]},
 		{"id": "seed_high", "type": "seed_spot", "top": 1, "dir": "w", "at": [3, 6]}
 	],
-	"links": [["sw_post", "gate_post"], ["sw_rope", "gate_rope"], ["sw_timed", "gate_timed"]]
+	"links": [["sw_post", "gate_post"], ["sw_rope", "gate_rope"], ["sw_timed", "gate_timed"], ["sw_high", "gate_high"]]
 }

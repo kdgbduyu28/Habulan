@@ -45,6 +45,11 @@ func setup(m: Dictionary, size: float) -> void:
 	_probe.size = Vector3(size * 0.98, HEIGHT - 0.4, size * 0.98)
 
 
+## The builder sets `position` (the cell's floor top) before the gate enters the tree.
+func _ready() -> void:
+	_home_y = position.y
+
+
 ## A puzzle source: anything with is_active() (and usually signal active_changed).
 func add_source(src: Node) -> void:
 	if src == null or sources.has(src):
@@ -97,7 +102,9 @@ func occupied() -> bool:
 
 
 func _start_open() -> void:
-	var was_open := _open and not _closing
+	# A closing gate is still open (_open stays true while it rises), so reopening it is not a
+	# state change and emits nothing.
+	var was_open := _open
 	_open = true
 	_closing = false
 	collision_layer = 0
