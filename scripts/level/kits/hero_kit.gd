@@ -4,6 +4,10 @@ extends Node3D
 ## busy() as its ACT state (hero.gd reads kit.busy() every frame). Subclasses override the
 ## virtual methods. The kit is a child of the hero, so its local frame is the hero's frame.
 
+const SNAP_DEG := 5.0
+const SNAP_RANGE := 16.0
+const MASK_WORLD := 1
+
 var hero: Hero = null
 var stats: Dictionary = {}
 
@@ -28,6 +32,62 @@ static func clear_spawn(p_hero: Hero, chest: Vector3, offset: Vector3) -> Vector
 	if (hit.normal as Vector3) == Vector3.ZERO:
 		return chest
 	return (hit.position as Vector3) - offset.normalized() * 0.05
+
+
+## Direction for a shot from `from`. Locked: at the lock target. `aimed` without a lock: along
+## the camera, snapped to a "lockable" within SNAP_DEG and SNAP_RANGE, else at the world point
+## the camera looks at. Otherwise straight ahead (the hero's facing).
+func aim_dir(from: Vector3, aimed: bool) -> Vector3:
+	var t: Node3D = hero.lock_target
+	if t != null and is_instance_valid(t):
+		var p: Vector3 = t.call("lock_point") if t.has_method("lock_point") else t.global_position
+		if (p - from).length() > 0.1:
+			return (p - from).normalized()
+	if aimed and hero.is_inside_tree():
+		var cam := hero.get_viewport().get_camera_3d()
+		if cam != null:
+			var eye := cam.global_position
+			var fwd := -cam.global_transform.basis.z
+			var snap := _snap_target(eye, fwd)
+			var at := eye + fwd * SNAP_RANGE * 2.0
+			if snap != null:
+				at = snap.call("lock_point") if snap.has_method("lock_point") else snap.global_position
+			else:
+				var q := PhysicsRayQueryParameters3D.create(eye, at, MASK_WORLD)
+				var hit := hero.get_world_3d().direct_space_state.intersect_ray(q)
+				if not hit.is_empty():
+					at = hit.position
+			if (at - from).length() > 0.1:
+				return (at - from).normalized()
+	return hero_forward()
+
+
+func _snap_target(eye: Vector3, fwd: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_angle := SNAP_DEG
+	for n in hero.get_tree().get_nodes_in_group("lockable"):
+		if not (n is Node3D) or not n.has_method("lock_point"):
+			continue
+		if n.has_method("is_alive") and not bool(n.call("is_alive")):
+			continue
+		var p: Vector3 = n.call("lock_point")
+		if hero.global_position.distance_to(p) > SNAP_RANGE:
+			continue
+		var a := rad_to_deg(fwd.angle_to(p - eye))
+		if a <= best_angle:
+			best_angle = a
+			best = n as Node3D
+	return best
+
+
+## The hero's flat facing direction (-Z at facing 0).
+func hero_forward() -> Vector3:
+	return Vector3(-sin(hero.facing), 0.0, -cos(hero.facing))
+
+
+## Touch and HUD labels for the Guard/Aim and Skill buttons.
+func button_labels() -> Dictionary:
+	return {"guard": "Guard", "skill": "Skill"}
 
 
 ## Number stat with default.

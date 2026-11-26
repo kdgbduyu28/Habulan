@@ -1,5 +1,6 @@
 extends GutTest
-## Hero kits on the dev room: Nene (Task 6). The room's imps are removed so nothing interrupts.
+## Hero kits on the dev room: Nene (Task 6), Boy Teks (Task 7). The room's imps are removed so
+## nothing interrupts.
 
 var level: Level
 
@@ -31,11 +32,11 @@ func test_nene_gets_nene_kit() -> void:
 	assert_eq((level.hero.kit as NeneKit).current_ammo(), "pebble")
 
 
-func test_totoy_keeps_totoy_kit_and_teks_falls_back() -> void:
+func test_totoy_keeps_totoy_kit_and_teks_gets_teks_kit() -> void:
 	await _load("totoy")
 	assert_true(level.hero.kit is TotoyKit)
 	await _load("teks")
-	assert_true(level.hero.kit is TotoyKit, "no Teks kit yet: Totoy's is the fallback")
+	assert_true(level.hero.kit is TeksKit)
 
 
 func test_light_chain_three_steps() -> void:
@@ -103,3 +104,161 @@ func test_heavy_costs_20_stamina() -> void:
 	assert_almost_eq(level.hero.vitals.stamina, Vitals.STAMINA_MAX - 20.0, 0.001)
 	assert_eq(kit.last_move(), "spin")
 	assert_true(kit.busy())
+
+
+# --- Boy Teks (Task 7) ------------------------------------------------------------------------
+
+
+## A stand-in for a "hidden" node (or an enemy) that records reveal() calls.
+class RevealDummy extends Node3D:
+	var revealed := 0.0
+
+	func reveal(seconds: float) -> void:
+		revealed = seconds
+
+
+func _teks() -> TeksKit:
+	await _load("teks")
+	return level.hero.kit as TeksKit
+
+
+func _set_spell(kit: TeksKit, spell: String) -> void:
+	while kit.current_spell() != spell:
+		kit.skill()
+
+
+func _cast(kit: TeksKit) -> void:
+	kit.aim(true)
+	kit.aim(false)
+
+
+## A pushable block made by the builder, placed on `cell` of the dev room.
+func _block(weight: String, cell: Vector2i) -> PushableBlock:
+	var m := {"id": "blk_" + weight, "type": "block", "weight": weight, "at": [cell.x, cell.y]}
+	var pos := level.layout.world_pos(float(cell.x), float(cell.y), 0.0)
+	var b := LevelBuilder._make_object(level.layout, m, pos, 0) as PushableBlock
+	b.name = "blk_" + weight
+	b.position = pos
+	level.world.get_node("Objects").add_child(b)
+	return b
+
+
+func test_teks_has_focus_others_dont() -> void:
+	await _load("teks")
+	assert_not_null(level.hero.vitals.focus)
+	assert_eq(level.hero.vitals.focus.value, Focus.MAX)
+	await _load("totoy")
+	assert_null(level.hero.vitals.focus)
+	await _load("nene")
+	assert_null(level.hero.vitals.focus)
+
+
+func test_card_chain_and_fan() -> void:
+	var kit: TeksKit = await _teks()
+	kit.light()
+	assert_eq(kit.last_cards.size(), 1, "first card")
+	assert_eq(kit.last_cards[0].info.source, "card")
+	assert_eq(kit.last_cards[0].info.damage, 7)
+	assert_eq(kit.last_cards[0].get_parent(), level)
+	await wait_seconds(0.35)
+	kit.light()
+	assert_eq(kit.last_cards.size(), 1, "second card")
+	await wait_seconds(0.35)
+	kit.light()
+	assert_eq(kit.last_cards.size(), 3, "the third press throws a 3-card fan")
+	await wait_seconds(0.35)
+	var before := level.hero.vitals.stamina
+	kit.heavy()
+	assert_eq(kit.last_cards.size(), 5, "heavy is a fan of 5")
+	assert_almost_eq(level.hero.vitals.stamina, before - 20.0, 0.001)
+	var a := kit.last_cards[0].dir.angle_to(kit.last_cards[4].dir)
+	assert_almost_eq(rad_to_deg(a), 30.0, 0.5, "the fan spans fan_deg")
+
+
+func test_reveal_calls_hidden_nodes() -> void:
+	var kit: TeksKit = await _teks()
+	var near := RevealDummy.new()
+	near.add_to_group("hidden")
+	level.add_child(near)
+	near.global_position = level.hero.global_position + Vector3(3, 0, 0)
+	var far := RevealDummy.new()
+	far.add_to_group("hidden")
+	level.add_child(far)
+	far.global_position = level.hero.global_position + Vector3(0, 0, 9)
+	var foe := RevealDummy.new()
+	foe.add_to_group("enemies")
+	level.add_child(foe)
+	foe.global_position = level.hero.global_position + Vector3(-4, 0, 0)
+	_set_spell(kit, "reveal")
+	_cast(kit)
+	assert_eq(near.revealed, 10.0, "within 8 m")
+	assert_eq(far.revealed, 0.0, "beyond 8 m")
+	assert_eq(foe.revealed, 10.0, "enemies in range are revealed too")
+	assert_almost_eq(level.hero.vitals.focus.value, 80.0, 0.001)
+
+
+func test_spark_spends_15_and_spawns_spark_projectile() -> void:
+	var kit: TeksKit = await _teks()
+	_set_spell(kit, "spark")
+	_cast(kit)
+	assert_true(is_instance_valid(kit.last_spark), "a tap fires the spark at once")
+	assert_eq(kit.last_spark.info.source, "spell")
+	assert_eq(kit.last_spark.info.element, "spark")
+	assert_eq(kit.last_spark.info.damage, 14)
+	assert_almost_eq(kit.last_spark.max_range, 10.0, 0.001)
+	assert_almost_eq(level.hero.vitals.focus.value, 85.0, 0.001)
+
+
+func test_gust_pushes_light_block_not_heavy() -> void:
+	var kit: TeksKit = await _teks()
+	# The hero starts on (2, 6) facing north (-Z); (2, 5) is the cell in front.
+	var light := _block("light", Vector2i(2, 5))
+	await wait_physics_frames(2)
+	_set_spell(kit, "gust")
+	_cast(kit)
+	await wait_seconds(0.6)
+	assert_almost_eq(light.position.z, level.layout.world_pos(2.0, 4.0, 0.0).z, 0.05, "pushed one cell north")
+	light.free()
+	var heavy := _block("heavy", Vector2i(2, 5))
+	var z0 := heavy.position.z
+	await wait_physics_frames(2)
+	_cast(kit)
+	await wait_seconds(0.6)
+	assert_almost_eq(heavy.position.z, z0, 0.001, "gust never moves a heavy block")
+
+
+func test_ward_blocks_hit() -> void:
+	var kit: TeksKit = await _teks()
+	_set_spell(kit, "ward")
+	var stamina := level.hero.vitals.stamina
+	_cast(kit)
+	assert_true(kit.ward_active())
+	assert_almost_eq(level.hero.vitals.focus.value, 75.0, 0.001)
+	level.hero.take_damage(4, level.hero.global_position + Vector3(0, 0, -2))
+	assert_eq(level.hero.vitals.quarters, 12, "the ward blocks the hit")
+	assert_eq(level.hero.vitals.stamina, stamina, "and costs no stamina")
+	await wait_seconds(3.2)
+	assert_false(kit.ward_active(), "it lasts ward_time")
+
+
+func test_no_focus_no_cast() -> void:
+	var kit: TeksKit = await _teks()
+	var dummy := RevealDummy.new()
+	dummy.add_to_group("hidden")
+	level.add_child(dummy)
+	dummy.global_position = level.hero.global_position + Vector3(2, 0, 0)
+	level.hero.vitals.focus.value = 10.0
+	watch_signals(kit)
+	_set_spell(kit, "reveal")
+	_cast(kit)
+	assert_signal_emitted(kit, "focus_short")
+	assert_eq(dummy.revealed, 0.0, "nothing is cast")
+	assert_eq(level.hero.vitals.focus.value, 10.0, "nothing is spent")
+	_set_spell(kit, "spark")
+	_cast(kit)
+	assert_null(kit.last_spark, "no spark without focus")
+	assert_eq(level.hero.vitals.focus.value, 10.0)
+	_set_spell(kit, "ward")
+	_cast(kit)
+	assert_false(kit.ward_active())
+	assert_eq(level.hero.vitals.focus.value, 10.0, "never negative, never spent short")

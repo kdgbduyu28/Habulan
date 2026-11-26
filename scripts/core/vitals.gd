@@ -10,7 +10,7 @@ var max_quarters := 12
 var quarters := 12
 var taken_mult := 1.0
 var stamina := 100.0
-## Boy Teks only (Hero.setup gives him one); null for the other heroes.
+## Boy Teks only: Hero.setup creates it for the "teks" kit; null for the other heroes.
 var focus: Focus = null
 
 ## Seconds since the last spend. Starts past the delay so a fresh Vitals regenerates at once.

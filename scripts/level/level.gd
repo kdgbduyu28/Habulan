@@ -289,6 +289,8 @@ func _on_checkpoint(body: Node3D, cp: Checkpoint) -> void:
 		return
 	respawn = Transform3D(Basis(Vector3.UP, respawn.basis.get_euler().y), cp.global_position)
 	cp.activate()
+	if hero.vitals.focus != null:
+		hero.vitals.focus.refill()  # Teks's focus refills at checkpoints (hearts don't)
 
 
 func _begin_death() -> void:

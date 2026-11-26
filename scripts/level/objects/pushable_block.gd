@@ -11,6 +11,10 @@ var _home: Variant = null
 var _tween: Tween = null
 
 
+func _init() -> void:
+	add_to_group("pushable")  # Teks's gust finds light blocks through this group
+
+
 ## Puts the block back on its marker cell (death respawn / restart from checkpoint).
 func reset() -> void:
 	if _tween != null:

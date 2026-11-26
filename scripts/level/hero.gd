@@ -123,6 +123,7 @@ func setup(id: String, lay: LevelLayout) -> void:
 	_walk = float(def.get("speed_walk", 2.5))
 	_run = float(def.get("speed_run", 5.5))
 	vitals.taken_mult = float(def.get("damage_taken_mult", 1.0))
+	vitals.focus = Focus.new() if str(def.get("kit", "")) == "teks" else null
 	if figure:
 		figure.queue_free()
 	figure = Figure.new()
@@ -134,8 +135,8 @@ func setup(id: String, lay: LevelLayout) -> void:
 	last_ground_y = last_safe.y
 
 
-## Builds the HeroKit named by heroes.json `kit`. An unknown kit (Teks's until it exists)
-## falls back to Totoy's kit and stats with a warning.
+## Builds the HeroKit named by heroes.json `kit`. An unknown kit falls back to Totoy's kit
+## and stats with a warning.
 func _make_kit() -> Node:
 	if kit != null and is_instance_valid(kit):
 		kit.queue_free()
@@ -148,8 +149,10 @@ func _make_kit() -> Node:
 			k = TotoyKit.new()
 		"nene":
 			k = NeneKit.new()
+		"teks":
+			k = TeksKit.new()
 		_:
-			push_warning("Hero '%s': kit '%s' doesn't exist yet, using Totoy's as a fallback." % [hero_id, kind])
+			push_warning("Hero '%s': unknown kit '%s', using Totoy's as a fallback." % [hero_id, kind])
 			k = TotoyKit.new()
 			stats = Db.hero_def("totoy").get("kit_stats", {})
 	k.name = "Kit"
@@ -251,6 +254,8 @@ func revive(pos: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	vitals.tick(delta)
+	if vitals.focus != null:
+		vitals.focus.tick(delta)
 	_invuln_t = maxf(0.0, _invuln_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	_ledge_cd = maxf(0.0, _ledge_cd - delta)
