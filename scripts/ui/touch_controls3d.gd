@@ -30,6 +30,8 @@ var interact_visible := false:
 		interact_visible = v
 		_rebuild()
 var hero_label := "Guard"
+## Set by Level: the interact target's prompt (default "Use").
+var interact_label := "Use"
 
 var _router := TouchRouter.new()
 var _rects: Dictionary = {}  # button id -> Rect2 (router buttons plus "lock")
@@ -279,7 +281,7 @@ func _draw_ui() -> void:
 		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0)
 		_canvas.draw_circle(_stick_origin + move * STICK_RADIUS, 34.0, Color(1, 1, 1, 0.35))
 	var labels := {"attack": "Attack", "dodge": "Dodge", "guard": hero_label, "skill": "Skill",
-			"jump": "Jump", "interact": "Use", "lock": "Lock"}
+			"jump": "Jump", "interact": interact_label, "lock": "Lock"}
 	for id in _rects:
 		var r: Rect2 = _rects[id]
 		var on: bool = (id == "attack" and _attack_finger != -1) or held.has(id) \

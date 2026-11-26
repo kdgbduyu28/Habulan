@@ -110,11 +110,13 @@ func _candidates() -> Array:
 		if not (n is Node3D) or not n.has_method("lock_point"):
 			continue
 		var weak := n.has_method("is_weak_exposed") and bool(n.call("is_weak_exposed"))
+		var is_obj := n.has_method("is_object") and bool(n.call("is_object"))
 		dicts.append({
 			"pos": n.call("lock_point"),
 			"alive": _alive(n),
 			"visible": not _is_occluded(n),
 			"weak": weak,
+			"object": is_obj,
 		})
 		nodes.append(n)
 	return [dicts, nodes]

@@ -1,7 +1,9 @@
 class_name Targeting
 extends RefCounted
 ## Pure lock-on targeting rules.
-## A candidate is a Dictionary {pos: Vector3, alive: bool, visible: bool, weak: bool}.
+## A candidate is a Dictionary {pos: Vector3, alive: bool, visible: bool, weak: bool,
+## object: bool}. `object` marks puzzle objects (switches), which score OBJECT_PENALTY worse so
+## an enemy wins a near tie.
 ## `visible` is precomputed by the caller (LockOn: not occluded at pick time).
 ##
 ## Yaw convention matches CameraRig: yaw 0 looks toward -Z, so a hero facing yaw `a` has
@@ -17,6 +19,7 @@ const BREAK_DIST := 20.0
 const CONE_DEG := 70.0
 const OCCLUDED_BREAK := 1.5
 const WEAK_BONUS := 0.5
+const OBJECT_PENALTY := 0.4
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -52,6 +55,8 @@ static func pick(hero_pos: Vector3, fwd: Vector3, cands: Array) -> int:
 		var score := angle / CONE_DEG + dist / MAX_DIST
 		if bool(c.get("weak", false)):
 			score -= WEAK_BONUS
+		if bool(c.get("object", false)):
+			score += OBJECT_PENALTY
 		if score < best_score:
 			best_score = score
 			best = i

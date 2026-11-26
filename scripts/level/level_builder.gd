@@ -170,6 +170,12 @@ static func _shape(body: StaticBody3D, shape: Shape3D, at: Variant) -> void:
 static func _add_ladder_area(
 	geometry: Node3D, centre: Vector3, fh: int, levels: int, dir: String, size: float
 ) -> void:
+	geometry.add_child(make_ladder_area(centre, fh, levels, dir, size), true)
+
+
+## Climb volume for a ladder (or a grown vine) on the cell centred at `centre` (x/z), from
+## floor `fh` up `levels`. Positioned at (centre.x, fh, centre.z).
+static func make_ladder_area(centre: Vector3, fh: int, levels: int, dir: String, size: float) -> Ladder:
 	var area := Ladder.new()
 	area.name = "Ladder"
 	area.collision_layer = LAYER_INTERACT
@@ -188,7 +194,7 @@ static func _add_ladder_area(
 	cs.shape = box
 	cs.position = Vector3(0, h / 2.0, 0) - d * (size * 0.5 - depth * 0.5)
 	area.add_child(cs)
-	geometry.add_child(area, true)
+	return area
 
 
 static func _add_crawl_zone(geometry: Node3D, centre: Vector3, fh: int, size: float) -> void:
@@ -235,9 +241,49 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D) -> 
 			objects.add_child(obj)
 
 
-static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3) -> Node3D:
+static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 0) -> Node3D:
 	var size: float = l.cell
 	match str(m.type):
+		"switch":
+			var sw := Switch.new()
+			sw.setup(m)
+			return sw
+		"plate":
+			var plate := Plate.new()
+			plate.setup(m, size)
+			return plate
+		"gate":
+			var gate := Gate.new()
+			gate.setup(m, size)
+			return gate
+		"barrier":
+			var bar := Barrier.new()
+			bar.setup(m, size)
+			return bar
+		"brazier":
+			var br := Brazier.new()
+			br.setup(m)
+			return br
+		"torch":
+			var torch := Torch.new()
+			torch.setup(m)
+			return torch
+		"hidden":
+			var hp := HiddenPlatform.new()
+			hp.setup(l, m, pos)
+			return hp
+		"trail":
+			var tr := Trail.new()
+			tr.setup(l, m, pos)
+			return tr
+		"extra":
+			var ex2 := ExtraPickup.new()
+			ex2.setup(m)
+			return ex2
+		"seed_spot":
+			var spot := SeedSpot.new()
+			spot.setup(m, size, fh)
+			return spot
 		"block":
 			var block := PushableBlock.new()
 			block.weight = str(m.get("weight", "light"))
@@ -291,6 +337,26 @@ static func _area_shell(area: Area3D, size: float, colour: Color) -> void:
 	cs.position = Vector3(0, 1.0, 0)
 	area.add_child(cs)
 	area.add_child(_box_mesh(Vector3(0.3, 1.2, 0.3), Vector3(0, 0.6, 0), colour))
+
+
+## Hurtbox (team "enemy", so hero hitboxes and shots reach it) with a box shape, for puzzle
+## objects. `owner_node` receives take_hit(info).
+static func make_hurtbox(owner_node: Node, box_size: Vector3, at: Vector3) -> Hurtbox:
+	var hb := Hurtbox.new()
+	hb.name = "Hurtbox"
+	hb.set_team("enemy")
+	hb.owner_node = owner_node
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = box_size
+	cs.shape = box
+	cs.position = at
+	hb.add_child(cs)
+	return hb
+
+
+static func box_mesh(size: Vector3, at: Vector3, colour: Color) -> MeshInstance3D:
+	return _box_mesh(size, at, colour)
 
 
 static func _box_mesh(size: Vector3, at: Vector3, colour: Color) -> MeshInstance3D:

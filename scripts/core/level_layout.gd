@@ -8,7 +8,9 @@ const PIECES: PackedStringArray = ["floor", "wall", "ramp", "ladder", "crawl", "
 const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl"]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 const MARKER_TYPES: PackedStringArray = [
-	"start", "checkpoint", "enemy", "block", "exit", "camera_volume"
+	"start", "checkpoint", "enemy", "block", "exit", "camera_volume",
+	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
+	"seed_spot", "nest",
 ]
 
 var id: String = ""
@@ -19,6 +21,8 @@ var width: int = 0
 var depth: int = 0
 var errors: PackedStringArray = PackedStringArray()
 var links: Array = []
+## Whether the validator demands a hero-only extra for every hero (level JSON `extras_required`).
+var extras_required := true
 
 var _cells: Array[Array] = []
 var _markers: Array = []
@@ -34,6 +38,8 @@ static func parse(d: Dictionary) -> LevelLayout:
 	l.name = str(d.get("name", l.id))
 	l.cell = _num(d.get("cell"), 2.0)
 	l.kill_y = _num(d.get("kill_y"), -10.0)
+	var er: Variant = d.get("extras_required", true)
+	l.extras_required = er if er is bool else true
 	if l.cell <= 0.0:
 		l.errors.append("cell must be positive, got %s" % l.cell)
 		l.cell = 2.0

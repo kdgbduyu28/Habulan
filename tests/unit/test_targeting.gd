@@ -50,3 +50,11 @@ func test_break_rules() -> void:
 	assert_true(Targeting.should_break(5.0, false, 0.0))
 	assert_true(Targeting.should_break(5.0, true, 1.6))
 	assert_false(Targeting.should_break(10.0, true, 0.5))
+
+
+func test_lockon_prefers_enemy_over_switch() -> void:
+	var switch := _c(Vector3(0, 0, -4))
+	switch["object"] = true
+	var enemy := _c(Vector3(0, 0, -6))
+	assert_eq(Targeting.pick(Vector3.ZERO, FWD, [switch, enemy]), 1, "enemy wins a near tie")
+	assert_eq(Targeting.pick(Vector3.ZERO, FWD, [switch]), 0, "a lone switch can still be locked")

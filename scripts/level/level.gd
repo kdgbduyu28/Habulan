@@ -20,6 +20,8 @@ var input := HeroInput.new()
 var respawn := Transform3D.IDENTITY
 var elapsed := 0.0
 var cleared := false
+## Marker ids of the hero-only extras collected this run.
+var found_extras: PackedStringArray = PackedStringArray()
 
 var _loaded := false
 var _built: Array[Node] = []
@@ -65,6 +67,7 @@ func load_level(id: String, hero_id: String) -> void:
 	_spawn_hero(hero_id)
 	_spawn_enemies()
 	_wire_objects()
+	_wire_puzzles()
 	_add_ui()
 	_loaded = true
 
@@ -82,6 +85,7 @@ func _clear() -> void:
 	_dying = false
 	cleared = false
 	elapsed = 0.0
+	found_extras = PackedStringArray()
 	hero = null
 
 
@@ -172,6 +176,32 @@ func _wire_objects() -> void:
 			(obj as LevelExit).reached.connect(_on_exit)
 
 
+## Gives each gate the sources whose links end at it, and tells extras who is playing.
+func _wire_puzzles() -> void:
+	var objects := world.get_node("Objects")
+	var by_id: Dictionary = {}
+	for obj in objects.get_children():
+		by_id[str(obj.name)] = obj
+		if obj is ExtraPickup:
+			(obj as ExtraPickup).refresh_for(hero.hero_id)
+	for link in layout.links:
+		var pair: Array = link
+		var src: Variant = by_id.get(str(pair[0]))
+		var dst: Variant = by_id.get(str(pair[1]))
+		if dst is Gate and src is Node and (src as Node).has_method("is_active"):
+			(dst as Gate).add_source(src as Node)
+
+
+## Records a collected hero-only extra and shows a toast.
+func collect_extra(marker_id: String) -> void:
+	if found_extras.has(marker_id):
+		return
+	found_extras.append(marker_id)
+	if hud != null:
+		var who := str(Db.hero_def(hero.hero_id).get("name", hero.hero_id)) if hero != null else ""
+		hud.toast("Found: %s extra" % who)
+
+
 func _add_ui() -> void:
 	hud = HUD3D.new()
 	_own(hud)
@@ -211,6 +241,7 @@ func _physics_process(delta: float) -> void:
 		_handle_input_actions()
 	touch.has_lock = lock_on.target != null
 	touch.interact_visible = hero.interact_target != null
+	touch.interact_label = _interact_label()
 	if _dying:
 		_tick_death(delta)
 		return
@@ -219,6 +250,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if hero.global_position.y < layout.kill_y:
 		_fall_out()
+
+
+## Short label for the touch Use button: the target's prompt() when it has one.
+func _interact_label() -> String:
+	var t := hero.interact_target
+	if t != null and is_instance_valid(t) and t.has_method("prompt"):
+		return str(t.call("prompt"))
+	return "Use"
 
 
 func _handle_input_actions() -> void:

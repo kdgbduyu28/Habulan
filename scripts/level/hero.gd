@@ -43,6 +43,8 @@ var kit: Node = null
 var input: HeroInput = null
 var cam_yaw := 0.0
 var interact_target: Node3D = null
+## A carried object (a Torch) while the hero holds one; kit presses are not forwarded then.
+var carrying: Node3D = null
 var lock_target: Node3D = null
 var state: State = State.IDLE
 var last_safe := Vector3.ZERO
@@ -150,6 +152,48 @@ func can_push_heavy() -> bool:
 	return kit != null and kit.can_push_heavy()
 
 
+## The hero of the running Level (group "level"), or null.
+static func current(tree: SceneTree) -> Hero:
+	if tree == null:
+		return null
+	var lv := tree.get_first_node_in_group("level")
+	if lv == null:
+		return null
+	var h: Variant = lv.get("hero")
+	if not is_instance_valid(h):
+		return null
+	return h as Hero
+
+
+## Reads this hero's data/heroes.json `puzzle` block. Lists ("breaks") and maps ("sources")
+## answer whether they contain `value`; a bool ("reveal", "heavy_block") answers itself; a
+## string ("ignite") must equal `value`.
+func puzzle_can(key: String, value: String) -> bool:
+	var p: Variant = Db.hero_def(hero_id).get("puzzle", {})
+	if not p is Dictionary:
+		return false
+	var v: Variant = (p as Dictionary).get(key)
+	if v is Array:
+		return (v as Array).has(value)
+	if v is Dictionary:
+		return (v as Dictionary).has(value)
+	if v is bool:
+		return v
+	if v is String:
+		return v != "" and v == value
+	return false
+
+
+## Puts down whatever is carried (dodge, damage, ledge or ladder start, interact again).
+func drop_carried() -> void:
+	if carrying == null:
+		return
+	var c := carrying
+	carrying = null
+	if is_instance_valid(c) and c.has_method("drop"):
+		c.call("drop")
+
+
 ## Applies damage. `info` is the Task 8 HitInfo (or null). When a kit exists its on_hit(info)
 ## decides: "none" lets the damage through; "block" and "timed" absorb it.
 func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) -> void:
@@ -159,6 +203,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 		var res: String = kit.on_hit(info)
 		if res == "block" or res == "timed":
 			return
+	drop_carried()
 	var taken := vitals.damage(quarters)
 	hurt.emit(taken)
 	if vitals.is_dead():
@@ -323,6 +368,9 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 			state = State.IDLE
 
 	traversal.update_front()
+	if inp.pressed.get("interact", false) and interact_target != null \
+			and is_instance_valid(interact_target) and interact_target.has_method("interact"):
+		interact_target.call("interact", self)
 	if state == State.ACT:
 		return
 	if inp.pressed.get("dodge", false) and is_on_floor() and traversal.try_dodge(wish):
@@ -338,7 +386,7 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 
 ## Forwards presses and held changes to the kit (all guarded; no kit means no-op).
 func _forward_kit(inp: HeroInput) -> void:
-	if not kit:
+	if not kit or carrying != null:
 		return
 	if inp.pressed.get("attack_light", false):
 		kit.light()

@@ -1,0 +1,167 @@
+extends GutTest
+## Puzzle objects on the test-puzzles fixture: switches and gates, barriers, brazier and torch,
+## hidden platform, hero-only extra, seed vine.
+
+var level: Level
+
+
+func before_each() -> void:
+	level = (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("test-puzzles", "totoy")
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+func _obj(id: String) -> Node:
+	return level.world.get_node("Objects/" + id)
+
+
+func _hit(source: String, element := "", heavy := false) -> HitInfo:
+	var i := HitInfo.new()
+	i.team = "hero"
+	i.source = source
+	i.element = element
+	i.heavy = heavy
+	i.damage = 0
+	return i
+
+
+func _put_hero(col: int, row: int) -> void:
+	level.hero.global_position = level.layout.world_pos(float(col), float(row)) + Vector3.UP * 0.05
+	level.hero.velocity = Vector3.ZERO
+
+
+func _reload(hero_id: String) -> void:
+	level.load_level("test-puzzles", hero_id)
+	await wait_physics_frames(2)
+
+
+func test_fixture_validates() -> void:
+	var errors := LayoutValidator.validate(LevelLayout.parse(Db.level("test-puzzles")))
+	assert_eq(errors.size(), 0, "validator errors: %s" % ", ".join(errors))
+
+
+func test_switch_hit_opens_linked_gate() -> void:
+	var gate := _obj("gate_post") as Gate
+	assert_false(gate.is_open())
+	(_obj("sw_post") as Switch).take_hit(_hit("melee"))
+	await wait_physics_frames(2)
+	assert_true(gate.is_open())
+	assert_eq(gate.collision_layer, 0, "an open gate drops its collision")
+
+
+func test_rope_ignores_melee() -> void:
+	var rope := _obj("sw_rope") as Switch
+	rope.take_hit(_hit("melee"))
+	await wait_physics_frames(2)
+	assert_false(rope.is_active())
+	assert_false((_obj("gate_rope") as Gate).is_open())
+	rope.take_hit(_hit("shot", "pebble"))
+	await wait_physics_frames(2)
+	assert_true(rope.is_active())
+	assert_true((_obj("gate_rope") as Gate).is_open())
+
+
+func test_gate_waits_for_hero_to_clear() -> void:
+	var gate := _obj("gate_timed") as Gate
+	(_obj("sw_timed") as Switch).take_hit(_hit("melee"))
+	await wait_physics_frames(2)
+	assert_true(gate.is_open())
+	_put_hero(10, 3)
+	await wait_seconds(0.5)
+	assert_false((_obj("sw_timed") as Switch).is_active(), "the 0.2 s hold has run out")
+	assert_true(gate.is_open(), "the gate never closes on the hero")
+	_put_hero(10, 5)
+	await wait_physics_frames(6)
+	assert_false(gate.is_open(), "closes once the hero is clear")
+	assert_ne(gate.collision_layer, 0)
+
+
+func test_wood_barrier_spark_breaks() -> void:
+	var bar := _obj("bar_wood") as Barrier
+	bar.take_hit(_hit("melee"))
+	assert_false(bar.is_broken(), "a light hit does nothing")
+	bar.take_hit(_hit("shot", "spark"))
+	await wait_physics_frames(2)
+	assert_true(bar.is_broken())
+	assert_true(bar.is_active(), "a broken barrier is an active source")
+	assert_eq(bar.collision_layer, 0)
+
+
+func test_cracked_barrier_needs_totoy_heavy() -> void:
+	var bar := _obj("bar_cracked") as Barrier
+	bar.take_hit(_hit("melee"))
+	bar.take_hit(_hit("shot", "spark"))
+	bar.take_hit(_hit("lid", "", true))
+	assert_false(bar.is_broken(), "light melee, spark and a heavy non-melee hit don't break it")
+	bar.take_hit(_hit("melee", "", true))
+	assert_true(bar.is_broken(), "Totoy's heavy melee breaks it")
+	await _reload("nene")
+	var bar2 := _obj("bar_cracked") as Barrier
+	bar2.take_hit(_hit("melee", "", true))
+	assert_false(bar2.is_broken(), "Nene's heavy melee does not")
+
+
+func test_torch_lights_brazier() -> void:
+	var torch := _obj("torch") as Torch
+	var brazier := _obj("brazier") as Brazier
+	assert_false(brazier.is_active())
+	torch.interact(level.hero)
+	assert_eq(level.hero.carrying, torch)
+	await wait_physics_frames(2)
+	assert_eq(torch.get_parent(), level.hero, "carried in the hero's hand")
+	var at := brazier.global_position
+	level.hero.facing = 0.0
+	level.hero.global_position = at + Vector3(0, 0.05, 0.6)
+	await wait_physics_frames(6)
+	assert_true(brazier.is_active())
+	assert_true(brazier.is_in_group("light_source"))
+	torch.interact(level.hero)
+	assert_null(level.hero.carrying, "interacting again drops it")
+
+
+func test_hidden_platform_reveal_solidity() -> void:
+	var hid := _obj("hid") as HiddenPlatform
+	var slabs := hid.get_node("Slabs") as StaticBody3D
+	assert_false(hid.is_solid(), "no trail: not solid until revealed")
+	hid.reveal(0.3)
+	await wait_physics_frames(2)
+	assert_true(hid.is_solid())
+	assert_ne(slabs.collision_layer, 0)
+	_put_hero(7, 5)
+	await wait_seconds(0.6)
+	assert_true(hid.is_solid(), "stays solid past the reveal while the hero stands on it")
+	_put_hero(6, 5)
+	await wait_physics_frames(4)
+	assert_false(hid.is_solid(), "drops once the hero steps off")
+	await wait_physics_frames(2)
+	assert_eq(slabs.collision_layer, 0)
+
+
+func test_extra_only_for_its_hero() -> void:
+	var extra := _obj("extra_nene") as ExtraPickup
+	assert_eq(extra.prompt(), "Only Nene Tirador")
+	extra.interact(level.hero)
+	assert_eq(level.found_extras.size(), 0, "Totoy can't take Nene's extra")
+	await _reload("nene")
+	var extra2 := _obj("extra_nene") as ExtraPickup
+	assert_eq(extra2.prompt(), "Take extra")
+	extra2.interact(level.hero)
+	assert_true(level.found_extras.has("extra_nene"))
+
+
+func test_seed_grows_vine_ladder() -> void:
+	var spot := _obj("seed") as SeedSpot
+	spot.take_hit(_hit("shot", "pebble"))
+	assert_false(spot.is_active(), "only a seed grows it")
+	spot.take_hit(_hit("shot", "seed"))
+	assert_true(spot.is_active())
+	await wait_physics_frames(2)
+	assert_not_null(spot.vine)
+	assert_true(spot.vine is Ladder)
+	assert_true(spot.vine.is_in_group("ladder"))
+	assert_almost_eq(spot.vine.top_y, 2.0, 0.01)
+	assert_almost_eq(spot.vine.base_y, 0.0, 0.01)

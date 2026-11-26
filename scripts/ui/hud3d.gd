@@ -14,6 +14,8 @@ var _hero: Hero
 var _lock_on: LockOn
 var _camera: Camera3D
 var _objective := ""
+var _toast := ""
+var _toast_t := 0.0
 ## "kbd", "pad" or "touch".
 var _device := "kbd"
 var _canvas: Control
@@ -44,7 +46,18 @@ func set_objective(text: String) -> void:
 	_objective = text
 
 
-func _process(_delta: float) -> void:
+## Shows a one-line message for `seconds` (e.g. "Found: Nene Tirador extra").
+func toast(text: String, seconds := 2.0) -> void:
+	_toast = text
+	_toast_t = seconds
+
+
+func toast_text() -> String:
+	return _toast if _toast_t > 0.0 else ""
+
+
+func _process(delta: float) -> void:
+	_toast_t = maxf(0.0, _toast_t - delta)
 	if _canvas != null:
 		_canvas.queue_redraw()
 
@@ -88,6 +101,9 @@ func _draw_hud() -> void:
 	if _objective != "":
 		_canvas.draw_string(_font(), Vector2(0, 44), _objective, HORIZONTAL_ALIGNMENT_CENTER,
 				size.x, 26, UiKit.TEXT)
+	if _toast_t > 0.0:
+		_canvas.draw_string(_font(), Vector2(0, 96), _toast, HORIZONTAL_ALIGNMENT_CENTER,
+				size.x, 30, UiKit.ACCENT)
 
 
 func _draw_hearts(v: Vitals) -> void:
@@ -152,5 +168,9 @@ func _draw_prompt(size: Vector2) -> void:
 	if _device == "touch" or _hero.interact_target == null:
 		return
 	var key := "A" if _device == "pad" else "E"
-	_canvas.draw_string(_font(), Vector2(0, size.y - 70), "[%s]  Interact" % key,
+	var t: Node3D = _hero.interact_target
+	var what := "Interact"
+	if is_instance_valid(t) and t.has_method("prompt"):
+		what = str(t.call("prompt"))
+	_canvas.draw_string(_font(), Vector2(0, size.y - 70), "[%s]  %s" % [key, what],
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, UiKit.TEXT)

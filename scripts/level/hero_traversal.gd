@@ -23,7 +23,7 @@ func update_crawl() -> void:
 
 
 func try_push(wish: Vector3) -> bool:
-	if hero.interact_target == null or hero.layout == null or wish.length() < 0.3:
+	if not (hero.interact_target is PushableBlock) or hero.layout == null or wish.length() < 0.3:
 		return false
 	if hero._front_dist > Hero.PUSH_REACH:
 		return false
@@ -110,6 +110,7 @@ func _fits_at(feet: Vector3) -> bool:
 
 
 func _start_ledge(dest: Vector3) -> void:
+	hero.drop_carried()
 	hero._release_kit_holds()
 	hero.state = Hero.State.LEDGE
 	hero.velocity = Vector3.ZERO
@@ -153,6 +154,7 @@ func try_ladder(wish: Vector3) -> bool:
 		hero.facing = atan2(-up_dir.x, -up_dir.z)
 		hero.rotation.y = hero.facing
 		hero.velocity = Vector3.ZERO
+		hero.drop_carried()
 		hero._release_kit_holds()
 		hero.state = Hero.State.LADDER
 		return true
@@ -230,6 +232,7 @@ func try_dodge(wish: Vector3) -> bool:
 		ok = hero.vitals.spend(Hero.DODGE_COST)
 	if not ok:
 		return false
+	hero.drop_carried()
 	hero._dodge_dir = wish.normalized() if wish.length() > 0.1 else hero._facing_dir()
 	hero.facing = atan2(-hero._dodge_dir.x, -hero._dodge_dir.z)
 	hero.rotation.y = hero.facing
@@ -252,14 +255,28 @@ func set_crawl(on: bool, force := false) -> void:
 		hero.figure.set_crouch(on)
 
 
+## Interact target, in priority order: what the hero carries (so a press puts it down), a
+## block in front, else the nearest "interactable" area overlapping the interact sensor.
 func update_front() -> void:
 	hero.interact_target = null
+	if hero.carrying != null and is_instance_valid(hero.carrying):
+		hero.interact_target = hero.carrying
+		return
 	var from := hero.global_position + Vector3.UP * 0.5
 	var hit := hero._ray(from, from + hero._facing_dir() * Hero.INTERACT_REACH)
 	if not hit.is_empty() and hit.collider is PushableBlock:
 		hero.interact_target = hit.collider as Node3D
 		hero._front_dist = from.distance_to(hit.position)
 		hero._front_normal = hit.normal
+		return
+	var best_d := INF
+	for a in hero._areas:
+		if not is_instance_valid(a) or not a.is_in_group("interactable"):
+			continue
+		var d := a.global_position.distance_to(hero.global_position)
+		if d < best_d:
+			best_d = d
+			hero.interact_target = a
 
 
 func update_safe(delta: float) -> void:
