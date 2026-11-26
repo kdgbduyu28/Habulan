@@ -7,6 +7,7 @@ extends CanvasLayer
 signal resume_pressed
 signal checkpoint_pressed
 signal restart_pressed
+signal picker_pressed
 
 
 func _init() -> void:
@@ -38,7 +39,10 @@ func _ready() -> void:
 	var restart := UiKit.button("Restart level", UiKit.DANGER, 24)
 	restart.pressed.connect(func(): restart_pressed.emit())
 	v.add_child(restart)
-	for b: Button in [resume, checkpoint, restart]:
+	var picker := UiKit.button("Back to picker", UiKit.PANEL_LIGHT, 24)
+	picker.pressed.connect(func(): picker_pressed.emit())
+	v.add_child(picker)
+	for b: Button in [resume, checkpoint, restart, picker]:
 		b.focus_mode = Control.FOCUS_ALL
 	resume.grab_focus.call_deferred()
 

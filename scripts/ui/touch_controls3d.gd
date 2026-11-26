@@ -29,7 +29,9 @@ var interact_visible := false:
 			_release_action("interact")
 		interact_visible = v
 		_rebuild()
+## Guard/Aim and Skill button labels (Level sets them from Hero.kit.button_labels()).
 var hero_label := "Guard"
+var skill_label := "Skill"
 ## Set by Level: the interact target's prompt (default "Use").
 var interact_label := "Use"
 
@@ -50,9 +52,18 @@ var _attack_heavy := false
 var _canvas: Control
 
 
-func _init(p_hero_label := "Guard") -> void:
+func _init(p_hero_label := "Guard", p_skill_label := "Skill") -> void:
 	hero_label = p_hero_label
+	skill_label = p_skill_label
 	layer = 20
+
+
+## Takes the per-hero labels: {"guard": ..., "skill": ...}.
+func set_labels(d: Dictionary) -> void:
+	hero_label = str(d.get("guard", "Guard"))
+	skill_label = str(d.get("skill", "Skill"))
+	if _canvas != null:
+		_canvas.queue_redraw()
 
 
 func _ready() -> void:
@@ -280,7 +291,7 @@ func _draw_ui() -> void:
 		_canvas.draw_circle(_stick_origin, STICK_RADIUS, Color(1, 1, 1, 0.10))
 		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0)
 		_canvas.draw_circle(_stick_origin + move * STICK_RADIUS, 34.0, Color(1, 1, 1, 0.35))
-	var labels := {"attack": "Attack", "dodge": "Dodge", "guard": hero_label, "skill": "Skill",
+	var labels := {"attack": "Attack", "dodge": "Dodge", "guard": hero_label, "skill": skill_label,
 			"jump": "Jump", "interact": interact_label, "lock": "Lock"}
 	for id in _rects:
 		var r: Rect2 = _rects[id]

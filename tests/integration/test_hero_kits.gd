@@ -262,3 +262,36 @@ func test_no_focus_no_cast() -> void:
 	_cast(kit)
 	assert_false(kit.ward_active())
 	assert_eq(level.hero.vitals.focus.value, 10.0, "never negative, never spent short")
+
+
+# --- HUD and touch labels (Task 12) -----------------------------------------------------------
+
+
+func test_button_labels_per_hero() -> void:
+	var want := {
+		"totoy": {"guard": "Guard", "skill": "Lid"},
+		"nene": {"guard": "Aim", "skill": "Ammo"},
+		"teks": {"guard": "Cast", "skill": "Spell"},
+	}
+	for id in want:
+		await _load(id)
+		assert_eq(level.hero.kit.button_labels(), want[id], "%s kit labels" % id)
+		assert_eq(level.touch.hero_label, str(want[id]["guard"]), "%s touch Guard/Aim label" % id)
+		assert_eq(level.touch.skill_label, str(want[id]["skill"]), "%s touch Skill label" % id)
+	assert_eq((autofree(HeroKit.new()) as HeroKit).button_labels(), {"guard": "Guard", "skill": "Skill"}, "base default")
+
+
+func test_hud_tool_chip_text() -> void:
+	await _load("totoy")
+	assert_eq(level.hud.tool_text(), "Lid")
+	assert_false(level.hud.tool_dimmed())
+	await _load("nene")
+	assert_eq(level.hud.tool_text(), "Pebble")
+	level.hero.kit.skill()
+	assert_eq(level.hud.tool_text(), "Seed")
+	await _load("teks")
+	assert_eq(level.hud.tool_text(), "Reveal 20")
+	level.hero.kit.skill()
+	assert_eq(level.hud.tool_text(), "Spark 15")
+	(level.hero.kit as TeksKit).focus_short.emit("spark")
+	assert_true(level.hud.focus_flashing(), "a short cast flashes the focus bar")

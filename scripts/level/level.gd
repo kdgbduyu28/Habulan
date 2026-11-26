@@ -235,7 +235,8 @@ func _add_ui() -> void:
 	_own(hud)
 	hud.setup(hero, lock_on, follow_cam.camera)
 	hud.set_objective("Find the exit")
-	touch = TouchControls3D.new("Guard")
+	var labels := button_labels()
+	touch = TouchControls3D.new(str(labels.get("guard", "Guard")), str(labels.get("skill", "Skill")))
 	_own(touch)
 	touch.touch_mode_changed.connect(func(active: bool) -> void: lock_on.touch_active = active)
 	var layer := CanvasLayer.new()
@@ -281,12 +282,16 @@ func _physics_process(delta: float) -> void:
 		_fall_out()
 
 
-## Short label for the touch Use button: the target's prompt() when it has one.
+## Short label for the touch Use button: the target's prompt(), else "Push" or "Use".
 func _interact_label() -> String:
-	var t := hero.interact_target
-	if t != null and is_instance_valid(t) and t.has_method("prompt"):
-		return str(t.call("prompt"))
-	return "Use"
+	return HUD3D.prompt_for(hero.interact_target)
+
+
+## The hero kit's Guard/Aim and Skill labels (HeroKit.button_labels()).
+func button_labels() -> Dictionary:
+	if hero != null and hero.kit != null and is_instance_valid(hero.kit) and hero.kit.has_method("button_labels"):
+		return hero.kit.button_labels()
+	return {"guard": "Guard", "skill": "Skill"}
 
 
 func _handle_input_actions() -> void:
@@ -416,6 +421,10 @@ func _restart_level() -> void:
 	Game.start_level(layout.id)
 
 
+func _back_to_picker() -> void:
+	Game.go_picker()
+
+
 # --- pause -----------------------------------------------------------------------------------
 
 func _notification(what: int) -> void:
@@ -437,6 +446,7 @@ func pause() -> void:
 	_pause_menu.resume_pressed.connect(resume)
 	_pause_menu.checkpoint_pressed.connect(_restart_from_checkpoint)
 	_pause_menu.restart_pressed.connect(_restart_level)
+	_pause_menu.picker_pressed.connect(_back_to_picker)
 	add_child(_pause_menu)
 
 

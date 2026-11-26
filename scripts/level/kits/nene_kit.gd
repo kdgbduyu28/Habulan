@@ -91,6 +91,10 @@ func is_aiming() -> bool:
 	return _aiming
 
 
+func button_labels() -> Dictionary:
+	return {"guard": "Aim", "skill": "Ammo"}
+
+
 func current_ammo() -> String:
 	return ammo.current()
 

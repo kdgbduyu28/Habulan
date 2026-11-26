@@ -98,6 +98,15 @@ func can_push_heavy() -> bool:
 	return true
 
 
+func button_labels() -> Dictionary:
+	return {"guard": "Guard", "skill": "Lid"}
+
+
+## True while the thrown lid is out (the HUD greys its chip).
+func lid_out() -> bool:
+	return _lid != null
+
+
 func is_guarding() -> bool:
 	return _want_guard and _lid == null and _break_t <= 0.0
 

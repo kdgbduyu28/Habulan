@@ -4,6 +4,8 @@ extends Node
 const SAVE_PATH := "user://save.json"
 const LOBBY := "res://scenes/lobby.tscn"
 const LEVEL := "res://scenes/level.tscn"
+const MAIN := "res://scenes/main.tscn"
+const DEV_LEVELS: PackedStringArray = ["dev-room", "dev-puzzles", "dev-enemies"]
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").
@@ -15,6 +17,10 @@ var settings: Dictionary = {"cam_sens": 1.0, "cam_invert_y": false, "touch_auto_
 var rng := RandomNumberGenerator.new()
 ## Set before go_lobby() (result Continue) so the lobby opens the world map, then clears it.
 var reopen_map := false
+## True when `--level=` was on the command line (smoke runs and tests): main skips the picker.
+var level_from_cli := false
+## Set by go_picker(): main shows the dev picker even after a CLI level.
+var want_picker := false
 
 
 func _ready() -> void:
@@ -30,6 +36,7 @@ func _parse_cli() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--level="):
 			level_id = arg.trim_prefix("--level=")
+			level_from_cli = true
 		elif arg.begins_with("--hero="):
 			selected_hero = arg.trim_prefix("--hero=")
 
@@ -60,6 +67,13 @@ func start_level(id: String) -> void:
 	level_id = id
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL)
+
+
+## Back to the dev picker (pause menu), until Plan 3's lobby replaces it.
+func go_picker() -> void:
+	want_picker = true
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MAIN)
 
 
 func go_lobby() -> void:
