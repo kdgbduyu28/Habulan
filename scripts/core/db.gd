@@ -61,17 +61,11 @@ static func shop_entries() -> Array:
 	return v if v is Array else []
 
 
-## Cut-out rig definitions of data/rigs.json: rig id -> {sheet, flip, scale, parts, muzzle, foot_y}.
-static func rigs() -> Dictionary:
-	var v: Variant = _table("rigs").get("rigs", {})
-	return v if v is Dictionary else {}
-
-
 static func enemy(id: String) -> Dictionary:
 	return enemies().get(id, {})
 
 
-## Base stats, growth and abilities of a hero id ("totoy", "nene", "teks").
+## A hero's definition: {name, color, damage_taken_mult, speed_walk, speed_run, kit}.
 static func hero_def(id: String) -> Dictionary:
 	var d: Variant = heroes().get(id, {})
 	return d if d is Dictionary else {}
@@ -81,9 +75,9 @@ static func world(n: int) -> Dictionary:
 	return worlds().get(str(n), {})
 
 
-## A stage's layout, from data/stages/<id>.json ("1-1" ... "1-B"). {} if missing.
-static func stage(id: String) -> Dictionary:
-	var key := "stages/" + id
+## A level's layout, from data/levels/<id>.json. {} if missing. Cached.
+static func level(id: String) -> Dictionary:
+	var key := "levels/" + id
 	if not _cache.has(key):
 		var path := DATA + key + ".json"
 		if not FileAccess.file_exists(path):
@@ -92,8 +86,9 @@ static func stage(id: String) -> Dictionary:
 	return _cache[key]
 
 
-## Stage ids of a world in play order, boss stage last (e.g. ["1-1", ..., "1-B"]).
-static func stage_ids(world_n: int) -> Array:
+## Lobby world-map ids of a world in play order, boss last (e.g. ["1-1", ..., "1-B"]).
+## Read from data/worlds.json; unrelated to the 3D levels.
+static func world_node_ids(world_n: int) -> Array:
 	var out: Array = []
 	for st in world(world_n).get("stages", []):
 		out.append(str(st.id))

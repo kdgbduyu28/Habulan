@@ -45,10 +45,10 @@ func test_six_worlds_five_stages_only_world_1_open() -> void:
 		assert_eq(w.stages.size(), 5, "world %d" % n)
 		assert_eq(bool(w.open), n == 1, "world %d open" % n)
 		assert_true(w.stages[4].get("boss", false), "world %d boss stage" % n)
-		assert_eq(Db.stage_ids(n)[4], "%d-B" % n)
+		assert_eq(Db.world_node_ids(n)[4], "%d-B" % n)
 
 
 func test_world_1_stage_ids() -> void:
-	assert_eq(Db.stage_ids(1), ["1-1", "1-2", "1-3", "1-4", "1-B"])
+	assert_eq(Db.world_node_ids(1), ["1-1", "1-2", "1-3", "1-4", "1-B"])
 	assert_eq(Db.world(1).stages[3].name, "Shadow Woods")
 	assert_eq(Db.world(6).boss, "Hari ng Kadiliman")

@@ -116,10 +116,10 @@ static func portrait(id: String, size := 64) -> Control:
 	var col := Color("#777777")
 	var initial := id.substr(0, 1).to_upper()
 	if Db.heroes().has(id):
-		col = Db.hex_color(Db.hero_def(id).get("portrait_color", "#777777"))
+		col = Db.hex_color(Db.hero_def(id).get("color", "#777777"))
 		initial = str(Db.hero_def(id).get("name", id)).substr(0, 1)
 	elif Db.enemies().has(id):
-		col = Db.hex_color(Db.enemy(id).get("tint", "#777777")).darkened(0.2)
+		col = Db.hex_color(Db.enemy(id).get("color", "#777777")).darkened(0.2)
 		initial = Db.enemy(id).name.substr(0, 1)
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(size, size)

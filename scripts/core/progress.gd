@@ -47,7 +47,7 @@ func is_unlocked(stage_id: String) -> bool:
 	var w := world_of(stage_id)
 	if w <= 0 or not bool(Db.world(w).get("open", false)):
 		return false
-	var ids := Db.stage_ids(w)
+	var ids := Db.world_node_ids(w)
 	var idx := ids.find(stage_id)
 	if idx < 0:
 		return false
@@ -55,7 +55,7 @@ func is_unlocked(stage_id: String) -> bool:
 		return cleared.has(ids[idx - 1])
 	if w == 1:
 		return true
-	var prev := Db.stage_ids(w - 1)
+	var prev := Db.world_node_ids(w - 1)
 	return not prev.is_empty() and cleared.has(prev[prev.size() - 1])
 
 
@@ -69,7 +69,7 @@ func star_count(stage_id: String) -> int:
 
 func world_stars(world: int) -> int:
 	var n := 0
-	for id in Db.stage_ids(world):
+	for id in Db.world_node_ids(world):
 		n += star_count(id)
 	return n
 

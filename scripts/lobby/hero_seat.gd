@@ -93,11 +93,13 @@ func _make_body() -> Control:
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(pic)
 	else:
-		var rig := Rig.build(hero_id)
-		rig.position = Vector2(SEAT_SIZE.x * 0.5, 215)
-		rig.scale = Vector2(2.2, 2.2)
-		holder.add_child(rig)
-		rig.play("idle")
+		# The 2D cut-out rig is gone (3D rewrite); a plain colour block until Plan 3.
+		var block := ColorRect.new()
+		block.color = Db.hex_color(str(Db.hero_def(hero_id).get("color", "#777777")))
+		block.size = Vector2(90, 180)
+		block.position = Vector2((SEAT_SIZE.x - 90.0) * 0.5, 35)
+		block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(block)
 	return holder
 
 

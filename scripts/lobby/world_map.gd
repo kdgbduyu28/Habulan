@@ -37,9 +37,9 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var total := 0
-	for id in Db.stage_ids(1):
+	for id in Db.world_node_ids(1):
 		total += Game.save.progress.star_count(id)
-	head.add_child(UiKit.label("World 1 stars: %d / %d" % [total, Db.stage_ids(1).size() * 3], 22, Color("#ffd24a")))
+	head.add_child(UiKit.label("World 1 stars: %d / %d" % [total, Db.world_node_ids(1).size() * 3], 22, Color("#ffd24a")))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

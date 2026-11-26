@@ -9,7 +9,7 @@ static func highest_world(save: SaveGame) -> int:
 	var best := 0
 	for key in Db.worlds():
 		var n := int(key)
-		var ids := Db.stage_ids(n)
+		var ids := Db.world_node_ids(n)
 		if bool(Db.world(n).get("open", false)) and not ids.is_empty() \
 				and save.progress.is_unlocked(ids[0]):
 			best = maxi(best, n)

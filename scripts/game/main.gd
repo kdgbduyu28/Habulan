@@ -1,11 +1,14 @@
 extends Node
-## Boot scene: hands over to the lobby, or straight into a stage with `--stage=<id>`
-## (smoke runs and dev).
+## Boot scene. Plan 1 goes straight into a 3D level: `--level=<id>` (default "dev-room") and
+## `--hero=<id>` (default "totoy"). The lobby is not reachable until Plan 3.
 
 func _ready() -> void:
+	var level := "dev-room"
+	var hero := "totoy"
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--stage="):
-			var id := arg.trim_prefix("--stage=")
-			Game.start_stage.call_deferred(id, true)
-			return
-	get_tree().change_scene_to_file.call_deferred("res://scenes/lobby.tscn")
+		if arg.begins_with("--level="):
+			level = arg.trim_prefix("--level=")
+		elif arg.begins_with("--hero="):
+			hero = arg.trim_prefix("--hero=")
+	Game.selected_hero = hero
+	Game.start_level.call_deferred(level)

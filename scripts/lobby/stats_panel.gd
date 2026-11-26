@@ -17,7 +17,7 @@ func _ready() -> void:
 	for w in Db.worlds():
 		if not bool(Db.world(int(w)).get("open", false)):
 			continue
-		for id in Db.stage_ids(int(w)):
+		for id in Db.world_node_ids(int(w)):
 			var raw_v: Variant = Game.save.stage_stats.get(id, {})
 			var row := LobbyMath.stats_row(raw_v if raw_v is Dictionary else {})
 			for cell in [id, row.attempts, row.clears, row.avg, row.best, row.deaths, row.heroes]:

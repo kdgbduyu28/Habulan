@@ -5,6 +5,7 @@ extends RefCounted
 
 const RARITY := {"common": 0, "rare": 1, "epic": 2, "legendary": 3}
 const REWARD_STAGE := "1-B"
+const REWARD_ITEM_LEVEL := 1  # was data/stages/1-B.json item_level
 
 
 static func state(save: SaveGame, id: String) -> Dictionary:
@@ -147,5 +148,5 @@ static func _roll_item(rarity: String, hero_id: String, rng: RandomNumberGenerat
 		return null
 	pool.sort()
 	var roller := LootRoller.new(rng)
-	var level := int(Db.stage(REWARD_STAGE).get("item_level", 1))
+	var level := int(REWARD_ITEM_LEVEL)
 	return roller.make_item(pool[rng.randi_range(0, pool.size() - 1)], int(RARITY.get(rarity, 1)), level)

@@ -10,14 +10,14 @@ var stage_key := ""
 static func open(id: String, viewport: Vector2) -> PanelFrame:
 	var p := StagePanel.new()
 	p.stage_key = id
-	var def := Db.stage(id)
+	var def := Db.level(id)
 	var title := "%s  %s" % [id, str(def.get("name", id))]
 	return PanelFrame.make(title, p, viewport, 640.0, 470.0)
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 14)
-	var def := Db.stage(stage_key)
+	var def := Db.level(stage_key)
 	var rec := int(def.get("recommended_power", 0))
 	var save := Game.save
 	var have := HeroStats.power_rating(Game.stats())
@@ -53,6 +53,6 @@ func _ready() -> void:
 	var play := UiKit.button("PLAY", UiKit.ACCENT, 34)
 	play.custom_minimum_size = Vector2(0, 76)
 	play.focus_mode = Control.FOCUS_ALL
-	play.pressed.connect(func(): Game.start_stage(stage_key))
+	play.pressed.connect(func(): Game.start_level(stage_key))
 	add_child(play)
 	play.grab_focus.call_deferred()
