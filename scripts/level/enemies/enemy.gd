@@ -1,7 +1,11 @@
 class_name Enemy
 extends CharacterBody3D
-## Base melee enemy (forest imp). State machine from EnemyBrain; steers straight at the hero
-## (navmesh is Plan 2). Facing is locked during windup, which makes the lunge dodgeable.
+## Base enemy, data-driven from data/enemies.json (forest imp, root husk, elite husk). State
+## machine from EnemyBrain; melee enemies chase through a NavigationAgent3D on the level's "Nav"
+## region and fall back to a straight line when there is no path yet. Facing is locked during
+## windup, which makes the lunge dodgeable. The swing is a box `swing_radius` deep, as wide as
+## `swing_arc`, in front. `combo` > 1 rewinds straight into a second, half-length windup (also
+## flashed). Bat and Wisp (Task 9) extend this and override the brain, movement and look.
 
 signal windup_started
 signal died
@@ -16,26 +20,41 @@ const HEAD_HEIGHT := 0.7
 const FIGURE_HEIGHT := 0.8
 const FLASH_TIME := 0.08
 const DEATH_TIME := 0.6
+## Closer than this, chase straight at the target instead of following the path.
+const NAV_DIRECT := 2.0
+## Re-path when the target has moved this far since the last request.
+const NAV_REPATH := 0.5
 
 var kind: String = "forest_imp"
 var hp: int = 1
 var poise: int = 1
+## Size multiplier from the definition's `scale` (body, figure and hurtbox).
+var size_mult := 1.0
 ## The hero; set by Level.
 var target: Node3D = null
 
 var _def: Dictionary = {}
+var _def_fast: Dictionary = {}
 var _state := "idle"
 var _state_time := 0.0
 var _facing := 0.0
 var _knock_vel := Vector3.ZERO
 var _alive := true
 var _ready_done := false
+var _combo_left := 0
+var _fast_windup := false
+var _slow_mult := 1.0
+var _slow_t := 0.0
+var _reveal_t := 0.0
 
 var _figure: Figure
 var _hurtbox: Hurtbox
 var _hitbox: Hitbox
 var _shape: CollisionShape3D
 var _label: Label3D
+var _state_label: Label3D
+var _agent: NavigationAgent3D = null
+var _nav_goal := Vector3.INF
 var _meshes: Array = []
 var _orig_mats: Dictionary = {}
 var _flashing := false
@@ -46,12 +65,15 @@ func setup(p_kind: String) -> void:
 	_def = Db.enemy(kind)
 	hp = int(_def.get("hp", 1))
 	poise = int(_def.get("poise", 1))
+	size_mult = maxf(0.1, float(_def.get("scale", 1.0)))
+	_def_fast = _def.duplicate()
+	_def_fast["windup"] = float(_def.get("windup", 0.6)) * 0.5
 	if _ready_done:
 		_build_figure()
 
 
 func lock_point() -> Vector3:
-	return global_position + Vector3(0, HEAD_HEIGHT, 0)
+	return global_position + Vector3(0, HEAD_HEIGHT * size_mult, 0)
 
 
 func is_alive() -> bool:
@@ -62,19 +84,60 @@ func state() -> String:
 	return _state
 
 
+## Current speed multiplier (resin slows it below 1).
+func speed_mult() -> float:
+	return _slow_mult if _slow_t > 0.0 else 1.0
+
+
+## Starts chasing now, seen or not (a nest spawn, a scripted moment, tests).
+func alert() -> void:
+	if _alive and _state == "idle":
+		_enter(_alert_state())
+
+
+## Puts the brain in `s` now (tests and scripted moments).
+func force_state(s: String) -> void:
+	if _alive:
+		_enter(s)
+
+
+## Kills it with the death animation (a beaten nest takes its spawns with it).
+func die() -> void:
+	if _alive:
+		_die()
+
+
+## Resin: speed times `mult` for `seconds` (the longer of an old and a new slow wins).
+func apply_slow(mult: float, seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	_slow_mult = clampf(mult, 0.0, 1.0)
+	_slow_t = maxf(_slow_t, seconds)
+
+
+## Teks's reveal: shows the state label for `seconds`.
+func reveal(seconds: float) -> void:
+	_reveal_t = maxf(_reveal_t, seconds)
+
+
+func is_revealed() -> bool:
+	return _reveal_t > 0.0
+
+
 func _ready() -> void:
 	if _def.is_empty():
 		setup(kind)
+	add_to_group("enemies")
 	collision_layer = LAYER_ENEMY
 	collision_mask = MASK_WORLD | MASK_HERO
 	_facing = rotation.y
 
 	_shape = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.25
-	cap.height = 0.8
+	cap.radius = 0.25 * size_mult
+	cap.height = 0.8 * size_mult
 	_shape.shape = cap
-	_shape.position = Vector3(0, 0.4, 0)
+	_shape.position = Vector3(0, 0.4 * size_mult, 0)
 	add_child(_shape)
 
 	_figure = Figure.new()
@@ -87,22 +150,17 @@ func _ready() -> void:
 	_hurtbox.owner_node = self
 	var hs := CollisionShape3D.new()
 	var hcap := CapsuleShape3D.new()
-	hcap.radius = 0.25
-	hcap.height = 0.8
+	hcap.radius = 0.25 * size_mult
+	hcap.height = 0.8 * size_mult
 	hs.shape = hcap
-	hs.position = Vector3(0, 0.4, 0)
+	hs.position = Vector3(0, 0.4 * size_mult, 0)
 	_hurtbox.add_child(hs)
 	add_child(_hurtbox)
 
 	_hitbox = Hitbox.new()
 	_hitbox.name = "Hitbox"
 	_hitbox.set_team("enemy")
-	var bs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.0, 0.8, 1.0)
-	bs.shape = box
-	_hitbox.add_child(bs)
-	_hitbox.position = Vector3(0, 0.5, -1.0)
+	_build_hitbox()
 	add_child(_hitbox)
 
 	_label = Label3D.new()
@@ -113,18 +171,57 @@ func _ready() -> void:
 	_label.no_depth_test = true
 	_label.font_size = 96
 	_label.pixel_size = 0.01
-	_label.position = Vector3(0, 1.3, 0)
+	_label.position = Vector3(0, 1.3 * size_mult, 0)
 	_label.visible = false
 	add_child(_label)
+
+	_state_label = Label3D.new()
+	_state_label.name = "StateLabel"
+	_state_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_state_label.no_depth_test = true
+	_state_label.font_size = 48
+	_state_label.pixel_size = 0.01
+	_state_label.modulate = Color("#d9c8ff")
+	_state_label.position = Vector3(0, 1.7 * size_mult, 0)
+	_state_label.visible = false
+	add_child(_state_label)
+
+	if _uses_nav():
+		_agent = NavigationAgent3D.new()
+		_agent.name = "Agent"
+		_agent.radius = 0.4
+		_agent.height = 1.2
+		_agent.path_desired_distance = 0.5
+		_agent.target_desired_distance = 0.5
+		add_child(_agent)
 
 	_build_figure()
 	add_to_group("lockable")
 	_ready_done = true
 
 
+## Melee swing: a box `swing_radius` deep, as wide as the `swing_arc` chord, from just in front
+## of the body outward.
+func _build_hitbox() -> void:
+	var r := float(_def.get("swing_radius", 1.0))
+	var arc := clampf(float(_def.get("swing_arc", 90.0)), 10.0, 360.0)
+	var width := 2.0 * r if arc >= 180.0 else 2.0 * r * sin(deg_to_rad(arc) * 0.5)
+	var bs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(maxf(width, 1.0), 0.8 * size_mult, r)
+	bs.shape = box
+	_hitbox.add_child(bs)
+	_hitbox.position = Vector3(0, 0.5 * size_mult, -(0.25 * size_mult + r * 0.5))
+
+
+## Overridden by kinds that fly or float (no navmesh).
+func _uses_nav() -> bool:
+	return true
+
+
 func _build_figure() -> void:
 	var color := Color.html(str(_def.get("color", "#4f7a3a")))
-	_figure.setup(color, FIGURE_HEIGHT)
+	_figure.setup(color, FIGURE_HEIGHT * size_mult)
 	var body := _figure.body()
 	var head_y := 0.7 + Figure.HEAD_RADIUS - 0.08
 	for side: float in [-1.0, 1.0]:
@@ -139,8 +236,16 @@ func _build_figure() -> void:
 		# Tip tilts outward: +Z rotation moves +Y toward -X.
 		mi.rotation = Vector3(0, 0, deg_to_rad(-55.0 * side))
 		body.add_child(mi)
+	_collect_meshes()
+
+
+## Remembers the figure's meshes and their materials for the white flash.
+func _collect_meshes() -> void:
 	_meshes.clear()
 	_orig_mats.clear()
+	var body := _figure.body()
+	if body == null:
+		return
 	for c in body.get_children():
 		if c is MeshInstance3D:
 			_meshes.append(c)
@@ -152,15 +257,34 @@ func _physics_process(delta: float) -> void:
 	if not _alive:
 		return
 	_state_time += delta
+	_slow_t = maxf(0.0, _slow_t - delta)
+	_reveal_t = maxf(0.0, _reveal_t - delta)
 	var dist := 999.0
 	if target != null and is_instance_valid(target):
 		dist = _flat_dist(target.global_position)
-	var seen := _state == "idle" and _can_see()
-	var next := EnemyBrain.decide(_state, dist, _state_time, _def, seen)
+	var seen := _needs_sight() and _can_see()
+	var next := _decide(dist, seen)
 	if next != _state:
 		_enter(next)
 	_move(delta)
 	_update_flash()
+	_update_state_label()
+
+
+## The brain's next state. Bat and Wisp override this with their own brains.
+func _decide(dist: float, seen: bool) -> String:
+	var def := _def_fast if _fast_windup else _def
+	return EnemyBrain.decide(_state, dist, _state_time, def, seen, _combo_left)
+
+
+## Whether this frame needs a line-of-sight ray (only idle, for the melee brain).
+func _needs_sight() -> bool:
+	return _state == "idle"
+
+
+## The state alert() jumps to.
+func _alert_state() -> String:
+	return "chase"
 
 
 func _flat_dist(p: Vector3) -> float:
@@ -174,7 +298,7 @@ func _can_see() -> bool:
 		return false
 	if _flat_dist(target.global_position) > float(_def.get("aggro", 10.0)):
 		return false
-	var from := global_position + Vector3(0, HEAD_HEIGHT, 0)
+	var from := global_position + Vector3(0, HEAD_HEIGHT * size_mult, 0)
 	var to := target.global_position + Vector3(0, 0.9, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_WORLD)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -183,7 +307,10 @@ func _can_see() -> bool:
 func _face_target() -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	var d := target.global_position - global_position
+	_face_dir(target.global_position - global_position)
+
+
+func _face_dir(d: Vector3) -> void:
 	d.y = 0.0
 	if d.length() < 0.01:
 		return
@@ -203,6 +330,12 @@ func _enter(next: String) -> void:
 		_set_telegraph(false)
 	match next:
 		"windup":
+			if prev == "attack" and _combo_left > 0:
+				_combo_left -= 1
+				_fast_windup = true
+			else:
+				_combo_left = maxi(0, int(_def.get("combo", 1)) - 1)
+				_fast_windup = false
 			_face_target()  # locked from here until the lunge ends
 			_set_telegraph(true)
 			windup_started.emit()
@@ -216,11 +349,15 @@ func _enter(next: String) -> void:
 			info.team = "enemy"
 			_hitbox.fire(info, EnemyBrain.ATTACK_TIME)
 		"stagger":
+			_combo_left = 0
+			_fast_windup = false
 			_hitbox.cancel()
 			_set_telegraph(false)
 		"dead":
 			_hitbox.cancel()
 			_set_telegraph(false)
+		_:
+			_fast_windup = false
 
 
 func _move(delta: float) -> void:
@@ -232,10 +369,10 @@ func _move(delta: float) -> void:
 	var horiz := Vector3.ZERO
 	match _state:
 		"chase":
-			_face_target()
-			horiz = _forward() * float(_def.get("speed", 3.5))
+			_face_dir(_chase_dir())
+			horiz = _forward() * float(_def.get("speed", 3.5)) * speed_mult()
 		"attack":
-			horiz = _forward() * LUNGE_SPEED
+			horiz = _forward() * float(_def.get("lunge_speed", LUNGE_SPEED)) * speed_mult()
 	_knock_vel = _knock_vel.move_toward(Vector3.ZERO, KNOCK_DECAY * delta)
 	if _state != "attack":
 		horiz += _knock_vel
@@ -245,26 +382,59 @@ func _move(delta: float) -> void:
 	move_and_slide()
 
 
+## Direction to walk: along the navmesh path, or straight at the target when the path is empty,
+## the map has not synced yet, or the target is within NAV_DIRECT.
+func _chase_dir() -> Vector3:
+	if target == null or not is_instance_valid(target):
+		return _forward()
+	var straight := target.global_position - global_position
+	straight.y = 0.0
+	if _agent == null or straight.length() <= NAV_DIRECT or not is_inside_tree():
+		return straight
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return straight
+	if _nav_goal == Vector3.INF or _nav_goal.distance_to(target.global_position) > NAV_REPATH:
+		_nav_goal = target.global_position
+		_agent.target_position = _nav_goal
+	var nxt := _agent.get_next_path_position()
+	if _agent.get_current_navigation_path().is_empty():
+		return straight
+	var d := nxt - global_position
+	d.y = 0.0
+	return d if d.length() > 0.05 else straight
+
+
 func take_hit(info: HitInfo) -> void:
 	if not _alive:
 		return
 	hp -= info.damage
 	poise -= info.stagger
+	if info.slow > 0.0:
+		apply_slow(info.slow, info.slow_time)
 	var k := info.knock
 	k.y = 0.0
 	_knock_vel = k
 	if hp <= 0:
 		_die()
 		return
+	if info.element == "gust":
+		_gust_hit(info)
 	if poise <= 0:
 		poise = int(_def.get("poise", 1))
 		_enter("stagger")
+
+
+## Teks's gust: the knock above already pushes it back with no damage. Bat staggers.
+func _gust_hit(_info: HitInfo) -> void:
+	pass
 
 
 func _die() -> void:
 	_alive = false
 	_enter("dead")
 	remove_from_group("lockable")
+	remove_from_group("enemies")
 	_hurtbox.set_deferred("monitorable", false)
 	_hurtbox.set_deferred("collision_layer", 0)
 	_hitbox.set_deferred("monitoring", false)
@@ -272,6 +442,7 @@ func _die() -> void:
 	set_deferred("collision_mask", 0)
 	velocity = Vector3.ZERO
 	_restore_materials()
+	_state_label.visible = false
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(_figure, "position:y", -0.8, DEATH_TIME)
@@ -293,7 +464,14 @@ func _set_telegraph(on: bool) -> void:
 		_restore_materials()
 
 
-## Two white flashes of FLASH_TIME each, at the start of windup.
+func _update_state_label() -> void:
+	var on := _reveal_t > 0.0
+	_state_label.visible = on
+	if on:
+		_state_label.text = _state
+
+
+## Two white flashes of FLASH_TIME each, at the start of every windup.
 func _update_flash() -> void:
 	var t := _state_time
 	var want := _state == "windup" and (t < FLASH_TIME or (t >= 2.0 * FLASH_TIME and t < 3.0 * FLASH_TIME))

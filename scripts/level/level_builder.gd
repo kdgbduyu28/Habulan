@@ -31,7 +31,43 @@ static func build(l: LevelLayout) -> Node3D:
 	objects.name = "Objects"
 	root.add_child(objects)
 	_build_markers(l, markers, objects)
+	var nav := NavigationRegion3D.new()
+	nav.name = "Nav"
+	nav.navigation_mesh = new_nav_mesh()
+	root.add_child(nav)
 	return root
+
+
+## Navmesh settings for melee chasers, parsed from the static world colliders (layer 1).
+static func new_nav_mesh() -> NavigationMesh:
+	var nm := NavigationMesh.new()
+	nm.agent_radius = 0.4
+	nm.agent_height = 1.2
+	nm.cell_size = 0.25
+	nm.cell_height = 0.25
+	nm.agent_max_climb = 0.5
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_collision_mask = LAYER_WORLD
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	return nm
+
+
+## Bakes the "Nav" region of a built level from its Geometry bodies, synchronously (the web
+## export is single-threaded). The parser reads global transforms, so `root` must already be in
+## the tree; Level calls this right after adding it. Puzzle objects (gates, blocks) are not part
+## of the bake: agents treat them as obstacles they slide along.
+static func bake_nav(root: Node3D) -> void:
+	if root == null or not root.is_inside_tree():
+		return
+	var nav := root.get_node_or_null("Nav") as NavigationRegion3D
+	var geometry := root.get_node_or_null("Geometry")
+	if nav == null or geometry == null:
+		return
+	var nm := nav.navigation_mesh if nav.navigation_mesh != null else new_nav_mesh()
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, geometry)
+	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	nav.navigation_mesh = nm
 
 
 ## Height of the walkable surface in a cell. A ladder's `h` is levels climbed, so its floor is

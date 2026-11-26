@@ -24,6 +24,7 @@ var cleared := false
 var found_extras: PackedStringArray = PackedStringArray()
 
 var _loaded := false
+var _enemies: Node3D = null
 var _built: Array[Node] = []
 var _dying := false
 var _death_t := 0.0
@@ -63,6 +64,7 @@ func load_level(id: String, hero_id: String) -> void:
 		push_error("Level '%s': %s" % [id, e])
 	world = LevelBuilder.build(layout)
 	_own(world)
+	LevelBuilder.bake_nav(world)
 	_add_lighting()
 	_spawn_hero(hero_id)
 	_spawn_enemies()
@@ -155,17 +157,39 @@ func _spawn_hero(hero_id: String) -> void:
 
 
 func _spawn_enemies() -> void:
-	var holder := Node3D.new()
-	holder.name = "Enemies"
-	_own(holder)
+	_enemies = Node3D.new()
+	_enemies.name = "Enemies"
+	_own(_enemies)
 	for item in layout.markers_of("enemy"):
 		var m: Dictionary = item
-		var e := Enemy.new()
+		var e := spawn_enemy(str(m.get("kind", "forest_imp")), _marker_pos(m) + Vector3.UP * SPAWN_LIFT)
 		e.name = str(m.get("id", "enemy"))
-		e.setup(str(m.get("kind", "forest_imp")))
-		e.target = hero
-		e.position = _marker_pos(m) + Vector3.UP * SPAWN_LIFT
-		holder.add_child(e)
+
+
+## Spawns one enemy of `kind` at world `pos`, picking its class by the definition's `brain`
+## (melee Enemy, flier Bat, ranged Wisp). An unknown kind warns and becomes a forest imp.
+func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
+	var k := kind
+	if Db.enemy(k).is_empty():
+		push_warning("Level '%s': unknown enemy kind '%s', using forest_imp." % [layout.id if layout else "", k])
+		k = "forest_imp"
+	var e: Enemy = _new_enemy(str(Db.enemy(k).get("brain", "melee")))
+	e.name = k
+	e.setup(k)
+	e.target = hero
+	if _enemies == null or not is_instance_valid(_enemies):
+		_enemies = Node3D.new()
+		_enemies.name = "Enemies"
+		_own(_enemies)
+	e.position = pos  # the holder sits at the level origin
+	_enemies.add_child(e, true)
+	return e
+
+
+func _new_enemy(brain: String) -> Enemy:
+	match brain:
+		_:
+			return Enemy.new()
 
 
 func _wire_objects() -> void:

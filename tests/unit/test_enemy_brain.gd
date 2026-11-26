@@ -45,3 +45,14 @@ func test_gives_up_when_far() -> void:
 
 func test_dead_stays_dead() -> void:
 	assert_eq(EnemyBrain.decide("dead", 0.5, 5.0, _def, true), "dead")
+
+
+func test_combo_rewinds_once() -> void:
+	assert_eq(EnemyBrain.decide("attack", 1.0, 0.2, _def, true, 1), "attack", "the swing finishes first")
+	assert_eq(EnemyBrain.decide("attack", 1.0, 0.25, _def, true, 1), "windup", "a combo goes back to windup")
+	assert_eq(EnemyBrain.decide("attack", 1.0, 0.25, _def, true, 0), "recover", "then recovers once spent")
+
+
+func test_combo_zero_recover() -> void:
+	assert_eq(EnemyBrain.decide("attack", 1.0, 0.25, _def, true, 0), "recover")
+	assert_eq(EnemyBrain.decide("attack", 1.0, 0.25, _def, true), "recover", "default is Plan 1 behaviour")

@@ -1,0 +1,97 @@
+extends GutTest
+## The enemy roster on the test-enemies fixture (Ruling 1): melee husks and the elite, resin,
+## navmesh chase (Task 8). Each test frees the enemies it doesn't use.
+
+var level: Level
+
+
+func _load(hero_id: String, keep: Array) -> void:
+	level = (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("test-enemies", hero_id)
+	for e in level.get_node("Enemies").get_children():
+		if not keep.has(str(e.name)):
+			e.queue_free()
+	await wait_physics_frames(3)
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+func _enemy(id: String) -> Enemy:
+	return level.get_node("Enemies/" + id) as Enemy
+
+
+func _cell(col: int, row: int) -> Vector3:
+	return level.layout.world_pos(float(col), float(row), 0.0)
+
+
+func test_husk_swing_hits_wide() -> void:
+	await _load("totoy", ["husk"])
+	var e := _enemy("husk")
+	e.target = null  # nothing turns it toward the hero: the swing stays on its own axis (-Z)
+	var off := deg_to_rad(60.0)
+	level.hero.global_position = e.global_position + Vector3(sin(off) * 2.4, 0.05, -cos(off) * 2.4)
+	await wait_physics_frames(2)
+	e.force_state("windup")
+	await wait_seconds(1.7)
+	assert_eq(level.hero.vitals.quarters, 9, "4 quarters x 0.75 from a hit 60 degrees off-axis at 2.4 m")
+
+
+func test_elite_scaled_and_two_tells() -> void:
+	await _load("totoy", ["elite"])
+	var e := _enemy("elite")
+	assert_almost_eq(e.size_mult, 1.6, 0.001)
+	assert_almost_eq(e.lock_point().y - e.global_position.y, Enemy.HEAD_HEIGHT * 1.6, 0.001)
+	var fig := e.get_node("Figure") as Figure
+	assert_almost_eq(fig.body().scale.x, Enemy.FIGURE_HEIGHT * 1.6 / Figure.BASE_HEIGHT, 0.001)
+	e.target = null
+	watch_signals(e)
+	e.force_state("windup")
+	# windup 1.0 -> attack 0.25 -> second windup 0.5 (half) -> attack 0.25 -> recover
+	await wait_seconds(1.6)
+	assert_signal_emit_count(e, "windup_started", 2, "the elite flashes a second tell")
+	await wait_seconds(0.6)
+	assert_eq(e.state(), "recover", "after two swings it recovers")
+	assert_signal_emit_count(e, "windup_started", 2, "only once more")
+
+
+func test_resin_slows() -> void:
+	await _load("totoy", ["imp_open"])
+	var e := _enemy("imp_open")
+	e.global_position = _cell(18, 4) + Vector3.UP * 0.05
+	await wait_physics_frames(2)
+	var info := HitInfo.new()
+	info.team = "hero"
+	info.source = "shot"
+	info.element = "resin"
+	info.damage = 0
+	info.stagger = 0
+	info.slow = 0.4
+	info.slow_time = 3.0
+	e.take_hit(info)
+	assert_almost_eq(e.speed_mult(), 0.4, 0.001)
+	e.alert()
+	await wait_seconds(0.3)
+	var v := Vector3(e.velocity.x, 0.0, e.velocity.z).length()
+	assert_almost_eq(v, 3.5 * 0.4, 0.15, "chases at 40% speed")
+	await wait_seconds(2.9)
+	assert_almost_eq(e.speed_mult(), 1.0, 0.001, "the slow wears off")
+
+
+func test_nav_region_baked() -> void:
+	await _load("totoy", [])
+	var nav := level.world.get_node_or_null("Nav") as NavigationRegion3D
+	assert_not_null(nav)
+	assert_not_null(nav.navigation_mesh)
+	assert_gt(nav.navigation_mesh.get_polygon_count(), 0)
+
+
+func test_imp_paths_around_wall() -> void:
+	await _load("totoy", ["imp_l"])
+	var e := _enemy("imp_l")
+	e.alert()
+	await wait_seconds(3.0)
+	assert_lt(e.global_position.distance_to(level.hero.global_position), 3.0,
+			"round the L-wall, not stuck against it")

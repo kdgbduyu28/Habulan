@@ -1,6 +1,7 @@
 class_name EnemyBrain
 extends RefCounted
 ## Pure melee-enemy decision function. Returns the next state given the current one.
+## `combo_left` > 0 sends a finished attack straight back to windup (the elite's second swing).
 
 const ATTACK_TIME := 0.25
 const STAGGER_TIME := 0.6
@@ -8,7 +9,7 @@ const GIVE_UP_FACTOR := 1.5
 
 
 static func decide(state: String, dist: float, state_time: float, def: Dictionary,
-		can_see: bool) -> String:
+		can_see: bool, combo_left: int = 0) -> String:
 	var aggro := float(def.get("aggro", 10.0))
 	match state:
 		"idle":
@@ -24,7 +25,7 @@ static func decide(state: String, dist: float, state_time: float, def: Dictionar
 				return "attack"
 		"attack":
 			if state_time >= ATTACK_TIME:
-				return "recover"
+				return "windup" if combo_left > 0 else "recover"
 		"recover":
 			if state_time >= float(def.get("recover", 0.9)):
 				return "chase"
