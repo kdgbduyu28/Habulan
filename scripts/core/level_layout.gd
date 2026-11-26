@@ -89,7 +89,16 @@ static func _resolve_legend(l: LevelLayout, raw: Variant) -> Dictionary:
 			h = int(h_val)
 		else:
 			l.errors.append("legend '%s' has non-numeric h" % ch)
-		out[ch] = {"piece": piece, "h": h, "dir": dir}
+		var cell_dict: Dictionary = {"piece": piece, "h": h, "dir": dir}
+		if piece == "ladder":
+			# A ladder climbs `h` levels starting at `base` (default 0).
+			var base_val: Variant = e.get("base", 0)
+			if base_val is float or base_val is int:
+				cell_dict["base"] = int(base_val)
+			else:
+				l.errors.append("legend '%s' has non-numeric base" % ch)
+				cell_dict["base"] = 0
+		out[ch] = cell_dict
 	return out
 
 

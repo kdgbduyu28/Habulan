@@ -126,3 +126,16 @@ func test_dev_room_file_parses_clean() -> void:
 	assert_eq(l.errors, PackedStringArray())
 	assert_eq(l.id, "dev-room")
 	assert_eq(l.markers_of("start").size(), 1)
+
+
+func test_ladder_cells_keep_base_and_default_it_to_zero() -> void:
+	var d := _example()
+	(d["legend"] as Dictionary)["H"] = {"piece": "ladder", "h": 2, "base": 1}
+	(d["legend"] as Dictionary)["L"] = {"piece": "ladder", "h": 2}
+	d["grid"] = ["HL."]
+	d["markers"] = []
+	var l := LevelLayout.parse(d)
+	assert_eq(l.errors.size(), 0)
+	assert_eq(l.cell_at(0, 0), {"piece": "ladder", "h": 2, "dir": "", "base": 1})
+	assert_eq(l.cell_at(1, 0).base, 0)
+	assert_false(l.cell_at(2, 0).has("base"))
