@@ -107,12 +107,18 @@ func die() -> void:
 		_die()
 
 
-## Resin: speed times `mult` for `seconds` (the longer of an old and a new slow wins).
+## Resin: speed times `mult` for `seconds`. Over a running slow, the longer remaining time and
+## the stronger (smaller) multiplier both win.
 func apply_slow(mult: float, seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	_slow_mult = clampf(mult, 0.0, 1.0)
-	_slow_t = maxf(_slow_t, seconds)
+	var m := clampf(mult, 0.0, 1.0)
+	if _slow_t > 0.0:
+		_slow_mult = minf(_slow_mult, m)
+		_slow_t = maxf(_slow_t, seconds)
+	else:
+		_slow_mult = m
+		_slow_t = seconds
 
 
 ## Teks's reveal: shows the state label for `seconds`.

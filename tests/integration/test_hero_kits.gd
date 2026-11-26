@@ -264,6 +264,48 @@ func test_no_focus_no_cast() -> void:
 	assert_eq(level.hero.vitals.focus.value, 10.0, "never negative, never spent short")
 
 
+func test_held_cast_through_dodge_does_not_recast() -> void:
+	var kit: TeksKit = await _teks()
+	_set_spell(kit, "reveal")
+	Input.action_press("guard")
+	await wait_physics_frames(3)
+	assert_almost_eq(level.hero.vitals.focus.value, 80.0, 0.5, "the press casts reveal once")
+	level.hero._enter(Hero.State.DODGE)  # a forced release while Cast stays held
+	await wait_seconds(0.6)
+	var f := level.hero.vitals.focus.value
+	assert_gt(f, 79.5, "re-asserting the held button casts nothing")
+	assert_lt(f, 83.0, "only regen since the cast")
+	Input.action_release("guard")
+	await wait_physics_frames(2)
+	# Spark: the held button re-arms aim after the dodge but never fires on its own.
+	_set_spell(kit, "spark")
+	level.hero.vitals.focus.refill()
+	Input.action_press("guard")
+	await wait_physics_frames(2)
+	level.hero._enter(Hero.State.DODGE)
+	await wait_seconds(0.4)
+	assert_null(kit.last_spark, "no spark from the forced release")
+	await wait_seconds(0.3)
+	assert_true(kit.is_aiming(), "the re-armed hold aims again")
+	assert_null(kit.last_spark, "and does not auto-fire")
+	Input.action_release("guard")
+	await wait_physics_frames(2)
+	assert_not_null(kit.last_spark, "releasing the aimed hold fires")
+	assert_almost_eq(level.hero.vitals.focus.value, 85.0, 0.5, "focus spent once")
+
+
+func test_ward_lets_unblockable_through() -> void:
+	var kit: TeksKit = await _teks()
+	_set_spell(kit, "ward")
+	_cast(kit)
+	var info := HitInfo.new()
+	info.damage_q = 4
+	info.unblockable = true
+	info.from_pos = level.hero.global_position + Vector3(0, 0, -2)
+	level.hero.take_hit(info)
+	assert_lt(level.hero.vitals.quarters, 12, "an unblockable hit goes through the ward")
+
+
 # --- HUD and touch labels (Task 12) -----------------------------------------------------------
 
 

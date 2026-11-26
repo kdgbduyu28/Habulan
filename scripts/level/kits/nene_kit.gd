@@ -269,7 +269,7 @@ func guard(on: bool, _fresh_press := true) -> void:
 
 ## Press starts the hold timer; past TAP_TIME it is aim mode. A release before then is a tap,
 ## which fires a quick shot.
-func aim(on: bool) -> void:
+func aim(on: bool, _fresh_press := true) -> void:
 	if on:
 		if _aim_down:
 			return

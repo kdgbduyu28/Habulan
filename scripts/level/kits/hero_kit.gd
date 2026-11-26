@@ -111,7 +111,8 @@ func skill() -> void:
 	pass
 
 
-func aim(_on: bool) -> void:
+## `_fresh_press` is false when the Hero re-asserts a still-held button after a forced release.
+func aim(_on: bool, _fresh_press := true) -> void:
 	pass
 
 

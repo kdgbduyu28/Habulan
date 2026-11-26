@@ -426,7 +426,7 @@ func _forward_kit(inp: HeroInput) -> void:
 	var a: bool = inp.held.get("aim", false)
 	if a != _aim_on:
 		_aim_on = a
-		kit.aim(a)
+		kit.aim(a, inp.pressed.get("aim", false))
 
 
 func _facing_dir() -> Vector3:

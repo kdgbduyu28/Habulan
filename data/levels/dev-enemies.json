@@ -1,5 +1,5 @@
 {
-	"id": "dev-enemies", "name": "Dev Enemies", "cell": 2.0, "kill_y": -10.0, "extras_required": false, "notes": "Combat room (extras_required false): four arenas joined by 1-cell corridors, a checkpoint before each. Arena 1 (cols 1-12): three forest imps round an L-wall (row 4 cols 6-9, col 9 rows 5-7); two sit inside the L, so they chase along the navmesh. Arena 2 (cols 17-28): two root husks and an elder husk (wide, slow swings; the elder swings twice). Arena 3 (cols 33-44): three shadow bats and two lantern wisps in the dark, an unlit brazier (38, 5) and a lit torch (35, 8): light the brazier (spark, or carry the torch) to draw the wisps out, or spark/reveal them. Arena 4 (cols 49-58): a spirit nest (54, 5) wakes within 8 m and sends imps, then bats, then husk + imp waves, opening after each; beating it opens gate_exit (59, 5) to the exit (60, 5). Every hero: walk east; the only gate is the nest's.",
+	"id": "dev-enemies", "name": "Dev Enemies", "cell": 2.0, "kill_y": -10.0, "extras_required": false, "notes": "Combat room (extras_required false): four arenas joined by 1-cell corridors, a checkpoint before each. Arena 1 (cols 1-12): three forest imps round an L-wall (row 4 cols 6-9, col 9 rows 5-7): two sit inside the L (7, 6) and (8, 7), and imp3 waits behind its north arm at (8, 3), out of sight of the start, so once it spots the hero it has to path round the wall's west end along the navmesh. Arena 2 (cols 17-28): two root husks and an elder husk (wide, slow swings; the elder swings twice). Arena 3 (cols 33-44): three shadow bats and two lantern wisps in the dark, an unlit brazier (38, 5) and a lit torch (35, 8): light the brazier (spark, or carry the torch) to draw the wisps out, or spark/reveal them. Arena 4 (cols 49-58): a spirit nest (54, 5) wakes within 8 m and sends imps, then bats, then husk + imp waves, opening after each; beating it opens gate_exit (59, 5) to the exit (60, 5). Every hero: walk east; the only gate is the nest's.",
 	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, " ": null},
 	"grid": [
 		"##############################################################",
@@ -20,7 +20,7 @@
 		{"id": "cp1", "type": "checkpoint", "at": [2, 7]},
 		{"id": "imp1", "type": "enemy", "kind": "forest_imp", "at": [7, 6]},
 		{"id": "imp2", "type": "enemy", "kind": "forest_imp", "at": [8, 7]},
-		{"id": "imp3", "type": "enemy", "kind": "forest_imp", "at": [11, 2]},
+		{"id": "imp3", "type": "enemy", "kind": "forest_imp", "at": [8, 3]},
 		{"id": "cp2", "type": "checkpoint", "at": [15, 5]},
 		{"id": "husk1", "type": "enemy", "kind": "root_husk", "at": [22, 3]},
 		{"id": "husk2", "type": "enemy", "kind": "root_husk", "at": [22, 8]},

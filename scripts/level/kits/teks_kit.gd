@@ -36,6 +36,7 @@ var _aim_down := false
 var _aim_t := 0.0
 var _aiming := false
 var _spark_hold := false
+var _rearmed := false
 var _ward_t := 0.0
 
 var _ward: MeshInstance3D = null
@@ -262,13 +263,16 @@ func skill() -> void:
 
 
 ## Guard and aim are the same button for Teks: both cast.
-func guard(on: bool, _fresh_press := true) -> void:
-	aim(on)
+func guard(on: bool, fresh_press := true) -> void:
+	aim(on, fresh_press)
 
 
-## Press casts reveal, gust and ward at once. Spark: the press starts a hold (only with enough
-## focus); the release fires it, along the camera aim when it was held past TAP_TIME.
-func aim(on: bool) -> void:
+## A fresh press casts reveal, gust and ward at once. Spark: the press starts a hold (only with
+## enough focus); the release fires it, along the camera aim when it was held past TAP_TIME.
+## `fresh_press` false is the Hero re-asserting a button still held after a forced release
+## (dodge, hurt, climb, push): instant spells are not cast again, and a re-armed spark only
+## fires on release once it is back in aim mode (never as a tap).
+func aim(on: bool, fresh_press := true) -> void:
 	if on:
 		if _aim_down:
 			return
@@ -276,26 +280,30 @@ func aim(on: bool) -> void:
 		_aim_t = 0.0
 		_aiming = false
 		_spark_hold = false
+		_rearmed = not fresh_press
 		var sp := spells.current()
 		if sp == "spark":
 			_spark_hold = _has_focus(sp)
-		else:
+		elif fresh_press:
 			cast_spell(sp)
 		return
 	if not _aim_down:
 		return
 	var held := _spark_hold
 	var aimed := _aiming
+	var rearmed := _rearmed
 	_aim_down = false
 	_aiming = false
 	_spark_hold = false
+	_rearmed = false
 	_aim_t = 0.0
-	if held:
+	if held and (aimed or not rearmed):
 		_fire_spark(aim_dir(_origin(), aimed))
 
 
 ## Drops a held spark without firing (hurt, dodge, climb, pick-up).
 func cancel_aim() -> void:
+	_rearmed = false
 	_aim_down = false
 	_aiming = false
 	_spark_hold = false
@@ -457,9 +465,9 @@ func _fire_spark(d: Vector3) -> bool:
 	return true
 
 
-func on_hit(_info: HitInfo) -> String:
-	if ward_active():
-		return "block"
+func on_hit(info: HitInfo) -> String:
+	if ward_active() and not (info != null and info.unblockable):
+		return "block"  # unblockable hits go through the ward
 	_cancel_action()
 	return "none"
 

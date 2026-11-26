@@ -191,14 +191,19 @@ func _hit(damage: int) -> HitInfo:
 	return info
 
 
-## Wakes the nest (hero within 8 m) and waits out the 1 s pulse.
+## Wakes the nest (hero 6 m away, within its 8 m) and waits, frame by frame, for the first wave
+## to appear after the 1 s pulse. Returns in the physics frame the wave spawned.
 func _wake_nest() -> SpiritNest:
 	await _load("totoy", [])
 	var nest := _nest()
 	assert_not_null(nest)
 	assert_eq(nest.rules.phase, "closed")
-	level.hero.global_position = _cell(14, 1) + Vector3.UP * 0.05
-	await wait_seconds(1.3)
+	level.hero.global_position = _cell(22, 4) + Vector3.UP * 0.05
+	var t := 0.0
+	while nest.spawned.is_empty() and t < 2.0:
+		await wait_physics_frames(1)
+		t += 1.0 / float(Engine.physics_ticks_per_second)
+	assert_gt(t, 0.9, "the 1 s pulse comes first")
 	return nest
 
 
@@ -206,7 +211,9 @@ func test_nest_spawns_wave_and_opens_after_clear() -> void:
 	var nest: SpiritNest = await _wake_nest()
 	assert_eq(nest.spawned.size(), 1, "wave 0 is one imp")
 	assert_eq(nest.rules.phase, "closed")
-	assert_true(nest.spawned[0].global_position.distance_to(nest.global_position) > 2.5, "spawned on the ring")
+	var d := nest.spawned[0].global_position - nest.global_position
+	d.y = 0.0
+	assert_almost_eq(d.length(), SpiritNest.SPAWN_RADIUS, 0.3, "spawned on the ring (checked the frame it appears)")
 	nest.take_hit(_hit(10))
 	assert_eq(nest.hp, 30, "closed: a clink, no damage")
 	nest.spawned[0].take_hit(_hit(999))

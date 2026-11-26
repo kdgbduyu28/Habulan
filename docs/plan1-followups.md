@@ -24,9 +24,8 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 
 ## Plan 2 (heroes, puzzles, enemies): new deferred minors
 Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run yet (Task 13).
-- Solver ranges ignore walls; dev-puzzles keeps line of sight by hand. A line-of-sight check would make "solvable" exact.
+- The solver's range check is Euclidean and ignores walls and closed gates, while projectiles and the lid stop at them in play. dev-puzzles keeps line of sight by hand; a line-of-sight check would make "solvable" exact.
 - The navmesh is baked from Geometry only: gates, barriers, blocks and the spirit nest are not carved out, so chasers can path into a closed gate and slide along it.
-- A wisp that goes dark drops a lock on itself (LockOn.release), but Nene's aim snap and Teks's spark can still be aimed at it by camera.
 - Teks's card fan sends every card as its own Projectile, so a point-blank fan can land several cards on one enemy.
 - Gust hits every enemy-side Hurtbox in its cone, so it also triggers switches (source "spell") and lights nothing.
 - Checkpoints refill Teks's focus but not hearts (respawn refills both).
