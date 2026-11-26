@@ -32,3 +32,8 @@ Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run 
 - A light block pushed into a corner in dev-puzzles room 2 stays stuck until death or "Restart level".
 - The plain (Plan 1) exit check now walks `trail` hidden platforms (always solid) as floor.
 - New scripts have no `.uid` files yet; the Task 13 import makes them.
+
+## Plan 2 parked (2026-11-26)
+- LockOn `_scan_new_lockables` connects `windup_started` only for nodes in "lockable" at scan time, so a wisp hidden then never auto-locks on touch after it is lit.
+- The elite husk's second swing lands ~0.75 s after the first, inside the hero's 0.8 s invulnerability, so the combo is mostly cosmetic. Tune in the first play.
+- Test timing margins to watch on the first run: test_held_cast_through_dodge_does_not_recast, test_nene_held_aim_through_dodge_no_tap_shot, test_imp_paths_around_wall, test_wisp_sinks_during_recover.
