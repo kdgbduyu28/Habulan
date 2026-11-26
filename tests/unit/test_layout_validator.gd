@@ -138,3 +138,13 @@ func test_extras_required_defaults_true() -> void:
 			"markers": [_start(), _exit(3)]})
 	assert_true(l.extras_required)
 	assert_true(_has_error(LayoutValidator.validate(l), "no extra for totoy"))
+
+
+func test_trail_hidden_path_counts_for_plain_exit_check() -> void:
+	var grid := ["#######", "#.   .#", "#######"]
+	var hid := {"id": "hid", "type": "hidden", "cells": [[2, 1], [3, 1], [4, 1]], "h": 0, "at": [2, 1]}
+	var errs := LayoutValidator.validate(_level(grid, [_start(), _exit(5), hid]))
+	assert_true(_has_error(errs, "exit unreachable"), "no trail: the gap is void for everyone")
+	hid["trail"] = true
+	errs = LayoutValidator.validate(_level(grid, [_start(), _exit(5), hid]))
+	assert_eq(errs, PackedStringArray(), "a trail platform is always solid")

@@ -19,6 +19,16 @@ func test_dev_room_validates() -> void:
 	assert_eq(errors.size(), 0, "validator errors: %s" % ", ".join(errors))
 
 
+func test_dev_levels_validate() -> void:
+	for id in ["dev-room", "dev-puzzles", "dev-enemies"]:
+		var l := LevelLayout.parse(Db.level(id))
+		assert_false(l.id.is_empty(), "%s loads" % id)
+		var errors := LayoutValidator.validate(l)
+		assert_eq(errors.size(), 0, "%s validator errors: %s" % [id, ", ".join(errors)])
+	assert_true(LevelLayout.parse(Db.level("dev-puzzles")).extras_required, "dev-puzzles demands extras")
+	assert_false(LevelLayout.parse(Db.level("dev-enemies")).extras_required, "dev-enemies is a combat room")
+
+
 func test_dev_room_has_required_markers() -> void:
 	var l := level.layout
 	for t in ["start", "checkpoint", "block", "exit", "camera_volume"]:

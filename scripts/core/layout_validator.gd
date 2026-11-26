@@ -37,7 +37,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 	if starts.size() == 1:
 		var s: Vector2i = _cell_of(starts[0])
 		if s.x >= 0 and l.is_walkable(s.x, s.y):
-			var seen: Dictionary = reachable(l, s)
+			var seen: Dictionary = reachable(l, s, trail_overrides(l))
 			for m in exits:
 				var e: Vector2i = _cell_of(m)
 				if e.x >= 0 and l.is_walkable(e.x, e.y) and not seen.has(e):
@@ -46,6 +46,22 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 			if not exits.is_empty():
 				_check_heroes(l, exits, out)
 	return out
+
+
+## Hidden platforms with `trail` are always solid in the level (HiddenPlatform), so the plain
+## exit check walks them like floor at their `h`.
+static func trail_overrides(l: LevelLayout) -> Dictionary:
+	var o: Dictionary = {}
+	for m in l.markers_of("hidden"):
+		if not bool((m as Dictionary).get("trail", false)):
+			continue
+		var cells: Variant = (m as Dictionary).get("cells", [])
+		if not cells is Array:
+			continue
+		for c in (cells as Array):
+			if c is Array and (c as Array).size() == 2:
+				o[Vector2i(int(c[0]), int(c[1]))] = {"piece": "floor", "h": int((m as Dictionary).get("h", 0)), "dir": ""}
+	return o
 
 
 ## A link runs from a source marker to a gate.

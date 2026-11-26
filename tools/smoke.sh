@@ -27,6 +27,13 @@ PATTERN="SCRIPT ERROR|Parse Error|Compile Error|^ERROR:"
 SCENES=(
   "res://scenes/level.tscn|--level=dev-room --hero=totoy"
   "res://scenes/level.tscn|--level=dev-room --hero=nene"
+  "res://scenes/level.tscn|--level=dev-room --hero=teks"
+  "res://scenes/level.tscn|--level=dev-puzzles --hero=totoy"
+  "res://scenes/level.tscn|--level=dev-puzzles --hero=nene"
+  "res://scenes/level.tscn|--level=dev-puzzles --hero=teks"
+  "res://scenes/level.tscn|--level=dev-enemies --hero=totoy"
+  "res://scenes/level.tscn|--level=dev-enemies --hero=nene"
+  "res://scenes/level.tscn|--level=dev-enemies --hero=teks"
 )
 
 # On Linux (CI) this keeps smoke runs away from any real save.
