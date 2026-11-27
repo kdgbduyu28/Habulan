@@ -23,6 +23,8 @@ var errors: PackedStringArray = PackedStringArray()
 var links: Array = []
 ## Whether the validator demands a hero-only extra for every hero (level JSON `extras_required`).
 var extras_required := true
+## The level JSON's `objective` line for the HUD (when no objective marker or main quest names one).
+var objective := ""
 
 var _cells: Array[Array] = []
 var _markers: Array = []
@@ -40,6 +42,7 @@ static func parse(d: Dictionary) -> LevelLayout:
 	l.kill_y = _num(d.get("kill_y"), -10.0)
 	var er: Variant = d.get("extras_required", true)
 	l.extras_required = er if er is bool else true
+	l.objective = str(d.get("objective", ""))
 	if l.cell <= 0.0:
 		l.errors.append("cell must be positive, got %s" % l.cell)
 		l.cell = 2.0

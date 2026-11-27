@@ -160,6 +160,7 @@ func take_hit(info: HitInfo) -> void:
 		_clink_t = CLINK_TIME
 		return
 	hp = maxi(0, hp - info.damage)
+	HUD3D.damage_number(self, lock_point(), info.damage)
 	rules.on_damage(hp)
 	if rules.phase == "dead":
 		_die()

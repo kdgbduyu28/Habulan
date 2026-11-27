@@ -1,7 +1,7 @@
 class_name TouchControls3D
 extends CanvasLayer
-## On-screen controls for the 3D game: dynamic move stick (left 40%), camera drag (right 60%)
-## and thumb-arc buttons. Hero input reads `move`, `held`, take_pressed(), take_released() and
+## On-screen controls for the 3D game: dynamic move stick (left 40%), camera drag (right 60%),
+## thumb-arc buttons, the quick slot buttons above Skill and a 64 px pause button top right. Hero input reads `move`, `held`, take_pressed(), take_released() and
 ## take_cam_delta(). Shown after the first touch, hidden again on keyboard / gamepad input.
 
 signal touch_mode_changed(active: bool)
@@ -12,6 +12,10 @@ const CAM_RAD_PER_PX := 0.006
 const LOCK_SWIPE := 60.0
 const BUTTON_COLOR := Color(0.1, 0.07, 0.07, 0.45)
 const BUTTON_ON := Color(0.88, 0.65, 0.29, 0.6)
+const MARGIN := 28.0
+const ATTACK_SIZE := 150.0
+const QUICK_SIZE := 64.0
+const PAUSE_SIZE := 64.0
 
 var move := Vector2.ZERO
 ## action -> true while held.
@@ -34,6 +38,13 @@ var hero_label := "Guard"
 var skill_label := "Skill"
 ## Set by Level: the interact target's prompt (default "Use").
 var interact_label := "Use"
+## Set by Level: how many quick slot buttons to show (Upgrades.quick_slots, at most 2).
+var quick_count := 1:
+	set(v):
+		if v == quick_count:
+			return
+		quick_count = clampi(v, 0, 2)
+		_rebuild()
 
 var _router := TouchRouter.new()
 var _rects: Dictionary = {}  # button id -> Rect2 (router buttons plus "lock")
@@ -264,11 +275,23 @@ func _view_size() -> Vector2:
 	return Vector2(1280, 720)
 
 
+## Quick slot `slot`'s button (and the HUD chip): above Skill, left of Jump.
+static func quick_rect(view: Vector2, slot: int) -> Rect2:
+	var ax := view.x - MARGIN - ATTACK_SIZE
+	var ay := view.y - MARGIN - ATTACK_SIZE
+	return Rect2(ax - 30.0 - slot * (QUICK_SIZE + 10.0), ay - 200.0, QUICK_SIZE, QUICK_SIZE)
+
+
+## The pause button, top right.
+static func pause_rect(view: Vector2) -> Rect2:
+	return Rect2(view.x - MARGIN - PAUSE_SIZE, MARGIN, PAUSE_SIZE, PAUSE_SIZE)
+
+
 ## Button layout in a thumb arc at the bottom-right, from the viewport size.
 func _rebuild() -> void:
 	var s := _view_size()
-	var m := 28.0
-	var atk := 150.0
+	var m := MARGIN
+	var atk := ATTACK_SIZE
 	var small := 96.0
 	var ax := s.x - m - atk
 	var ay := s.y - m - atk
@@ -281,6 +304,9 @@ func _rebuild() -> void:
 	}
 	if interact_visible:
 		buttons["interact"] = Rect2(ax - small * 2 - 28, ay + atk - small, small, small)
+	for i in quick_count:
+		buttons["quick_%d" % (i + 1)] = quick_rect(s, i)
+	buttons["pause"] = pause_rect(s)
 	_rects = buttons.duplicate()
 	_rects["lock"] = Rect2(s.x - m - small, ay - small * 2 - 28 - small - 14, small, small)
 	_router.set_buttons(buttons)
@@ -296,7 +322,8 @@ func _draw_ui() -> void:
 		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0)
 		_canvas.draw_circle(_stick_origin + move * STICK_RADIUS, 34.0, Color(1, 1, 1, 0.35))
 	var labels := {"attack": "Attack", "dodge": "Dodge", "guard": hero_label, "skill": skill_label,
-			"jump": "Jump", "interact": interact_label, "lock": "Lock"}
+			"jump": "Jump", "interact": interact_label, "lock": "Lock", "quick_1": "", "quick_2": "",
+			"pause": "II"}
 	for id in _rects:
 		var r: Rect2 = _rects[id]
 		var on: bool = (id == "attack" and _attack_finger != -1) or held.has(id) \

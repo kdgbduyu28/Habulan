@@ -9,6 +9,8 @@ const FALL_QUARTERS := 4
 const PAUSE_COOLDOWN := 0.25
 const SPAWN_LIFT := 0.05
 const DROP_SPREAD := 0.6
+## Flat distance at which the current objective marker counts as reached.
+const OBJECTIVE_REACH := 2.5
 ## Enemy brains Level can spawn (spirit_nest and bosses come from their own markers).
 const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged"]
 
@@ -29,6 +31,9 @@ var found_extras: PackedStringArray = PackedStringArray()
 var result: LevelResult = null
 ## Marker id of the last checkpoint reached ("" before the first): the resume record's spot.
 var last_checkpoint_id := ""
+## The level's `objective` markers in order, and the index of the current one.
+var objectives: Array = []
+var objective_index := 0
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -463,11 +468,14 @@ func _add_ui() -> void:
 	hud = HUD3D.new()
 	_own(hud)
 	hud.setup(hero, lock_on, follow_cam.camera)
-	hud.set_objective("Find the exit")
+	objectives = layout.markers_of("objective")
+	objective_index = 0
+	_update_objective()
 	var labels := button_labels()
 	touch = TouchControls3D.new(str(labels.get("guard", "Guard")), str(labels.get("skill", "Skill")))
 	_own(touch)
 	touch.touch_mode_changed.connect(func(active: bool) -> void: lock_on.touch_active = active)
+	_refresh_quick()
 	var layer := CanvasLayer.new()
 	layer.name = "FadeLayer"
 	layer.layer = 30
@@ -509,6 +517,102 @@ func _physics_process(delta: float) -> void:
 		return
 	if hero.global_position.y < layout.kill_y:
 		_fall_out()
+	_tick_objective()
+	_tick_boss_bar()
+
+
+# --- objective, quick slots, boss bar ---------------------------------------------------------
+
+## The objective line: the current objective marker's text, else the main quest set in this
+## level, else the level's `objective` key, else "Find the exit". The compass points at the
+## current marker.
+func current_objective_text() -> String:
+	if objective_index < objectives.size():
+		var t := str((objectives[objective_index] as Dictionary).get("text", ""))
+		if t != "":
+			return t
+	var q := _main_quest_text()
+	if q != "":
+		return q
+	if layout != null and layout.objective != "":
+		return layout.objective
+	return "Find the exit"
+
+
+func _main_quest_text() -> String:
+	var s := _save()
+	if s == null or layout == null:
+		return ""
+	for e in QuestBook.journal(s):
+		var d: Dictionary = e
+		if str(d.kind) != "main" or bool(d.done):
+			continue
+		var g: Variant = QuestBook.def(str(d.id)).get("goal", {})
+		if g is Dictionary and str((g as Dictionary).get("level", "")) == layout.id:
+			return str(d.text)
+	return ""
+
+
+func _update_objective() -> void:
+	if hud == null:
+		return
+	hud.set_objective(current_objective_text())
+	if objective_index < objectives.size():
+		hud.set_compass_target(_marker_pos(objectives[objective_index]), true)
+	else:
+		hud.set_compass_target(Vector3.ZERO, false)
+
+
+## Reaching the current objective marker moves on to the next one.
+func _tick_objective() -> void:
+	if objective_index >= objectives.size():
+		return
+	var p := _marker_pos(objectives[objective_index])
+	var d := hero.global_position - p
+	d.y = 0.0
+	if d.length() <= OBJECTIVE_REACH:
+		objective_index += 1
+		_update_objective()
+
+
+## Uses quick slot `slot` (QuickItems.use): the item comes off the save at once (persisted).
+func use_quick(slot: int) -> bool:
+	var s := _save()
+	if s == null or hero == null:
+		return false
+	var id := QuickItems.slot_item(s, hero.hero_id, slot)
+	if not QuickItems.use(s, hero, slot, result):
+		return false
+	_toast("Used %s" % str(Consumables.def(id).get("name", id)))
+	Game.persist()
+	_refresh_quick()
+	return true
+
+
+func _refresh_quick() -> void:
+	var s := _save()
+	var list: Array = []
+	if s != null and hero != null:
+		for i in mini(2, Upgrades.quick_slots(s)):
+			var id := QuickItems.slot_item(s, hero.hero_id, i)
+			list.append({"id": id, "name": str(Consumables.def(id).get("name", id)) if id != "" else "",
+					"count": Consumables.count(s, id) if id != "" else 0})
+	if hud != null:
+		hud.set_quick(list)
+	if touch != null:
+		touch.quick_count = list.size()
+
+
+## A woken spirit nest gets the boss bar (Plan 4's bosses call hud.show_boss themselves).
+func _tick_boss_bar() -> void:
+	if hud == null or hud.boss_node() != null or world == null:
+		return
+	for obj in world.get_node("Objects").get_children():
+		if obj is SpiritNest:
+			var n := obj as SpiritNest
+			if n.is_alive() and n.rules != null and n.rules.started:
+				hud.show_boss("Spirit nest", n)
+				return
 
 
 ## Short label for the touch Use button: the target's prompt(), else "Push" or "Use".
@@ -530,6 +634,10 @@ func _handle_input_actions() -> void:
 		lock_on.next()
 	if input.pressed.get("lock_release", false):
 		lock_on.release()
+	if input.pressed.get("quick_1", false):
+		use_quick(0)
+	if input.pressed.get("quick_2", false):
+		use_quick(1)
 	if input.pressed.get("pause", false) and _pause_cooldown <= 0.0:
 		pause()
 

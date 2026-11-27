@@ -119,6 +119,19 @@ static func from_dict(d: Dictionary) -> SaveGame:
 	return s
 
 
+## One setting of the running game (Game.save.settings), else SETTINGS_DEFAULTS, else
+## `fallback`. Static so level code reads settings without holding the autoload.
+static func setting(key: String, fallback: Variant = null) -> Variant:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		var g: Node = (loop as SceneTree).root.get_node_or_null("Game")
+		if g != null:
+			var s: Variant = g.get("save")
+			if s is SaveGame and (s as SaveGame).settings.has(key):
+				return (s as SaveGame).settings[key]
+	return SETTINGS_DEFAULTS.get(key, fallback)
+
+
 static func _dict(d: Dictionary, key: String) -> Dictionary:
 	var v: Variant = d.get(key, {})
 	return v if v is Dictionary else {}

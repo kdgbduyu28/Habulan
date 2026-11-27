@@ -2,8 +2,10 @@ class_name HUD3D
 extends CanvasLayer
 ## 3D HUD: quarter-filled hearts, stamina ring by the hero (with Teks's focus bar under it),
 ## the tool chip under the hearts (Nene's ammo, Teks's spell and cost, Totoy's lid), locked
-## enemy hp bar, interact prompt, aim cross, toasts and a one-line objective. Everything is
-## drawn in one Control; Level calls setup() and set_objective().
+## enemy hp bar, interact prompt, aim cross, toasts, the objective line with its compass strip,
+## the quick slot chips (bottom right, above Skill), a boss bar, and floating damage numbers
+## (when settings.damage_numbers is on). Everything 2D is drawn in one Control; Level calls
+## setup(), set_objective(), set_compass_target(), set_quick() and show_boss().
 
 const HEART_SIZE := 34.0
 const HEART_GAP := 8.0
@@ -13,6 +15,12 @@ const CHEST := Vector3(0, 1.2, 0)
 const FOCUS_COLOR := Color("#6b3fa0")
 const FOCUS_FLASH := 0.12  ## one white flash; two of them, FOCUS_FLASH apart
 const CHIP_DIM := Color(0.6, 0.6, 0.6, 0.6)
+const QUICK_COLORS := {"rice_cake": Color("#f2efe6"), "kakanin": Color("#a0629c"),
+		"ward_salt": Color("#9fd8ff"), "lantern_oil": Color("#e0a526")}
+const BOSS_W := 520.0
+const NUMBER_RISE := 0.8
+const NUMBER_TIME := 0.6
+const NUMBER_GROUP := "damage_number"
 
 var _hero: Hero
 var _lock_on: LockOn
@@ -25,6 +33,15 @@ var _device := "kbd"
 var _canvas: Control
 var _heart: PackedVector2Array
 var _focus_flash_t := -1.0
+## Where the fill stops for 1, 2 and 3 quarters (x in the unit heart polygon), so each quarter
+## covers a quarter of the heart's area (Plan 1 follow-up: equal widths looked uneven).
+var _quarter_x: PackedFloat32Array = PackedFloat32Array([-0.25, 0.0, 0.25])
+var _compass_on := false
+var _compass_target := Vector3.ZERO
+## [{id, name, count}] per quick slot.
+var _quick: Array = []
+var _boss_name := ""
+var _boss: Node = null
 
 
 func _init() -> void:
@@ -33,6 +50,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	_heart = _heart_polygon()
+	for i in 3:
+		_quarter_x[i] = fill_cut_x(_heart, float(i + 1) / 4.0)
 	_canvas = Control.new()
 	_canvas.name = "Canvas"
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -95,6 +114,81 @@ func set_objective(text: String) -> void:
 	_objective = text
 
 
+func objective_text() -> String:
+	return _objective
+
+
+## The compass arrow points at `pos` while `on`.
+func set_compass_target(pos: Vector3, on := true) -> void:
+	_compass_target = pos
+	_compass_on = on
+
+
+func compass_target() -> Variant:
+	return _compass_target if _compass_on else null
+
+
+## The quick slot chips: [{id, name, count}] per slot (id "" = empty).
+func set_quick(slots: Array) -> void:
+	_quick = slots.duplicate(true)
+
+
+func quick_slots() -> Array:
+	return _quick
+
+
+## Shows a boss bar for `node` (it has hp and max_hp) until it dies or hide_boss().
+func show_boss(boss_name: String, node: Node) -> void:
+	_boss_name = boss_name
+	_boss = node
+
+
+func hide_boss() -> void:
+	_boss = null
+	_boss_name = ""
+
+
+## The node the boss bar follows, or null (none, freed or dead).
+func boss_node() -> Node:
+	if _boss == null or not is_instance_valid(_boss):
+		return null
+	if "hp" in _boss and int(_boss.get("hp")) <= 0:
+		return null
+	if _boss.has_method("is_alive") and not bool(_boss.call("is_alive")):
+		return null
+	return _boss
+
+
+## A floating damage number at `pos` (rises NUMBER_RISE m and fades over NUMBER_TIME s), added
+## to the running Level (else `at_node`'s parent). Null when settings.damage_numbers is off.
+static func damage_number(at_node: Node, pos: Vector3, amount: int) -> Label3D:
+	if amount <= 0 or at_node == null or not at_node.is_inside_tree():
+		return null
+	if not bool(SaveGame.setting("damage_numbers", false)):
+		return null
+	var holder: Node = at_node.get_tree().get_first_node_in_group("level")
+	if holder == null:
+		holder = at_node.get_parent()
+	if holder == null:
+		return null
+	var l := Label3D.new()
+	l.text = str(amount)
+	l.font_size = 48
+	l.outline_size = 10
+	l.modulate = Color("#ffe07a")
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.add_to_group(NUMBER_GROUP)
+	holder.add_child(l)
+	l.global_position = pos
+	var tw := l.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(l, "global_position", pos + Vector3.UP * NUMBER_RISE, NUMBER_TIME)
+	tw.tween_property(l, "modulate:a", 0.0, NUMBER_TIME)
+	tw.chain().tween_callback(l.queue_free)
+	return l
+
+
 ## Shows a one-line message for `seconds` (e.g. "Found: Nene Tirador extra").
 func toast(text: String, seconds := 2.0) -> void:
 	_toast = text
@@ -155,9 +249,12 @@ func _draw_hud() -> void:
 		if _hero.is_aiming():
 			_draw_cross(size * 0.5)
 	_draw_lock_bar()
+	_draw_boss_bar(size)
+	_draw_quick(size)
 	if _objective != "":
 		_canvas.draw_string(_font(), Vector2(0, 44), _objective, HORIZONTAL_ALIGNMENT_CENTER,
 				size.x, 26, UiKit.TEXT)
+	_draw_compass(size)
 	if _toast_t > 0.0:
 		_canvas.draw_string(_font(), Vector2(0, 96), _toast, HORIZONTAL_ALIGNMENT_CENTER,
 				size.x, 30, UiKit.ACCENT)
@@ -175,15 +272,55 @@ func _draw_hearts(v: Vitals) -> void:
 		if q >= 4:
 			_canvas.draw_colored_polygon(poly, HEART_FULL)
 		elif q > 0:
-			var w := HEART_SIZE * float(q) / 4.0
+			var cut := center.x + _quarter_x[q - 1] * HEART_SIZE
 			var clip := PackedVector2Array([
-				Vector2(center.x - HEART_SIZE * 0.5, center.y - HEART_SIZE),
-				Vector2(center.x - HEART_SIZE * 0.5 + w, center.y - HEART_SIZE),
-				Vector2(center.x - HEART_SIZE * 0.5 + w, center.y + HEART_SIZE),
-				Vector2(center.x - HEART_SIZE * 0.5, center.y + HEART_SIZE)])
+				Vector2(center.x - HEART_SIZE, center.y - HEART_SIZE),
+				Vector2(cut, center.y - HEART_SIZE),
+				Vector2(cut, center.y + HEART_SIZE),
+				Vector2(center.x - HEART_SIZE, center.y + HEART_SIZE)])
 			for part in Geometry2D.intersect_polygons(poly, clip):
 				_canvas.draw_colored_polygon(part, HEART_FULL)
 		_canvas.draw_polyline(_closed(poly), Color(0, 0, 0, 0.7), 2.0)
+
+
+## The x where a fill from the polygon's left edge covers `frac` of its area (bisection), so
+## each quarter fills a quarter of the heart (its sides are narrow, the middle tall).
+static func fill_cut_x(poly: PackedVector2Array, frac: float) -> float:
+	var lo_x := INF
+	var hi_x := -INF
+	var lo_y := INF
+	var hi_y := -INF
+	for p in poly:
+		lo_x = minf(lo_x, p.x)
+		hi_x = maxf(hi_x, p.x)
+		lo_y = minf(lo_y, p.y)
+		hi_y = maxf(hi_y, p.y)
+	var total := absf(_area(poly))
+	if total <= 0.0 or hi_x <= lo_x:
+		return lo_x + frac * (hi_x - lo_x)
+	var a := lo_x
+	var b := hi_x
+	for _i in 24:
+		var mid := (a + b) * 0.5
+		var clip := PackedVector2Array([Vector2(lo_x - 1.0, lo_y - 1.0), Vector2(mid, lo_y - 1.0),
+				Vector2(mid, hi_y + 1.0), Vector2(lo_x - 1.0, hi_y + 1.0)])
+		var got := 0.0
+		for part in Geometry2D.intersect_polygons(poly, clip):
+			got += absf(_area(part))
+		if got / total < frac:
+			a = mid
+		else:
+			b = mid
+	return (a + b) * 0.5
+
+
+static func _area(poly: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in poly.size():
+		var p := poly[i]
+		var q := poly[(i + 1) % poly.size()]
+		s += p.x * q.y - q.x * p.y
+	return s * 0.5
 
 
 static func _closed(poly: PackedVector2Array) -> PackedVector2Array:
@@ -273,3 +410,56 @@ func _draw_prompt(size: Vector2) -> void:
 	var what := prompt_for(_hero.interact_target)
 	_canvas.draw_string(_font(), Vector2(0, size.y - 70), "[%s]  %s" % [key, what],
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, UiKit.TEXT)
+
+
+## The compass strip under the objective line: an arrow toward the current objective marker.
+func _draw_compass(size: Vector2) -> void:
+	if not _compass_on or _camera == null or _hero == null or not is_instance_valid(_hero):
+		return
+	var w := Compass.WIDTH
+	var r := Rect2(Vector2((size.x - w) * 0.5, 56.0), Vector2(w, 16.0))
+	_canvas.draw_rect(r, Color(0, 0, 0, 0.45))
+	_canvas.draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y),
+			Color(1, 1, 1, 0.35), 2.0)
+	var fwd := -_camera.global_transform.basis.z
+	var b := Compass.bearing(fwd, _hero.global_position, _compass_target)
+	var x := r.get_center().x + Compass.offset(b, w)
+	var tri := PackedVector2Array([Vector2(x, r.position.y + 2.0), Vector2(x - 7.0, r.end.y + 6.0),
+			Vector2(x + 7.0, r.end.y + 6.0)])
+	_canvas.draw_colored_polygon(tri, UiKit.ACCENT)
+
+
+## Quick slot chips: an icon with the item's initial and its count, above the Skill button.
+func _draw_quick(size: Vector2) -> void:
+	for i in _quick.size():
+		var e: Dictionary = _quick[i]
+		var r := TouchControls3D.quick_rect(size, i)
+		var c := r.get_center()
+		var id := str(e.get("id", ""))
+		var n := int(e.get("count", 0))
+		var col: Color = QUICK_COLORS.get(id, UiKit.MUTED)
+		_canvas.draw_circle(c, r.size.x * 0.5, Color(0, 0, 0, 0.5))
+		if id == "":
+			_canvas.draw_arc(c, r.size.x * 0.5 - 2.0, 0.0, TAU, 32, Color(1, 1, 1, 0.25), 2.0)
+			continue
+		_canvas.draw_circle(c, r.size.x * 0.32, col if n > 0 else col.darkened(0.6))
+		_canvas.draw_string(_font(), c + Vector2(-r.size.x * 0.5, 8.0), str(e.get("name", id)).substr(0, 1),
+				HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, UiKit.BG)
+		_canvas.draw_string(_font(), r.position + Vector2(r.size.x - 22.0, r.size.y), "x%d" % n,
+				HORIZONTAL_ALIGNMENT_LEFT, 40, 18, UiKit.TEXT)
+		_canvas.draw_string(_font(), r.position + Vector2(0.0, -4.0), str(i + 1),
+				HORIZONTAL_ALIGNMENT_LEFT, 20, 14, UiKit.MUTED)
+
+
+## The boss bar, bottom centre: its name over a wide hp bar.
+func _draw_boss_bar(size: Vector2) -> void:
+	var b := boss_node()
+	if b == null:
+		return
+	var max_hp := maxi(1, int(b.get("max_hp"))) if "max_hp" in b else 1
+	var f := clampf(float(b.get("hp")) / float(max_hp), 0.0, 1.0)
+	var r := Rect2(Vector2((size.x - BOSS_W) * 0.5, size.y - 120.0), Vector2(BOSS_W, 16.0))
+	_canvas.draw_string(_font(), Vector2(0.0, r.position.y - 8.0), _boss_name, HORIZONTAL_ALIGNMENT_CENTER,
+			size.x, 24, UiKit.TEXT)
+	_canvas.draw_rect(r.grow(3), Color(0, 0, 0, 0.7))
+	_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), Color("#a0329b"))

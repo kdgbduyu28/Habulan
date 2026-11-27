@@ -57,6 +57,9 @@ var last_safe := Vector3.ZERO
 var last_ground_y := 0.0
 var facing := 0.0
 var invulnerable := false
+## Ward salt (a quick item): hits it still absorbs, while ward_time lasts.
+var ward_hits := 0
+var ward_time := 0.0
 
 var layout: LevelLayout = null
 var figure: Figure = null
@@ -233,6 +236,11 @@ func drop_carried() -> void:
 func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) -> void:
 	if state == State.DEAD or _iframes > 0.0 or invulnerable or _invuln_t > 0.0:
 		return
+	if ward_hits > 0 and ward_time > 0.0 and not (info is HitInfo and (info as HitInfo).unblockable):
+		ward_hits -= 1  # the ward salt takes the hit
+		if ward_hits <= 0:
+			ward_time = 0.0
+		return
 	if kit:
 		var res: String = kit.on_hit(info)
 		if res == "block" or res == "timed":
@@ -268,8 +276,18 @@ func revive(pos: Vector3) -> void:
 	_enter(State.IDLE)
 
 
+## Ward salt: absorbs the next `hits` hits within `seconds`.
+func arm_ward(hits: int, seconds: float) -> void:
+	ward_hits = maxi(0, hits)
+	ward_time = maxf(0.0, seconds)
+
+
 func _physics_process(delta: float) -> void:
 	vitals.tick(delta)
+	if ward_time > 0.0:
+		ward_time = maxf(0.0, ward_time - delta)
+		if ward_time <= 0.0:
+			ward_hits = 0
 	if vitals.focus != null:
 		vitals.focus.tick(delta)
 	_invuln_t = maxf(0.0, _invuln_t - delta)

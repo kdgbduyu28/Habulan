@@ -32,7 +32,9 @@
 		{"id": "imp3", "type": "enemy", "kind": "forest_imp", "at": [8, 6]},
 		{"id": "cam1", "type": "camera_volume", "at": [24, 6], "distance": 3.0},
 		{"id": "blk1", "type": "block", "weight": "heavy", "at": [18, 10]},
-		{"id": "exit", "type": "exit", "at": [9, 10]}
+		{"id": "exit", "type": "exit", "at": [9, 10]},
+		{"id": "obj_cp", "type": "objective", "text": "Reach the checkpoint", "at": [2, 3]},
+		{"id": "obj_exit", "type": "objective", "text": "Find the exit", "at": [9, 10]}
 	],
 	"links": []
 }

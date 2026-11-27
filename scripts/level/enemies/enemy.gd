@@ -420,6 +420,7 @@ func take_hit(info: HitInfo) -> void:
 	if not _alive:
 		return
 	hp -= info.damage
+	HUD3D.damage_number(self, lock_point(), info.damage)
 	poise -= info.stagger
 	if info.slow > 0.0:
 		apply_slow(info.slow, info.slow_time)

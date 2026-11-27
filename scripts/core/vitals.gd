@@ -14,9 +14,12 @@ var stamina_max := STAMINA_MAX
 var stamina := STAMINA_MAX
 ## Boy Teks only: Hero.setup creates it for the "teks" kit; null for the other heroes.
 var focus: Focus = null
+## Stamina regen multiplier while a kakanin boost lasts (boost_regen).
+var regen_mult := 1.0
 
 ## Seconds since the last spend. Starts past the delay so a fresh Vitals regenerates at once.
 var _since_spend := REGEN_DELAY
+var _boost_t := 0.0
 
 
 ## Hero damage: scaled by taken_mult, rounded up, at least 1 quarter (0 or less deals 0). Returns the quarters
@@ -71,10 +74,20 @@ func spend(cost: float) -> bool:
 	return true
 
 
+## Regen runs `mult` times faster for `seconds` (the kakanin snack).
+func boost_regen(mult: float, seconds: float) -> void:
+	regen_mult = maxf(1.0, mult)
+	_boost_t = maxf(0.0, seconds)
+
+
 ## Only the part of delta past REGEN_DELAY regenerates, capped at stamina_max.
 func tick(delta: float) -> void:
+	if _boost_t > 0.0:
+		_boost_t -= delta
+		if _boost_t <= 0.0:
+			regen_mult = 1.0
 	var before := _since_spend
 	_since_spend += delta
 	var regen_time := _since_spend - maxf(before, REGEN_DELAY)
 	if regen_time > 0.0:
-		stamina = minf(stamina_max, stamina + regen_time * REGEN)
+		stamina = minf(stamina_max, stamina + regen_time * REGEN * regen_mult)

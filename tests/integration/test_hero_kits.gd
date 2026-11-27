@@ -406,3 +406,34 @@ func test_loadout_reaches_kit_stats() -> void:
 	assert_eq(kit.out_damage(0), 0, "zero-damage hits stay zero")
 	level.hero.damage_mult = 0.01
 	assert_eq(kit.out_damage(5), 1, "a real hit never rounds down to 0")
+
+
+func test_hud_objective_from_marker() -> void:
+	await _load("totoy")
+	assert_eq(level.hud.objective_text(), "Reach the checkpoint", "the first objective marker's text")
+	var cp_at: Vector3 = level._marker_pos(level.layout.marker("obj_cp"))
+	assert_lt((level.hud.compass_target() as Vector3).distance_to(cp_at), 0.01, "the compass points at it")
+	level.hero.global_position = cp_at + Vector3.UP * 0.05
+	await wait_physics_frames(2)
+	assert_eq(level.hud.objective_text(), "Find the exit", "reached: the next marker")
+	var exit_at: Vector3 = level._marker_pos(level.layout.marker("obj_exit"))
+	assert_lt((level.hud.compass_target() as Vector3).distance_to(exit_at), 0.01)
+	var b := Compass.bearing(Vector3(0, 0, -1), Vector3.ZERO, Vector3(1, 0, 0))
+	assert_almost_eq(b, PI / 2.0, 0.001, "right is positive")
+	assert_almost_eq(Compass.offset(b), Compass.WIDTH / 2.0, 0.001)
+
+
+func test_damage_numbers_toggle() -> void:
+	await _load("totoy")
+	var old: Variant = Game.save.settings.get("damage_numbers", false)
+	var e := level.spawn_enemy("forest_imp", level.hero.global_position + Vector3(0, 0, -3))
+	await wait_physics_frames(1)
+	var info := HitInfo.new()
+	info.damage = 1
+	Game.save.settings["damage_numbers"] = false
+	e.take_hit(info)
+	assert_eq(get_tree().get_nodes_in_group(HUD3D.NUMBER_GROUP).size(), 0, "off by default")
+	Game.save.settings["damage_numbers"] = true
+	e.take_hit(info)
+	assert_eq(get_tree().get_nodes_in_group(HUD3D.NUMBER_GROUP).size(), 1, "one number per hit")
+	Game.save.settings["damage_numbers"] = old
