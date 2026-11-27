@@ -4,7 +4,7 @@ extends RefCounted
 
 const MUST_BE_WALKABLE: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "chest", "heart", "folklore",
-	"npc", "quest_item", "trap", "secret", "key_item",
+	"npc", "quest_item", "trap", "secret", "key_item", "encounter",
 ]
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
@@ -31,6 +31,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 			if not l.is_walkable(at.x, at.y):
 				out.append("%s '%s' at [%d, %d] is not on a walkable cell"
 						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
+	_check_encounters(l, out)
 	for link in l.links:
 		var known := true
 		for end in (link as Array):
@@ -135,6 +136,21 @@ static func trail_overrides(l: LevelLayout) -> Dictionary:
 		if open_cell is Dictionary:
 			o[_cell_of(m)] = open_cell
 	return o
+
+
+## An encounter's `enemies` must name enemy markers and its `gates` gate markers.
+static func _check_encounters(l: LevelLayout, out: PackedStringArray) -> void:
+	for e in l.markers_of("encounter"):
+		var eid := str((e as Dictionary).get("id", ""))
+		for pair in [["enemies", "enemy"], ["gates", "gate"]]:
+			var ids: Variant = (e as Dictionary).get(pair[0], [])
+			if not ids is Array:
+				out.append("encounter '%s' %s must be a list of ids" % [eid, pair[0]])
+				continue
+			for id in (ids as Array):
+				var m := l.marker(str(id))
+				if m.is_empty() or str(m.get("type", "")) != pair[1]:
+					out.append("encounter '%s' names '%s', which is not a %s marker" % [eid, str(id), pair[1]])
 
 
 ## A link runs from a source marker to a gate.

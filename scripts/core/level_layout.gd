@@ -19,7 +19,7 @@ const MARKER_TYPES: PackedStringArray = [
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
 	"lantern", "hut", "rock", "log", "shrine_stone",
 	"npc", "quest_item", "trap", "secret",
-	"spirit_lantern_post", "key_item", "lever",
+	"spirit_lantern_post", "key_item", "lever", "encounter",
 ]
 
 var id: String = ""

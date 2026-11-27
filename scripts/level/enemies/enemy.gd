@@ -37,6 +37,8 @@ var poise: int = 1
 var size_mult := 1.0
 ## The hero; set by Level.
 var target: Node3D = null
+## An `elite: true` enemy marker: an "Elite" label, and Level shows the boss bar in range.
+var elite := false
 
 var _def: Dictionary = {}
 var _def_fast: Dictionary = {}
@@ -103,6 +105,24 @@ func state() -> String:
 ## Current speed multiplier (resin slows it below 1).
 func speed_mult() -> float:
 	return _slow_mult if _slow_t > 0.0 else 1.0
+
+
+## Marks it as the level's elite: an "Elite" label over it (Level shows its boss bar in range).
+func mark_elite() -> void:
+	if elite:
+		return
+	elite = true
+	var l := Label3D.new()
+	l.name = "EliteLabel"
+	l.text = "Elite"
+	l.modulate = Color("#e0a526")
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 44
+	l.outline_size = 10
+	l.pixel_size = 0.01
+	l.position = Vector3(0, 2.0 * size_mult, 0)
+	add_child(l)
 
 
 ## Starts chasing now, seen or not (a nest spawn, a scripted moment, tests).

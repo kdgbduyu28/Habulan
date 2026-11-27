@@ -215,6 +215,8 @@ func take_hit(info: HitInfo) -> void:
 	super.take_hit(info)
 	if _alive and info.element == "spark":
 		_spark_t = SPARK_TIME
+	if _alive and _state == "idle":
+		_enter("stalk")  # a long shot from outside its range still starts the fight
 
 
 ## A Totoy timed block during the dive staggers it (it falls into the recover window after).

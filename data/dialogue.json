@@ -345,5 +345,22 @@
    "portrait": "tao",
    "text": "Same prices as the camp. I carried the cart all this way myself, so no haggling."
   }
+ ],
+ "intro_1_1": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Can you hear me, children? The radio crackles, but it works."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "This is the old footpath. Villagers walked it to market for a hundred years before the imps moved in."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Follow the stones, mind the ledges, and keep your guard up. The clearing at the end is where they gather."
+  }
  ]
 }

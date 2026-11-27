@@ -12,6 +12,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	get_tree().paused = false
+	_restore_save()
 
 
 func test_dev_room_validates() -> void:
@@ -90,3 +91,118 @@ func test_focus_out_pauses_and_releases() -> void:
 	level.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert_true(get_tree().paused)
 	assert_eq(level.touch.active_fingers(), 0)
+
+
+# --- Plan 4 Task 6: intros, objective chains, encounters, elites ------------------------------
+
+
+var _flow_real_save: SaveGame = null
+
+
+## Swaps in a fresh Game.save (put back by _restore_save) and loads test-flow. `seen_intro`
+## marks the intro as played so it doesn't pause the level.
+func _flow(seen_intro := true) -> void:
+	if _flow_real_save == null:
+		_flow_real_save = Game.save
+	Game.save = SaveGame.new()
+	if seen_intro:
+		Game.save.seen["intro_1_1"] = true
+	level.load_level("test-flow", "totoy")
+	await wait_physics_frames(2)
+
+
+func _restore_save() -> void:
+	get_tree().paused = false
+	if _flow_real_save != null:
+		Game.save = _flow_real_save
+		_flow_real_save = null
+
+
+func _to_cell(col: int, row: int) -> void:
+	level.hero.global_position = level.layout.world_pos(float(col), float(row)) + Vector3.UP * 0.05
+	level.hero.velocity = Vector3.ZERO
+
+
+func test_flow_fixture_validates() -> void:
+	var errors := LayoutValidator.validate(LevelLayout.parse(Db.level("test-flow")))
+	assert_eq(errors.size(), 0, "validator errors: %s" % ", ".join(errors))
+	var bad := (Db.level("test-flow") as Dictionary).duplicate(true)
+	(bad.markers as Array).append({"id": "enc2", "type": "encounter", "enemies": ["nobody"], "gates": ["imp1"], "at": [9, 2]})
+	var errs := LayoutValidator.validate(LevelLayout.parse(bad))
+	assert_eq(errs.size(), 2, "unknown ids and wrong types are reported: %s" % ", ".join(errs))
+
+
+func test_intro_dialogue_once() -> void:
+	await _flow(false)
+	assert_not_null(level.dialogue_box, "the intro plays on the first load")
+	assert_true(get_tree().paused, "over the paused level")
+	assert_true(Game.save.seen.has("intro_1_1"), "remembered in save.seen")
+	level.dialogue_box.skip()
+	assert_null(level.dialogue_box)
+	assert_false(get_tree().paused)
+	level.load_level("test-flow", "totoy")
+	await wait_physics_frames(1)
+	assert_null(level.dialogue_box, "not again for this save")
+	assert_false(get_tree().paused)
+	_restore_save()
+
+
+func test_objectives_advance() -> void:
+	await _flow()
+	assert_eq(level.objectives.size(), 2)
+	assert_eq(str((level.objectives[0] as Dictionary).id), "obj_a", "ordered by `order`")
+	assert_eq(level.hud.objective_text(), "Follow the footpath")
+	assert_lt((level.hud.compass_target() as Vector3).distance_to(level.layout.world_pos(3.0, 2.0)), 0.1,
+			"the compass follows the active one")
+	_to_cell(1, 1)
+	await wait_physics_frames(2)
+	assert_eq(level.objective_index, 0, "4 m away: not yet")
+	_to_cell(4, 2)
+	await wait_physics_frames(2)
+	assert_eq(level.objective_index, 1, "within 3 m the next becomes active")
+	assert_eq(level.hud.objective_text(), "Enter the clearing")
+	assert_lt((level.hud.compass_target() as Vector3).distance_to(level.layout.world_pos(8.0, 2.0)), 0.1)
+	_restore_save()
+
+
+func test_encounter_locks_and_releases() -> void:
+	await _flow()
+	var gate := level.world.get_node("Objects/enc_gate") as Gate
+	assert_true(gate.is_open(), "an encounter gate rests open")
+	var imp1 := level.get_node("Enemies/imp1") as Enemy
+	var imp2 := level.get_node("Enemies/imp2") as Enemy
+	level.get_node("Enemies/big").queue_free()  # not part of the encounter; keep the hero alive
+	assert_eq(imp1.state(), "idle")
+	_to_cell(8, 2)
+	await wait_physics_frames(2)
+	assert_eq(str(level.encounters[0].state), "active")
+	assert_ne(imp1.state(), "idle", "the listed enemies wake")
+	assert_ne(imp2.state(), "idle")
+	await wait_seconds(Gate.OPEN_TIME + 0.3)
+	assert_false(gate.is_open(), "the gate shuts behind the hero")
+	imp1.die()
+	await wait_seconds(Enemy.DEATH_TIME + 0.2)
+	assert_false(gate.is_open(), "still shut with one left")
+	imp2.die()
+	await wait_seconds(Enemy.DEATH_TIME + 0.2)
+	assert_eq(str(level.encounters[0].state), "done")
+	await wait_physics_frames(2)
+	assert_true(gate.is_open(), "open again once every listed enemy is dead")
+	_restore_save()
+
+
+func test_elite_shows_boss_bar() -> void:
+	await _flow()
+	var big := level.get_node("Enemies/big") as Enemy
+	assert_true(big.elite)
+	assert_not_null(big.get_node_or_null("EliteLabel"), "an Elite label")
+	assert_eq((big.get_node("EliteLabel") as Label3D).text, "Elite")
+	assert_null(level.hud.boss_node(), "no bar out of range")
+	_to_cell(8, 1)
+	await wait_physics_frames(2)
+	assert_eq(level.hud.boss_node(), big, "the boss bar while it is in range")
+	assert_eq(big.max_hp, int(Db.enemy("root_husk_elite").hp))
+	_to_cell(1, 2)
+	await wait_physics_frames(2)
+	assert_null(level.hud.boss_node(), "gone when the hero leaves")
+	_restore_save()

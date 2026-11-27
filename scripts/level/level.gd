@@ -10,7 +10,9 @@ const PAUSE_COOLDOWN := 0.25
 const SPAWN_LIFT := 0.05
 const DROP_SPREAD := 0.6
 ## Flat distance at which the current objective marker counts as reached.
-const OBJECTIVE_REACH := 2.5
+const OBJECTIVE_REACH := 3.0
+## An elite's boss bar shows while the hero is this close.
+const ELITE_RANGE := 12.0
 ## Enemy brains Level can spawn (spirit_nest and bosses come from their own markers).
 const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged", "boss_aswang"]
 
@@ -43,6 +45,10 @@ var _lantern_cd := 0.0
 ## Objects whose marker has `hidden_until_boss` (the boss arena's heart, key item and exit):
 ## switched off until the boss dies.
 var _held_back: Array[Node] = []
+## `elite: true` enemies (boss bar in range).
+var _elites: Array[Enemy] = []
+## Encounter triggers: [{marker, cell: Vector2i, state: "idle" | "active" | "done"}].
+var encounters: Array[Dictionary] = []
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -113,9 +119,24 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 	_wire_objects()
 	_wire_puzzles()
 	_add_ui()
+	_wire_encounters()
 	if not resume.is_empty():
 		_apply_resume(resume)
 	_loaded = true
+	_play_intro()
+
+
+## The level's `intro_dialogue`, once per save (save.seen) when the level first loads.
+func _play_intro() -> void:
+	var id := str(layout.data.get("intro_dialogue", "")) if layout != null else ""
+	var s := _save()
+	if id == "" or s == null or s.seen.has(id) or not Db.dialogue().has(id):
+		return
+	s.seen[id] = true
+	var g := get_node_or_null("/root/Game")
+	if g != null and g.has_method("persist"):
+		g.call("persist")
+	play_dialogue(id)
 
 
 ## The Game autoload's save, or null (no autoload).
@@ -222,6 +243,14 @@ func _clear() -> void:
 				(n as NavigationRegion3D).enabled = false
 			n.queue_free()
 	_built.clear()
+	for n in [dialogue_box, tao_layer]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+			if is_inside_tree():
+				get_tree().paused = false
+	dialogue_box = null
+	tao_layer = null
+	_lantern_cd = 0.0
 	_dying = false
 	cleared = false
 	elapsed = 0.0
@@ -320,6 +349,7 @@ func _loadout_for(hero_id: String) -> Loadout:
 
 
 func _spawn_enemies() -> void:
+	_elites.clear()
 	_enemies = Node3D.new()
 	_enemies.name = "Enemies"
 	_own(_enemies)
@@ -329,6 +359,9 @@ func _spawn_enemies() -> void:
 		e.name = str(m.get("id", "enemy"))
 		if e.has_method("configure"):
 			e.call("configure", m)
+		if bool(m.get("elite", false)):
+			e.mark_elite()
+			_elites.append(e)
 
 
 ## Spawns one enemy of `kind` at world `pos`, picking its class by the definition's `brain`
@@ -758,7 +791,7 @@ func _add_ui() -> void:
 	hud = HUD3D.new()
 	_own(hud)
 	hud.setup(hero, lock_on, follow_cam.camera)
-	objectives = layout.markers_of("objective")
+	objectives = sorted_objectives(layout)
 	objective_index = 0
 	_update_objective()
 	var labels := button_labels()
@@ -812,6 +845,7 @@ func _physics_process(delta: float) -> void:
 		if _lantern_cd <= 0.0:
 			_refresh_quick()
 	_tick_objective()
+	_tick_encounters()
 	_tick_boss_bar()
 
 
@@ -857,7 +891,22 @@ func _update_objective() -> void:
 		hud.set_compass_target(Vector3.ZERO, false)
 
 
-## Reaching the current objective marker moves on to the next one.
+## The `objective` markers in order: by `order` when given, else as listed.
+static func sorted_objectives(l: LevelLayout) -> Array:
+	var list: Array = []
+	var i := 0
+	for m in l.markers_of("objective"):
+		list.append([float((m as Dictionary).get("order", i)), i, m])
+		i += 1
+	list.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var out: Array = []
+	for e in list:
+		out.append(e[2])
+	return out
+
+
+## Reaching the current objective marker (within OBJECTIVE_REACH) moves on to the next one.
 func _tick_objective() -> void:
 	if objective_index >= objectives.size():
 		return
@@ -925,16 +974,116 @@ func use_lantern() -> bool:
 	return true
 
 
-## A woken spirit nest gets the boss bar (Plan 4's bosses call hud.show_boss themselves).
+## A woken spirit nest gets the boss bar, and so does an elite while the hero is within
+## ELITE_RANGE (the Aswang calls hud.show_boss itself).
 func _tick_boss_bar() -> void:
-	if hud == null or hud.boss_node() != null or world == null:
+	if hud == null or world == null or hero == null:
 		return
+	var shown := hud.boss_node()
+	if shown is Enemy and (shown as Enemy).elite:
+		if _flat_dist(shown as Node3D) > ELITE_RANGE:
+			hud.hide_boss()
+		return
+	if shown != null:
+		return
+	for e in _elites:
+		if is_instance_valid(e) and e.is_alive() and _flat_dist(e) <= ELITE_RANGE:
+			hud.show_boss(str(Db.enemy(e.kind).get("name", e.kind)), e)
+			return
 	for obj in world.get_node("Objects").get_children():
 		if obj is SpiritNest:
 			var n := obj as SpiritNest
 			if n.is_alive() and n.rules != null and n.rules.started:
 				hud.show_boss("Spirit nest", n)
 				return
+
+
+func _flat_dist(n: Node3D) -> float:
+	var d := n.global_position - hero.global_position
+	d.y = 0.0
+	return d.length()
+
+
+# --- encounters ------------------------------------------------------------------------------
+
+## Encounter gates rest open (the solver treats them as open too).
+func _wire_encounters() -> void:
+	encounters.clear()
+	for item in layout.markers_of("encounter"):
+		var m: Dictionary = item
+		encounters.append({"marker": m, "cell": LevelBuilder._marker_cell(m), "state": "idle"})
+		for g in _encounter_gates(m):
+			g.hold_open(true)
+
+
+func _encounter_gates(m: Dictionary) -> Array[Gate]:
+	var out: Array[Gate] = []
+	var ids: Variant = m.get("gates", [])
+	if world == null or not ids is Array:
+		return out
+	for id in (ids as Array):
+		var g := world.get_node("Objects").get_node_or_null(NodePath(str(id)))
+		if g is Gate:
+			out.append(g as Gate)
+	return out
+
+
+func _encounter_enemies(m: Dictionary) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	var ids: Variant = m.get("enemies", [])
+	if _enemies == null or not is_instance_valid(_enemies) or not ids is Array:
+		return out
+	for id in (ids as Array):
+		var e := _enemies.get_node_or_null(NodePath(str(id)))
+		if e is Enemy:
+			out.append(e as Enemy)
+	return out
+
+
+## Stepping onto an encounter's cell wakes its enemies and shuts its gates behind the hero;
+## the gates open again once every listed enemy is dead.
+func _tick_encounters() -> void:
+	if encounters.is_empty() or hero == null or layout == null:
+		return
+	var here := Vector2i(floori(hero.global_position.x / layout.cell), floori(hero.global_position.z / layout.cell))
+	for enc in encounters:
+		var m: Dictionary = enc.marker
+		match str(enc.state):
+			"idle":
+				if here == (enc.cell as Vector2i):
+					var alive := _living(_encounter_enemies(m))
+					if alive.is_empty():
+						enc.state = "done"
+						continue
+					enc.state = "active"
+					for e in alive:
+						e.alert()
+					for g in _encounter_gates(m):
+						g.hold_closed()
+					_toast("Ambush!")
+			"active":
+				if _living(_encounter_enemies(m)).is_empty():
+					enc.state = "done"
+					for g in _encounter_gates(m):
+						g.hold_open()
+
+
+func _living(list: Array[Enemy]) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for e in list:
+		if is_instance_valid(e) and e.is_alive():
+			out.append(e)
+	return out
+
+
+## A death mid-fight respawns the hero outside: the gates open again and the encounter
+## re-arms (its enemies keep their state).
+func _reset_encounters() -> void:
+	for enc in encounters:
+		if str(enc.state) == "active":
+			enc.state = "idle"
+			for g in _encounter_gates(enc.marker):
+				g.hold_open()
 
 
 ## Short label for the touch Use button: the target's prompt(), else "Push" or "Use".
@@ -1030,6 +1179,7 @@ func _tick_death(delta: float) -> void:
 func _respawn_hero() -> void:
 	hero.input = input
 	hero.revive(respawn.origin + Vector3.UP * SPAWN_LIFT)
+	_reset_encounters()
 	for obj in world.get_node("Objects").get_children():
 		if obj is PushableBlock:
 			(obj as PushableBlock).reset()

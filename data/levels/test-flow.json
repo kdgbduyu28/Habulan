@@ -1,0 +1,25 @@
+{
+	"id": "test-flow", "name": "Test Flow", "cell": 2.0, "kill_y": -10.0, "extras_required": false,
+	"intro_dialogue": "intro_1_1",
+	"notes": "Test fixture for tests/integration/test_level_flow.gd, Plan 4 Task 6 (not a playable room). West room (cols 1-5) with the start (1, 2) and the first objective (3, 2); a wall at col 6 with one opening (6, 2) holding the encounter gate enc_gate; the east clearing (cols 7-12) with the encounter trigger (8, 2), two imps (11, 1) and (11, 3) it wakes, the second objective (8, 2), the exit (12, 2) and an elite husk (12, 3) that is not part of the encounter. The intro plays once per save.",
+	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, " ": null},
+	"grid": [
+		"##############",
+		"#.....#......#",
+		"#............#",
+		"#.....#......#",
+		"##############"
+	],
+	"markers": [
+		{"id": "start", "type": "start", "at": [1, 2], "facing": -90},
+		{"id": "exit", "type": "exit", "at": [12, 2]},
+		{"id": "obj_b", "type": "objective", "order": 2, "text": "Enter the clearing", "at": [8, 2]},
+		{"id": "obj_a", "type": "objective", "order": 1, "text": "Follow the footpath", "at": [3, 2]},
+		{"id": "enc_gate", "type": "gate", "at": [6, 2]},
+		{"id": "ambush", "type": "encounter", "enemies": ["imp1", "imp2"], "gates": ["enc_gate"], "at": [8, 2]},
+		{"id": "imp1", "type": "enemy", "kind": "forest_imp", "at": [11, 1]},
+		{"id": "imp2", "type": "enemy", "kind": "forest_imp", "at": [11, 3]},
+		{"id": "big", "type": "enemy", "kind": "root_husk_elite", "elite": true, "at": [12, 3]}
+	],
+	"links": []
+}
