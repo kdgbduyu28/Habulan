@@ -16,7 +16,7 @@ const FOCUS_COLOR := Color("#6b3fa0")
 const FOCUS_FLASH := 0.12  ## one white flash; two of them, FOCUS_FLASH apart
 const CHIP_DIM := Color(0.6, 0.6, 0.6, 0.6)
 const QUICK_COLORS := {"rice_cake": Color("#f2efe6"), "kakanin": Color("#a0629c"),
-		"ward_salt": Color("#9fd8ff"), "lantern_oil": Color("#e0a526")}
+		"ward_salt": Color("#9fd8ff"), "lantern_oil": Color("#e0a526"), "spirit_lantern": Color("#9fe8ff")}
 const BOSS_W := 520.0
 const NUMBER_RISE := 0.8
 const NUMBER_TIME := 0.6
@@ -449,6 +449,15 @@ func _draw_quick(size: Vector2) -> void:
 		var n := int(e.get("count", 0))
 		var col: Color = QUICK_COLORS.get(id, UiKit.MUTED)
 		_canvas.draw_circle(c, r.size.x * 0.5, Color(0, 0, 0, 0.5))
+		if bool(e.get("lantern", false)):
+			# The Spirit Lantern: a fixed entry (no count), dimmed while it cools down.
+			var ready := bool(e.get("ready", true))
+			_canvas.draw_circle(c, r.size.x * 0.32, col if ready else col.darkened(0.65))
+			_canvas.draw_string(_font(), c + Vector2(-r.size.x * 0.5, 8.0), "L",
+					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, UiKit.BG)
+			_canvas.draw_string(_font(), r.position + Vector2(0.0, -4.0), "3",
+					HORIZONTAL_ALIGNMENT_LEFT, 20, 14, UiKit.MUTED)
+			continue
 		if id == "":
 			_canvas.draw_arc(c, r.size.x * 0.5 - 2.0, 0.0, TAU, 32, Color(1, 1, 1, 0.25), 2.0)
 			continue

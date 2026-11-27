@@ -6,6 +6,44 @@ extends RefCounted
 ## and boosts its regen (regen_mult for regen_time s), ward_hits arms the ward salt for
 ## ward_time s. An empty slot, or an item that would do nothing (a rice cake at full hearts),
 ## is not used.
+##
+## The Spirit Lantern (Plan 4) is a key item in save.upgrades, not a consumable: once owned it
+## is a fixed extra quick entry (quick_3) that never uses a consumable slot. Using it reveals
+## every "hidden" node within LANTERN_RADIUS for LANTERN_TIME, then cools down for
+## LANTERN_COOLDOWN (Level keeps the timer). Every hero can use it.
+
+const LANTERN_ID := "spirit_lantern"
+const LANTERN_RADIUS := 6.0
+const LANTERN_TIME := 8.0
+const LANTERN_COOLDOWN := 12.0
+
+
+static func owns_lantern(save: SaveGame) -> bool:
+	return save != null and save.upgrades.has(LANTERN_ID)
+
+
+## Reveals the "hidden" nodes (slabs, chests, extras, waterfalls) within LANTERN_RADIUS of `at`
+## for LANTERN_TIME. Returns how many it reached.
+static func lantern_reveal(tree: SceneTree, at: Vector3, layout: LevelLayout) -> int:
+	var n := 0
+	if tree == null:
+		return n
+	for node in tree.get_nodes_in_group("hidden"):
+		if node is Node3D and node.has_method("reveal") and within(node as Node3D, at, LANTERN_RADIUS, layout):
+			node.call("reveal", LANTERN_TIME)
+			n += 1
+	return n
+
+
+## Distance check against the node, or any cell of a HiddenPlatform.
+static func within(n: Node3D, at: Vector3, r: float, layout: LevelLayout) -> bool:
+	if n is HiddenPlatform and layout != null:
+		var hp := n as HiddenPlatform
+		for c in hp.cells:
+			if layout.world_pos(float(c.x), float(c.y), float(hp.h)).distance_to(at) <= r:
+				return true
+		return false
+	return n.global_position.distance_to(at) <= r
 
 
 ## The item id in `hero`'s quick slot `slot`, or "".

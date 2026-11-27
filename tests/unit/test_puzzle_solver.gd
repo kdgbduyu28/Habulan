@@ -199,3 +199,61 @@ func test_rope_switch_only_nene() -> void:
 	assert_false(_reaches(l, "totoy", Vector2i(1, 3)), "the lid can't pull a rope")
 	assert_true(_reaches(l, "nene", Vector2i(1, 3)))
 	assert_false(_reaches(l, "teks", Vector2i(1, 3)), "nor can a spell")
+
+
+# --- lantern routes (Plan 4 Task 3) ---------------------------------------------------------------
+
+
+## Start (1,1), exit (5,1) on row 1; row 2 void at (2..4) with a lantern route to a pocket.
+func _lantern_room(exit_behind: bool) -> LevelLayout:
+	var markers: Array = [
+		_m("start", "start", 1, 1),
+		_m("route", "hidden", 3, 2, {"lantern": true, "cells": [[2, 2], [3, 2], [4, 2]], "h": 0}),
+	]
+	var grid: Array
+	if exit_behind:
+		# The exit sits only past the lantern route: it is on the main path.
+		grid = ["#######", "#.#####", "#   ..#", "#######"]
+		markers.append(_m("exit", "exit", 5, 2))
+		grid[2] = "#.   .#"
+	else:
+		grid = ["#######", "#.....#", "#.   .#", "#######"]
+		markers.append(_m("exit", "exit", 5, 1))
+	return _lay(grid, markers)
+
+
+func test_lantern_route_never_main_path() -> void:
+	var side := _lantern_room(false)
+	var errs := LayoutValidator.validate(side)
+	assert_false(_has_error(errs, "is on the main path"), "a side route is fine: %s" % ", ".join(errs))
+	var main := _lantern_room(true)
+	var errs2 := LayoutValidator.validate(main)
+	assert_true(_has_error(errs2, "lantern route 'route' is on the main path"),
+			"the exit must never depend on a lantern route: %s" % ", ".join(errs2))
+	assert_true(_has_error(errs2, "exit unreachable for totoy"), "and the other heroes are stuck")
+	# Without the lantern (the validator's main checks) no non-revealing hero walks it.
+	assert_false((PuzzleSolver.solve(main, _p("nene")).reached as Dictionary).has(Vector2i(3, 2)))
+
+
+func test_lantern_route_reachable_with_lantern() -> void:
+	var l := _lantern_room(false)
+	for hero in ["totoy", "nene"]:
+		assert_false(_reaches(l, hero, Vector2i(3, 2)), "%s can't cross without the lantern" % hero)
+		var lit := PuzzleSolver.solve(l, _p(hero), {"has_lantern": true})
+		assert_true((lit.reached as Dictionary).has(Vector2i(3, 2)), "%s crosses with the lantern" % hero)
+	assert_true(_reaches(l, "teks", Vector2i(3, 2)), "Teks's reveal works on it too")
+	var cut := PuzzleSolver.solve(l, _p("teks"), {"without": {"route": true}})
+	assert_false((cut.reached as Dictionary).has(Vector2i(3, 2)), "without drops it")
+	var errs := LayoutValidator.validate(l)
+	assert_false(_has_error(errs, "can't be reached with the Spirit Lantern"), ", ".join(errs))
+	# A lantern route nobody can get to is reported.
+	var lost := _lay(["#######", "#.....#", "####  #", "#######"], [
+		_m("start", "start", 1, 1), _m("exit", "exit", 5, 1),
+		_m("route", "hidden", 4, 3, {"lantern": true, "cells": [[4, 3]], "h": 0}),
+	])
+	assert_true(_has_error(LayoutValidator.validate(lost), "lantern route 'route' can't be reached"))
+	# A hidden extra counts as collectable with the lantern.
+	var ex := {"id": "x", "type": "extra", "hero": "totoy", "hidden": true, "at": [1, 1]}
+	var solved := PuzzleSolver.solve(l, _p("totoy"))
+	assert_false(PuzzleSolver.collectable(l, _p("totoy"), ex, solved))
+	assert_true(PuzzleSolver.collectable(l, _p("totoy"), ex, solved, true))

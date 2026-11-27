@@ -18,7 +18,7 @@ const MARKER_TYPES: PackedStringArray = [
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
 	"lantern", "hut", "rock", "log", "shrine_stone",
-	"npc", "quest_item", "trap",
+	"npc", "quest_item", "trap", "secret",
 ]
 
 var id: String = ""

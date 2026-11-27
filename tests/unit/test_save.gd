@@ -227,3 +227,19 @@ func test_story_slows_windup() -> void:
 	assert_almost_eq(float(Db.enemy("forest_imp").windup), base, 0.0001, "the Db cache is untouched")
 	assert_almost_eq(Loadout.build(Game.save, "totoy").taken_mult, 0.75 * 0.5, 0.0001, "and damage taken x0.5")
 	Game.save.settings["difficulty"] = old
+
+
+func test_flags_round_trip() -> void:
+	var s := SaveGame.new()
+	assert_eq(s.flags, {}, "a new save has no flags")
+	s.flags = {"shortcut_1_4": true, "off": false}
+	var back := _json_trip(s)
+	assert_eq(back.flags, {"shortcut_1_4": true}, "set flags come back; false ones are dropped")
+	var r := LevelResult.make("1-4", "nene")
+	r.set_flag("shortcut_1_4")
+	r.outcome = "quit"
+	var fresh := SaveGame.new()
+	r.apply(fresh)
+	assert_true(fresh.flags.has("shortcut_1_4"), "a run's flags apply on any outcome")
+	assert_true(LevelResult.from_dict(r.to_dict()).flags.has("shortcut_1_4"), "and survive a resume record")
+	assert_false(fresh._extra_keys.has("flags"), "flags is a known key")

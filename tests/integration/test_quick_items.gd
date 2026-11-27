@@ -63,3 +63,61 @@ func test_ward_salt_absorbs_next_hit() -> void:
 	assert_eq(level.hero.ward_hits, 0, "used up")
 	level.hero.take_damage(2, level.hero.global_position + Vector3(0, 0, -1))
 	assert_lt(level.hero.vitals.quarters, full, "the next hit lands")
+
+
+# --- the Spirit Lantern (Plan 4 Task 3) --------------------------------------------------------
+
+
+func _lantern_ids() -> Array:
+	var out: Array = []
+	for e in level.hud.quick_slots():
+		out.append(str((e as Dictionary).get("id", "")))
+	return out
+
+
+func test_spirit_lantern_hidden_until_owned() -> void:
+	assert_false(level.has_lantern())
+	assert_does_not_have(_lantern_ids(), "spirit_lantern", "no lantern entry before it is owned")
+	assert_eq(level.touch.lantern_slot, -1, "and no touch button")
+	assert_false(level.use_lantern(), "can't be used before it is owned")
+	Game.save.upgrades["spirit_lantern"] = true
+	level.load_level("dev-room", "nene")
+	await wait_physics_frames(1)
+	assert_true(level.has_lantern())
+	assert_has(_lantern_ids(), "spirit_lantern", "a fixed extra entry once owned")
+	var slots := Upgrades.quick_slots(Game.save)
+	assert_eq(level.hud.quick_slots().size(), mini(2, slots) + 1, "beside the consumable slots, not in one")
+	assert_eq(level.touch.quick_count, mini(2, slots), "consumable buttons unchanged")
+	assert_eq(level.touch.lantern_slot, mini(2, slots), "the lantern button sits after them")
+	assert_eq(QuickItems.slot_item(Game.save, "nene", 0), "", "it never takes a consumable slot")
+
+
+func test_spirit_lantern_reveals_6m_8s_cooldown_12() -> void:
+	Game.save.upgrades["spirit_lantern"] = true
+	level.load_level("test-puzzles", "totoy")
+	await wait_physics_frames(1)
+	var hid := level.world.get_node("Objects/hid") as HiddenPlatform
+	assert_false(hid.is_revealed())
+	# 14 m away: out of reach.
+	level.hero.global_position = level.layout.world_pos(1.0, 1.0) + Vector3.UP * 0.05
+	assert_true(level.use_lantern())
+	assert_false(hid.is_revealed(), "beyond 6 m nothing shows")
+	assert_almost_eq(level.lantern_cooldown(), QuickItems.LANTERN_COOLDOWN, 0.001, "12 s cooldown")
+	assert_eq(QuickItems.LANTERN_COOLDOWN, 12.0)
+	level.hero.global_position = level.layout.world_pos(6.0, 4.0) + Vector3.UP * 0.05
+	assert_false(level.use_lantern(), "still cooling down")
+	assert_false(hid.is_revealed())
+	assert_false(bool((level.hud.quick_slots().back() as Dictionary).ready), "the chip is dimmed")
+	level._lantern_cd = 0.02
+	await wait_physics_frames(3)
+	assert_true(bool((level.hud.quick_slots().back() as Dictionary).ready), "ready again")
+	assert_true(level.use_lantern(), "usable again after the cooldown")
+	assert_true(hid.is_revealed(), "within 6 m it reveals the hidden path")
+	assert_true(hid.is_solid())
+	assert_almost_eq(hid._reveal_t, QuickItems.LANTERN_TIME, 0.05, "for 8 s")
+	assert_eq(QuickItems.LANTERN_RADIUS, 6.0)
+	assert_eq(QuickItems.LANTERN_TIME, 8.0)
+	# Teks's reveal stays stronger: 8 m and 10 s.
+	var teks := Db.hero_def("teks").kit_stats as Dictionary
+	assert_gt(float(teks.reveal_radius), QuickItems.LANTERN_RADIUS)
+	assert_gt(float(teks.reveal_time), QuickItems.LANTERN_TIME)

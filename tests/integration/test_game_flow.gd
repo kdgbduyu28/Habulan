@@ -182,3 +182,45 @@ func test_clear_banks_and_drops_resume() -> void:
 	assert_eq(Game.last_scene_request, Game.LOBBY, "Continue only leaves")
 	assert_eq(Game.save.wallet.gold, 4, "applied once")
 	assert_eq(int((Game.save.level_stats["dev-room"] as Dictionary).attempts), 1)
+
+
+func test_flag_gate_open_on_replay() -> void:
+	await _level("test-lantern")
+	var gate := level.world.get_node("Objects/short_gate") as Gate
+	assert_eq(gate.flag, "test_shortcut")
+	await wait_physics_frames(2)
+	assert_false(gate.is_open(), "closed on a first run")
+	(level.world.get_node("Objects/sw_flag") as Switch).take_hit(_melee())
+	assert_true(level.result.flags.has("test_shortcut"), "the switch sets the flag on the result")
+	assert_false(Game.save.flags.has("test_shortcut"), "not in the save before the run ends")
+	level.pause()
+	level._pause_menu.quit_pressed.emit()
+	assert_true(Game.save.flags.has("test_shortcut"), "applied on any outcome (a quit here)")
+	await _level("test-lantern")
+	var again := level.world.get_node("Objects/short_gate") as Gate
+	assert_true(again.is_open(), "open at load on the replay")
+	assert_eq(again.collision_layer, 0, "and passable at once")
+	await wait_physics_frames(3)
+	assert_true(again.is_open(), "it stays open with no sources")
+
+
+func test_secret_marker_counts_once() -> void:
+	await _level("test-lantern")
+	var stone := level.world.get_node("Objects/sec_test") as Pickup
+	assert_eq(stone.kind, "secret")
+	stone.collect()
+	assert_has(Array(level.result.secrets), "sec_test")
+	assert_has(Array(level.result.opened), "sec_test")
+	level.pause()
+	level._pause_menu.quit_pressed.emit()
+	assert_true(Game.save.secrets.has("test-lantern:sec_test"))
+	await _level("test-lantern")
+	assert_null(level.world.get_node_or_null("Objects/sec_test"), "not rebuilt")
+
+
+func _melee() -> HitInfo:
+	var i := HitInfo.new()
+	i.team = "hero"
+	i.source = "melee"
+	i.damage = 0
+	return i

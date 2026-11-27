@@ -1,0 +1,23 @@
+{
+	"id": "test-lantern", "name": "Test Lantern", "cell": 2.0, "kill_y": -10.0, "extras_required": false,
+	"notes": "Test fixture for tests/integration/test_game_flow.gd and test_quick_items.gd (not a playable room). North room (rows 1-2) holds the start (1, 1), the exit (10, 1), a secret stone (6, 1) and a switch (2, 2) that sets the flag test_shortcut. The flag gate short_gate at (4, 3) closes the south-west room (rows 4, cols 1-6), which nothing needs. A lantern route lantern_path over the void at (9-10, 3) leads to the south-east pocket (8-10, 4) with a lantern chest. Neither the gate nor the route is on the way to the exit.",
+	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, " ": null},
+	"grid": [
+		"############",
+		"#..........#",
+		"#..........#",
+		"####.####  #",
+		"#......#...#",
+		"############"
+	],
+	"markers": [
+		{"id": "start", "type": "start", "at": [1, 1], "facing": 180},
+		{"id": "exit", "type": "exit", "at": [10, 1]},
+		{"id": "sw_flag", "type": "switch", "sets_flag": "test_shortcut", "at": [2, 2]},
+		{"id": "short_gate", "type": "gate", "flag": "test_shortcut", "at": [4, 3]},
+		{"id": "sec_test", "type": "secret", "secret_id": "sec_test", "at": [6, 1]},
+		{"id": "lantern_path", "type": "hidden", "lantern": true, "cells": [[9, 3], [10, 3]], "h": 0, "at": [9, 3]},
+		{"id": "lantern_chest", "type": "chest", "hidden": true, "lantern": true, "contents": {"gold": 12}, "at": [9, 4]}
+	],
+	"links": []
+}

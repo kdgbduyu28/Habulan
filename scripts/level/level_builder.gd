@@ -576,7 +576,7 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			var trap := Trap.new()
 			trap.setup(m)
 			return trap
-		"heart", "folklore":
+		"heart", "folklore", "secret":
 			var pk := Pickup.new()
 			pk.setup_marker(m)
 			return pk

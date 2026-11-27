@@ -38,6 +38,8 @@ var objective_index := 0
 var dialogue_box: DialogueBox = null
 ## Tao's cart opened from a stall NPC (a CanvasLayer over the paused level), else null.
 var tao_layer: CanvasLayer = null
+## Seconds until the Spirit Lantern can be used again.
+var _lantern_cd := 0.0
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -381,6 +383,19 @@ func _wire_puzzles() -> void:
 		var dst: Variant = by_id.get(str(pair[1]))
 		if dst is Gate and src is Node and (src as Node).has_method("is_active"):
 			(dst as Gate).add_source(src as Node)
+	# Shortcuts: a gate whose save flag is set starts open (a replay's short walk).
+	var s := _save()
+	for obj in objects.get_children():
+		if obj is Gate and (obj as Gate).flag != "" and s != null and s.flags.has((obj as Gate).flag):
+			(obj as Gate).hold_open(true)
+
+
+## A switch's `sets_flag`: kept on the result (written to save.flags on any outcome).
+func set_flag(flag: String) -> void:
+	if result == null or flag == "" or result.flags.has(flag):
+		return
+	result.set_flag(flag)
+	_toast("A shortcut opened")
 
 
 ## Records a collected hero-only extra (and its reward, paid at level end the first time it
@@ -406,6 +421,9 @@ func collect_pickup(p: Pickup) -> void:
 	if p.kind == "folklore":
 		result.add_folklore(p.page)
 		_toast("Found a folklore page")
+	elif p.kind == "secret":
+		result.add_secret(p.secret_id if p.secret_id != "" else p.marker_id)
+		_toast("Secret found!")
 	else:
 		result.add_find(p.kind, p.amount)
 		if p.kind == "heart_container" and hero != null:
@@ -691,6 +709,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if hero.global_position.y < layout.kill_y:
 		_fall_out()
+	if _lantern_cd > 0.0:
+		_lantern_cd = maxf(0.0, _lantern_cd - delta)
+		if _lantern_cd <= 0.0:
+			_refresh_quick()
 	_tick_objective()
 	_tick_boss_bar()
 
@@ -771,10 +793,38 @@ func _refresh_quick() -> void:
 			var id := QuickItems.slot_item(s, hero.hero_id, i)
 			list.append({"id": id, "name": str(Consumables.def(id).get("name", id)) if id != "" else "",
 					"count": Consumables.count(s, id) if id != "" else 0})
+	var slots := list.size()
+	if has_lantern():
+		list.append({"id": QuickItems.LANTERN_ID, "name": "Spirit Lantern", "count": 1, "lantern": true,
+				"ready": _lantern_cd <= 0.0})
 	if hud != null:
 		hud.set_quick(list)
 	if touch != null:
-		touch.quick_count = list.size()
+		touch.quick_count = slots
+		touch.lantern_slot = slots if has_lantern() else -1
+
+
+# --- the Spirit Lantern ----------------------------------------------------------------------
+
+## The Spirit Lantern is owned (save.upgrades): its quick entry shows and quick_3 uses it.
+func has_lantern() -> bool:
+	return QuickItems.owns_lantern(_save())
+
+
+func lantern_cooldown() -> float:
+	return _lantern_cd
+
+
+## Reveals every hidden node within 6 m for 8 s, then cools down 12 s. False when not owned
+## or still cooling.
+func use_lantern() -> bool:
+	if hero == null or not has_lantern() or _lantern_cd > 0.0 or _dying or cleared:
+		return false
+	QuickItems.lantern_reveal(get_tree(), hero.global_position, layout)
+	_lantern_cd = QuickItems.LANTERN_COOLDOWN
+	_toast("The Spirit Lantern glows")
+	_refresh_quick()
+	return true
 
 
 ## A woken spirit nest gets the boss bar (Plan 4's bosses call hud.show_boss themselves).
@@ -812,6 +862,8 @@ func _handle_input_actions() -> void:
 		use_quick(0)
 	if input.pressed.get("quick_2", false):
 		use_quick(1)
+	if input.pressed.get("quick_3", false):
+		use_lantern()
 	if input.pressed.get("pause", false) and _pause_cooldown <= 0.0:
 		pause()
 

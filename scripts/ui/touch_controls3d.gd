@@ -46,6 +46,14 @@ var quick_count := 1:
 		quick_count = clampi(v, 0, 2)
 		_rebuild()
 
+## Set by Level: the quick-row position of the Spirit Lantern button ("quick_3"), -1 hidden.
+var lantern_slot := -1:
+	set(v):
+		if v == lantern_slot:
+			return
+		lantern_slot = clampi(v, -1, 2)
+		_rebuild()
+
 var _router := TouchRouter.new()
 var _rects: Dictionary = {}  # button id -> Rect2 (router buttons plus "lock")
 var _pressed: Array[String] = []
@@ -303,6 +311,8 @@ func _rebuild() -> void:
 		buttons["interact"] = Rect2(ax - small * 2 - 28, ay + atk - small, small, small)
 	for i in quick_count:
 		buttons["quick_%d" % (i + 1)] = quick_rect(s, i)
+	if lantern_slot >= 0:
+		buttons["quick_3"] = quick_rect(s, lantern_slot)
 	buttons["pause"] = pause_rect(s)
 	_rects = buttons.duplicate()
 	_rects["lock"] = Rect2(s.x - m - small, ay - small * 2 - 28 - small - 14, small, small)
@@ -319,7 +329,7 @@ func _draw_ui() -> void:
 		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0)
 		_canvas.draw_circle(_stick_origin + move * STICK_RADIUS, 34.0, Color(1, 1, 1, 0.35))
 	var labels := {"attack": "Attack", "dodge": "Dodge", "guard": hero_label, "skill": skill_label,
-			"jump": "Jump", "interact": interact_label, "lock": "Lock", "quick_1": "", "quick_2": "",
+			"jump": "Jump", "interact": interact_label, "lock": "Lock", "quick_1": "", "quick_2": "", "quick_3": "",
 			"pause": "II"}
 	for id in _rects:
 		var r: Rect2 = _rects[id]

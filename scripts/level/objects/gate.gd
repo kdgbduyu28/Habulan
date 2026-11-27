@@ -16,10 +16,19 @@ const OPEN_TIME := 0.4
 const LAYERS := 1 | 64  # world and camera_block
 const MASK_OCCUPANTS := 2 | 4  # hero and enemy bodies
 const MASK_WORLD := 1  # PushableBlocks live on the world layer
+## A bridge-style gate sinks this far below its cell while closed.
+const BRIDGE_SINK := 0.8
 
 var marker_id := ""
 var mode := "all"
 var sources: Array = []
+## Save flag that opens it at load (a replay shortcut), from the marker's `flag`.
+var flag := ""
+## Item that unlocks it (`requires_item`, e.g. "shrine_key"); Level opens it once owned.
+var requires_item := ""
+## Gate style: "wall" (drops into the floor) or "bridge" (a bridge section that rises from
+## the water when open instead of dropping, so the open state is walkable).
+var style := "wall"
 
 var _open := false
 var _closing := false
@@ -27,27 +36,45 @@ var _size := 2.0
 var _home_y := 0.0
 var _tween: Tween = null
 var _probe := BoxShape3D.new()
+## "" follows the sources; "open" holds it open (a flag, a key, an encounter at rest, a heavy
+## lever); "closed" holds it shut (an encounter in progress).
+var _force := ""
 
 
 func setup(m: Dictionary, size: float) -> void:
 	marker_id = str(m.get("id", ""))
 	mode = "any" if str(m.get("mode", "all")) == "any" else "all"
+	flag = str(m.get("flag", ""))
+	requires_item = str(m.get("requires_item", ""))
+	style = "bridge" if str(m.get("style", "wall")) == "bridge" else "wall"
 	_size = size
 	collision_layer = LAYERS
 	collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(size, HEIGHT, size)
-	cs.shape = box
-	cs.position = Vector3(0, HEIGHT * 0.5, 0)
-	add_child(cs)
-	add_child(LevelBuilder.box_mesh(Vector3(size * 0.98, HEIGHT, size * 0.98), Vector3(0, HEIGHT * 0.5, 0), COLOR))
+	if style == "bridge":
+		# A plank section: solid (a floor slab) only while open.
+		collision_layer = 0
+		box.size = Vector3(size, Kit.BRIDGE_THICKNESS, size)
+		cs.position = Vector3(0, -Kit.BRIDGE_THICKNESS * 0.5, 0)
+		cs.shape = box
+		add_child(cs)
+		add_child(LevelBuilder.box_mesh(Vector3(size * 0.92, Kit.BRIDGE_THICKNESS, size * 0.92),
+				Vector3(0, -Kit.BRIDGE_THICKNESS * 0.5, 0), Kit.color("bridge")))
+	else:
+		box.size = Vector3(size, HEIGHT, size)
+		cs.shape = box
+		cs.position = Vector3(0, HEIGHT * 0.5, 0)
+		add_child(cs)
+		add_child(LevelBuilder.box_mesh(Vector3(size * 0.98, HEIGHT, size * 0.98), Vector3(0, HEIGHT * 0.5, 0), COLOR))
 	_probe.size = Vector3(size * 0.98, HEIGHT - 0.4, size * 0.98)
 
 
 ## The builder sets `position` (the cell's floor top) before the gate enters the tree.
 func _ready() -> void:
 	_home_y = position.y
+	if style == "bridge" and not _open:
+		position.y = _home_y - BRIDGE_SINK
 
 
 ## A puzzle source: anything with is_active() (and usually signal active_changed).
@@ -69,8 +96,38 @@ func _states() -> Array[bool]:
 	return out
 
 
+## Holds the gate open from now on whatever its sources say. `snap` skips the slide (a gate
+## that starts open at load).
+func hold_open(snap := false) -> void:
+	_force = "open"
+	if snap and is_inside_tree():
+		if _tween != null:
+			_tween.kill()
+		var was_open := _open
+		_open = true
+		_closing = false
+		collision_layer = LAYERS if style == "bridge" else 0
+		position.y = _home_y if style == "bridge" else _home_y - SLIDE
+		if not was_open:
+			opened_changed.emit(true)
+
+
+## Holds it shut (it still waits for its cell to be clear before the collision returns).
+func hold_closed() -> void:
+	_force = "closed"
+
+
+## Back to following its sources.
+func release_hold() -> void:
+	_force = ""
+
+
+func held() -> String:
+	return _force
+
+
 func _physics_process(_delta: float) -> void:
-	var want := PuzzleLogic.gate_open(mode, _states())
+	var want := _force == "open" or (_force != "closed" and PuzzleLogic.gate_open(mode, _states()))
 	if want and (not _open or _closing):
 		_start_open()
 	elif _closing and occupied():
@@ -87,6 +144,8 @@ func occupied() -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _probe
 	var base := global_position - Vector3(0, position.y - _home_y, 0)
+	if style == "bridge":
+		base += Vector3(0, 0.1, 0)  # someone standing on the planks counts
 	q.transform = Transform3D(Basis.IDENTITY, base + Vector3(0, HEIGHT * 0.5, 0))
 	q.collision_mask = MASK_OCCUPANTS
 	q.collide_with_bodies = true
@@ -107,8 +166,12 @@ func _start_open() -> void:
 	var was_open := _open
 	_open = true
 	_closing = false
-	collision_layer = 0
-	_slide(_home_y - SLIDE, Callable())
+	if style == "bridge":
+		collision_layer = LAYERS  # the planks rise into place, walkable at once
+		_slide(_home_y, Callable())
+	else:
+		collision_layer = 0
+		_slide(_home_y - SLIDE, Callable())
 	if not was_open:
 		opened_changed.emit(true)
 
@@ -116,6 +179,10 @@ func _start_open() -> void:
 ## Rises with no collision; the collision returns in _finish_close if the cell is still clear.
 func _start_close() -> void:
 	_closing = true
+	if style == "bridge":
+		collision_layer = 0
+		_slide(_home_y - BRIDGE_SINK, _finish_close)
+		return
 	_slide(_home_y, _finish_close)
 
 
@@ -127,7 +194,7 @@ func _finish_close() -> void:
 		return
 	_closing = false
 	_open = false
-	collision_layer = LAYERS
+	collision_layer = 0 if style == "bridge" else LAYERS
 	opened_changed.emit(false)
 
 

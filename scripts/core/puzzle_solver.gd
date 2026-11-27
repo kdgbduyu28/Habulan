@@ -9,10 +9,15 @@ extends RefCounted
 ##   3. open gates per mode and clear barriers it can break; repeat until nothing changes.
 ## Ranges are Euclidean in cells between cell centres and ignore walls (a known approximation;
 ## level notes should keep line of sight in mind).
+##
+## `opts`: {has_lantern: bool (default false), without: {hidden marker id: true}}. With
+## has_lantern every hidden slab is walkable (the Spirit Lantern reveals them all); the
+## validator's main checks run without it, so lantern routes never count for the exit.
+## `without` drops hidden markers entirely (the "is it on the main path" check).
 
 
 ## {"reached": {Vector2i: true}, "active": {marker_id: true}} (active sources and open gates).
-static func solve(l: LevelLayout, puzzle: Dictionary) -> Dictionary:
+static func solve(l: LevelLayout, puzzle: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	var active: Dictionary = {}
 	var starts: Array = l.markers_of("start")
 	if starts.is_empty():
@@ -21,26 +26,55 @@ static func solve(l: LevelLayout, puzzle: Dictionary) -> Dictionary:
 	for m in l.markers_of("brazier"):
 		if bool((m as Dictionary).get("lit", false)):
 			active[_id(m)] = true
+	for m in pre_open_gates(l):
+		active[_id(m)] = true
 	var reached: Dictionary = {}
 	var rounds := 0
 	while true:
 		rounds += 1
-		reached = LayoutValidator.reachable(l, start, _overrides(l, puzzle, active))
+		reached = LayoutValidator.reachable(l, start, _overrides(l, puzzle, active, opts))
 		var changed := _activate(l, puzzle, reached, active)
 		if not changed or rounds > 512:
 			break
 	return {"reached": reached, "active": active}
 
 
-## The extra's cell was reached and, if it is hidden, this hero can reveal it.
-static func collectable(_l: LevelLayout, puzzle: Dictionary, extra: Dictionary, solved: Dictionary) -> bool:
+## The extra's cell was reached and, if it is hidden, this hero can reveal it (or carries the
+## Spirit Lantern).
+static func collectable(_l: LevelLayout, puzzle: Dictionary, extra: Dictionary, solved: Dictionary,
+		has_lantern := false) -> bool:
 	var c := LayoutValidator.cell_of(extra)
 	if c.x < 0:
 		return false
 	var reached: Dictionary = solved.get("reached", {})
 	if not reached.has(c):
 		return false
-	return not bool(extra.get("hidden", false)) or bool(puzzle.get("reveal", false))
+	return not bool(extra.get("hidden", false)) or bool(puzzle.get("reveal", false)) or has_lantern
+
+
+## Gates the solver treats as open from the start: `requires_item` gates (the campaign
+## unlocks enforce the order) and encounter gates (fights are always winnable).
+static func pre_open_gates(l: LevelLayout) -> Array:
+	var out: Array = []
+	var enc: Dictionary = {}
+	for e in l.markers_of("encounter"):
+		var g: Variant = (e as Dictionary).get("gates", [])
+		if g is Array:
+			for id in (g as Array):
+				enc[str(id)] = true
+	for m in l.markers_of("gate"):
+		if str((m as Dictionary).get("requires_item", "")) != "" or enc.has(_id(m)):
+			out.append(m)
+	return out
+
+
+## The cell a gate leaves when open: its grid cell, or for a bridge-style gate a plank floor
+## at the cell's height (the cell under it is water or void).
+static func open_gate_cell(l: LevelLayout, m: Dictionary) -> Variant:
+	if str(m.get("style", "wall")) != "bridge":
+		return null
+	var c := LayoutValidator.cell_of(m)
+	return {"piece": "bridge", "h": int(l.cell_at(c.x, c.y).get("h", 0)), "dir": ""}
 
 
 static func _id(m: Variant) -> String:
@@ -53,10 +87,13 @@ static func _sources(puzzle: Dictionary) -> Dictionary:
 
 
 ## Cell overrides for LayoutValidator.reachable given what is active so far.
-static func _overrides(l: LevelLayout, puzzle: Dictionary, active: Dictionary) -> Dictionary:
+static func _overrides(l: LevelLayout, puzzle: Dictionary, active: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	var o: Dictionary = {}
-	var reveal := bool(puzzle.get("reveal", false))
+	var reveal := bool(puzzle.get("reveal", false)) or bool(opts.get("has_lantern", false))
+	var without: Dictionary = opts.get("without", {}) if opts.get("without", {}) is Dictionary else {}
 	for m in l.markers_of("hidden"):
+		if without.has(_id(m)):
+			continue
 		if not (bool((m as Dictionary).get("trail", false)) or reveal):
 			continue
 		var h := int((m as Dictionary).get("h", 0))
@@ -77,6 +114,10 @@ static func _overrides(l: LevelLayout, puzzle: Dictionary, active: Dictionary) -
 	for m in l.markers_of("gate"):
 		if not active.has(_id(m)):
 			o[LayoutValidator.cell_of(m)] = {}
+		else:
+			var open_cell: Variant = open_gate_cell(l, m)
+			if open_cell is Dictionary:
+				o[LayoutValidator.cell_of(m)] = open_cell
 	for m in l.markers_of("barrier"):
 		if not active.has(_id(m)):
 			o[LayoutValidator.cell_of(m)] = {}

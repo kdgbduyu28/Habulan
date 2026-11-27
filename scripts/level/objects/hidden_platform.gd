@@ -5,6 +5,11 @@ extends Node3D
 ## not solid. reveal(seconds) draws them fully and makes them solid. When the reveal ends with
 ## the hero standing on them, they stay solid up to GRACE more seconds (or until the hero steps
 ## off), so nobody drops through mid-crossing.
+##
+## `lantern: true` marks a Spirit Lantern route: it reveals like any hidden slab (the lantern
+## and Teks's reveal both work) but the validator never lets the exit depend on it.
+## `style: "waterfall"` also hangs an always-visible curtain of falling water over its cells:
+## the way through shows only once revealed.
 
 const COLOR := Color("#7fd1ff")
 const GHOST_ALPHA := 0.35
@@ -15,6 +20,8 @@ var marker_id := ""
 var cells: Array[Vector2i] = []
 var h := 0
 var trail := false
+var lantern := false
+var style := ""
 
 var _size := 2.0
 var _reveal_t := 0.0
@@ -29,6 +36,8 @@ func setup(l: LevelLayout, m: Dictionary, origin: Vector3) -> void:
 	marker_id = str(m.get("id", ""))
 	h = int(m.get("h", 0))
 	trail = bool(m.get("trail", false))
+	lantern = bool(m.get("lantern", false))
+	style = str(m.get("style", ""))
 	_size = l.cell
 	add_to_group("hidden")
 	_ghost = StandardMaterial3D.new()
@@ -58,6 +67,17 @@ func setup(l: LevelLayout, m: Dictionary, origin: Vector3) -> void:
 					Vector3(_size, Kit.FLOOR_THICKNESS, _size), cs.position, COLOR)
 			add_child(mi)
 			_meshes.append(mi)
+			if style == "waterfall":
+				var fall := MeshInstance3D.new()
+				fall.name = "Waterfall"
+				var qm := QuadMesh.new()
+				qm.size = Vector2(_size, Kit.WALL_HEIGHT)
+				fall.mesh = qm
+				fall.position = centre + Vector3(0, Kit.WALL_HEIGHT * 0.5, 0)
+				fall.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))  # 0: the curtain spans X
+				fall.material_override = Kit.water_material()
+				fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(fall)
 	_refresh()
 
 

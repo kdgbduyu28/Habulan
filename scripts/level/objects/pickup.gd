@@ -7,11 +7,12 @@ extends Node3D
 
 const KINDS: PackedStringArray = [
 	"gold", "wood", "metal_scraps", "spirit_dust", "heart_piece", "heart_container", "folklore",
+	"secret",
 ]
 const COLORS := {
 	"gold": Color("#f2c94c"), "wood": Color("#8b5a2b"), "metal_scraps": Color("#9aa0a6"),
 	"spirit_dust": Color("#9fe8ff"), "heart_piece": Color("#e0457b"),
-	"heart_container": Color("#ff3355"), "folklore": Color("#f5ecd0"),
+	"heart_container": Color("#ff3355"), "folklore": Color("#f5ecd0"), "secret": Color("#9fe8ff"),
 }
 const COLLECT_RADIUS := 0.7
 const MAGNET_RADIUS := 1.5
@@ -25,8 +26,10 @@ var amount := 1
 var page := ""
 ## Marker id when the level placed it (heart, folklore): a resumed level skips it once taken.
 var marker_id := ""
-## Counts as a secret when collected (marker `secret`).
+## Counts as a secret when collected (a marker's `secret: true`).
 var secret := false
+## A `secret` marker's id in result.secrets (its `secret_id`, else the marker id).
+var secret_id := ""
 ## Seconds before it can be collected or pulled (a chest's spill pops out first).
 var arm_time := 0.0
 
@@ -47,6 +50,8 @@ func setup(p_kind: String, p_amount := 1) -> void:
 		size = Vector3(0.5, 0.5, 0.5)
 	elif kind == "folklore":
 		size = Vector3(0.4, 0.05, 0.3)
+	elif kind == "secret":
+		size = Vector3(0.32, 0.22, 0.26)  # a small glowing stone
 	_mesh = LevelBuilder.box_mesh(size, Vector3(0, CHEST_HEIGHT, 0), COLORS.get(kind, Color.WHITE))
 	_mesh.material_override = Toon.material(COLORS.get(kind, Color.WHITE), true, COLORS.get(kind, Color.WHITE))
 	add_child(_mesh)
@@ -62,6 +67,9 @@ func setup_marker(m: Dictionary) -> void:
 		"folklore":
 			page = str(m.get("page", marker_id))
 			setup("folklore")
+		"secret":
+			secret_id = str(m.get("secret_id", marker_id))
+			setup("secret")
 		_:
 			setup(str(m.get("kind", "gold")), int(m.get("amount", 1)))
 

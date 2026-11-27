@@ -14,7 +14,7 @@ const SETTINGS_DEFAULTS := {
 const KNOWN_KEYS: PackedStringArray = [
 	"version", "profile", "wallet", "upgrades", "charms", "consumables", "quick",
 	"selected_hero", "cleared", "extras", "secrets", "quests", "level_stats", "bestiary",
-	"folklore", "seen", "settings", "resume", "opened",
+	"folklore", "seen", "settings", "resume", "opened", "flags",
 ]
 
 var profile := Profile.new()
@@ -47,6 +47,9 @@ var bestiary := {}
 var folklore := {}
 ## Dialogue id -> true once played.
 var seen := {}
+## World flags set by switches (`sets_flag`), e.g. "shortcut_1_4" -> true; gates with `flag`
+## open at load when theirs is set.
+var flags := {}
 var settings := SETTINGS_DEFAULTS.duplicate(true)
 ## Mid-level checkpoint record ({} means none): {level_id, hero_id, checkpoint_id, quarters, result}.
 var resume := {}
@@ -65,7 +68,7 @@ func to_dict() -> Dictionary:
 		"quests": quests.duplicate(true), "level_stats": level_stats.duplicate(true),
 		"bestiary": bestiary.duplicate(true), "folklore": folklore.duplicate(true),
 		"seen": seen.duplicate(true), "settings": settings.duplicate(true),
-		"opened": opened.duplicate(true),
+		"opened": opened.duplicate(true), "flags": flags.duplicate(true),
 		"resume": resume.duplicate(true),
 	}, true)
 	return d
@@ -107,6 +110,7 @@ static func from_dict(d: Dictionary) -> SaveGame:
 	s.folklore = _flags(_dict(d, "folklore"))
 	s.opened = _flags(_dict(d, "opened"))
 	s.seen = _flags(_dict(d, "seen"))
+	s.flags = _flags(_dict(d, "flags"))
 	var st := _dict(d, "settings")
 	for k in st:
 		# Known keys keep their type (a bad value keeps the default); unknown ones are kept.

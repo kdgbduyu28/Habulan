@@ -4,7 +4,7 @@ extends RefCounted
 
 const MUST_BE_WALKABLE: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "chest", "heart", "folklore",
-	"npc", "quest_item", "trap",
+	"npc", "quest_item", "trap", "secret",
 ]
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
@@ -48,7 +48,70 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 							% [str((m as Dictionary).get("id", "")), e.x, e.y])
 			if not exits.is_empty():
 				_check_heroes(l, exits, out)
+				_check_lantern_routes(l, exits, out)
 	return out
+
+
+## Lantern routes (`hidden` / `chest` markers with `lantern: true`): never on the main path,
+## and reachable with the Spirit Lantern. A lantern hidden route is "on the main path" when a
+## hero reaches an exit with it but not without it (only a revealing hero walks it without the
+## lantern). Every lantern route and lantern chest must be reached by some hero carrying the
+## lantern.
+static func _check_lantern_routes(l: LevelLayout, exits: Array, out: PackedStringArray) -> void:
+	var routes: Array = []
+	for m in l.markers_of("hidden"):
+		if bool((m as Dictionary).get("lantern", false)):
+			routes.append(m)
+	var chests: Array = []
+	for m in l.markers_of("chest"):
+		if bool((m as Dictionary).get("lantern", false)):
+			chests.append(m)
+	if routes.is_empty() and chests.is_empty():
+		return
+	var puzzles: Dictionary = {}
+	var lit: Dictionary = {}
+	for id in Db.HERO_IDS:
+		var p: Variant = Db.hero_def(str(id)).get("puzzle")
+		if p is Dictionary and not (p as Dictionary).is_empty():
+			puzzles[str(id)] = p
+			lit[str(id)] = PuzzleSolver.solve(l, p, {"has_lantern": true})
+	for m in routes:
+		var rid := str((m as Dictionary).get("id", ""))
+		for id in puzzles:
+			var base: Dictionary = PuzzleSolver.solve(l, puzzles[id])
+			if not _reaches_exit(base, exits):
+				continue
+			var cut: Dictionary = PuzzleSolver.solve(l, puzzles[id], {"without": {rid: true}})
+			if not _reaches_exit(cut, exits):
+				out.append("lantern route '%s' is on the main path" % rid)
+				break
+		var cells: Variant = (m as Dictionary).get("cells", [])
+		var reached_any := false
+		if cells is Array:
+			for c in (cells as Array):
+				if not (c is Array and (c as Array).size() == 2):
+					continue
+				for id in lit:
+					if ((lit[id] as Dictionary).reached as Dictionary).has(Vector2i(int(c[0]), int(c[1]))):
+						reached_any = true
+		if not reached_any:
+			out.append("lantern route '%s' can't be reached with the Spirit Lantern" % rid)
+	for m in chests:
+		var at := _cell_of(m)
+		var ok := false
+		for id in lit:
+			if ((lit[id] as Dictionary).reached as Dictionary).has(at):
+				ok = true
+		if not ok:
+			out.append("lantern chest '%s' can't be reached with the Spirit Lantern" % str((m as Dictionary).get("id", "")))
+
+
+static func _reaches_exit(solved: Dictionary, exits: Array) -> bool:
+	var reached: Dictionary = solved.get("reached", {})
+	for e in exits:
+		if reached.has(_cell_of(e)):
+			return true
+	return false
 
 
 ## Hidden platforms with `trail` are always solid in the level (HiddenPlatform), so the plain
@@ -64,6 +127,11 @@ static func trail_overrides(l: LevelLayout) -> Dictionary:
 		for c in (cells as Array):
 			if c is Array and (c as Array).size() == 2:
 				o[Vector2i(int(c[0]), int(c[1]))] = {"piece": "floor", "h": int((m as Dictionary).get("h", 0)), "dir": ""}
+	# A bridge-style gate spans water or void; the plain check (no puzzles) walks it.
+	for m in l.markers_of("gate"):
+		var open_cell: Variant = PuzzleSolver.open_gate_cell(l, m)
+		if open_cell is Dictionary:
+			o[_cell_of(m)] = open_cell
 	return o
 
 
