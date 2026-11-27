@@ -310,3 +310,115 @@ func test_heart_container_once() -> void:
 	assert_false(level.world.has_node("Objects/heart"), "taken: left out of the replay")
 	assert_eq(level.hero.vitals.max_quarters, 16, "the save's hearts carry over")
 
+
+
+# --- Plan 4 Task 4: spirit lantern posts, the shrine key and heavy levers ----------------------
+
+
+func _posts(hero_id := "totoy") -> void:
+	level.load_level("test-posts", hero_id)
+	await wait_physics_frames(2)
+
+
+func test_posts_fixture_validates() -> void:
+	var errors := LayoutValidator.validate(LevelLayout.parse(Db.level("test-posts")))
+	assert_eq(errors.size(), 0, "validator errors: %s" % ", ".join(errors))
+
+
+func test_kindle_lights_post_and_hit_cancels() -> void:
+	await _posts("nene")
+	var p1 := _obj("p1") as SpiritLanternPost
+	var p2 := _obj("p2") as SpiritLanternPost
+	assert_false(p1.is_active())
+	assert_eq(p1.kindle_area().call("prompt"), "Kindle")
+	assert_true(p1.kindle_area().is_in_group("interactable"))
+	p1.kindle_area().call("interact", level.hero)
+	assert_true(p1.is_kindling(), "an empty-handed interact starts the kindle")
+	await wait_seconds(1.0)
+	assert_false(p1.is_active(), "not lit before 3 s")
+	await wait_seconds(SpiritLanternPost.KINDLE_TIME - 1.0 + 0.3)
+	assert_true(p1.is_active(), "lit after the 3 s kindle")
+	assert_true(p1.is_in_group("light_source"))
+	assert_false(p1.kindle_area().is_in_group("interactable"), "nothing to kindle once lit")
+	# A hit cancels a kindle in progress.
+	p2.start_kindle(level.hero)
+	await wait_seconds(1.0)
+	level.hero.take_damage(1, level.hero.global_position + Vector3(0, 0, -1))
+	assert_false(p2.is_kindling(), "the hit cancels it")
+	await wait_seconds(SpiritLanternPost.KINDLE_TIME)
+	assert_false(p2.is_active(), "and it stays unlit")
+	# Spark lights it at once; it can be doused and re-lit.
+	p2.take_hit(_hit("spell", "spark"))
+	assert_true(p2.is_active(), "a spark lights it")
+	p2.douse()
+	assert_false(p2.is_active())
+	assert_false(p2.is_in_group("light_source"))
+	p2.take_hit(_hit("melee"))
+	assert_false(p2.is_active(), "melee does not light it")
+	p2.take_hit(_hit("shot", "spark"))
+	assert_true(p2.is_active(), "re-lit by a spark pellet")
+
+
+func test_lit_post_reveals_wisp() -> void:
+	await _posts("totoy")
+	var wisp := level.get_node("Enemies/wisp") as Wisp
+	var p3 := _obj("p3") as SpiritLanternPost
+	var d := wisp.global_position.distance_to(p3.global_position)
+	assert_between(d, Wisp.LIGHT_RADIUS + 0.1, SpiritLanternPost.LIGHT_RADIUS, "beyond a torch's reach, within a post's")
+	await wait_physics_frames(2)
+	assert_false(wisp.is_lit(), "hidden in the dark")
+	p3.light()
+	await wait_physics_frames(3)
+	assert_true(wisp.is_lit(), "the lit post shows it")
+	assert_true(wisp.is_in_group("lockable"))
+	p3.douse()
+	await wait_physics_frames(3)
+	assert_false(wisp.is_lit(), "dark again when doused")
+
+
+func test_key_gate_locked_until_key() -> void:
+	_fresh_game_save()
+	await _posts("teks")
+	var gate := _obj("key_gate") as Gate
+	assert_true(gate.is_locked(), "locked without the key")
+	assert_false(gate.is_open())
+	var lock := gate.get_node("Lock")
+	assert_eq(lock.call("prompt"), "Needs the shrine key")
+	assert_false(HUD3D.prompt_enabled_for(lock), "greyed")
+	var key := _obj("key") as Pickup
+	assert_eq(key.kind, "key_item")
+	key.collect()
+	assert_true(Game.save.upgrades.has("shrine_key"), "the key goes to save.upgrades at once")
+	assert_has(Array(level.result.key_items), "shrine_key")
+	assert_has(Array(level.result.opened), "key", "one-time")
+	await wait_physics_frames(2)
+	assert_false(gate.is_locked())
+	assert_true(gate.is_open(), "opens once the key is owned")
+	# A later run with the key owned: open at load.
+	await _posts("totoy")
+	assert_true((_obj("key_gate") as Gate).is_open())
+	assert_false((_obj("key_gate") as Gate).is_locked())
+
+
+func test_heavy_lever_only_totoy() -> void:
+	await _posts("nene")
+	var lever := _obj("lever") as Lever
+	var gate := _obj("root_gate") as Gate
+	assert_eq(lever.prompt(), "Too heavy")
+	lever.interact(level.hero)
+	await wait_physics_frames(2)
+	assert_false(lever.is_active(), "Nene can't move it")
+	assert_false(gate.is_open())
+	await _posts("teks")
+	(_obj("lever") as Lever).interact(level.hero)
+	assert_false((_obj("lever") as Lever).is_active(), "nor Teks")
+	await _posts("totoy")
+	lever = _obj("lever") as Lever
+	gate = _obj("root_gate") as Gate
+	assert_eq(lever.prompt(), "Pull")
+	lever.interact(level.hero)
+	await wait_physics_frames(2)
+	assert_true(lever.is_active(), "Totoy braces it")
+	assert_true(gate.is_open(), "and it holds the gate open")
+	await wait_seconds(1.0)
+	assert_true(gate.is_open(), "for good")

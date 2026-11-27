@@ -51,6 +51,8 @@ var quest_items := PackedStringArray()
 var interacts := {}
 ## World flags set this run (a switch's `sets_flag`): written to save.flags on any outcome.
 var flags := {}
+## Key items picked up this run (`key_item` markers: shrine_key, spirit_lantern): save.upgrades.
+var key_items := PackedStringArray()
 
 
 static func make(p_level_id: String, p_hero_id: String) -> LevelResult:
@@ -183,6 +185,11 @@ func add_interact(target: String, n := 1) -> void:
 		interacts[target] = int(interacts.get(target, 0)) + n
 
 
+func add_key_item(item: String) -> void:
+	if item != "" and not key_items.has(item):
+		key_items.append(item)
+
+
 func set_flag(flag: String) -> void:
 	if flag != "":
 		flags[flag] = true
@@ -241,6 +248,8 @@ func apply(save: SaveGame) -> Dictionary:
 		save.opened[opened_key(level_id, id)] = true
 	for f in flags:
 		save.flags[str(f)] = true
+	for k in key_items:
+		save.upgrades[str(k)] = true
 	for k in kills:
 		save.bestiary[k] = int(save.bestiary.get(k, 0)) + int(kills[k])
 	var first := false
@@ -288,7 +297,7 @@ func to_dict() -> Dictionary:
 		"folklore": Array(folklore), "heart_pieces": heart_pieces, "containers": containers,
 		"kills": kills.duplicate(), "consumables_used": consumables_used.duplicate(),
 		"taken": Array(taken), "opened": Array(opened), "quest_items": Array(quest_items),
-		"interacts": interacts.duplicate(), "flags": flags.duplicate(),
+		"interacts": interacts.duplicate(), "flags": flags.duplicate(), "key_items": Array(key_items),
 	}
 
 
@@ -312,6 +321,7 @@ static func from_dict(d: Dictionary) -> LevelResult:
 	r.opened = _strings(d.get("opened", []))
 	r.quest_items = _strings(d.get("quest_items", []))
 	r.interacts = _counts(d.get("interacts", {}))
+	r.key_items = _strings(d.get("key_items", []))
 	var fl: Variant = d.get("flags", {})
 	if fl is Dictionary:
 		for k in fl:

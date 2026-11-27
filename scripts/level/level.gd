@@ -383,11 +383,20 @@ func _wire_puzzles() -> void:
 		var dst: Variant = by_id.get(str(pair[1]))
 		if dst is Gate and src is Node and (src as Node).has_method("is_active"):
 			(dst as Gate).add_source(src as Node)
-	# Shortcuts: a gate whose save flag is set starts open (a replay's short walk).
+	# Shortcuts: a gate whose save flag is set starts open (a replay's short walk). A gate that
+	# needs an item is open when it is owned, else locked.
 	var s := _save()
 	for obj in objects.get_children():
-		if obj is Gate and (obj as Gate).flag != "" and s != null and s.flags.has((obj as Gate).flag):
-			(obj as Gate).hold_open(true)
+		if not obj is Gate:
+			continue
+		var gate := obj as Gate
+		if gate.flag != "" and s != null and s.flags.has(gate.flag):
+			gate.hold_open(true)
+		if gate.requires_item != "":
+			if s != null and s.upgrades.has(gate.requires_item):
+				gate.hold_open(true)
+			else:
+				gate.set_locked(true)
 
 
 ## A switch's `sets_flag`: kept on the result (written to save.flags on any outcome).
@@ -424,6 +433,8 @@ func collect_pickup(p: Pickup) -> void:
 	elif p.kind == "secret":
 		result.add_secret(p.secret_id if p.secret_id != "" else p.marker_id)
 		_toast("Secret found!")
+	elif p.kind == "key_item":
+		grant_key_item(p.item)
 	else:
 		result.add_find(p.kind, p.amount)
 		if p.kind == "heart_container" and hero != null:
@@ -435,6 +446,53 @@ func collect_pickup(p: Pickup) -> void:
 		result.add_opened(p.marker_id)
 		if p.secret:
 			result.add_secret(p.marker_id)
+	if p.after_dialogue != "":
+		play_dialogue(p.after_dialogue)
+
+
+## Plays dialogue `id` over the paused level (the box frees itself). Returns the box.
+func play_dialogue(id: String) -> DialogueBox:
+	if not Db.dialogue().has(id) or not is_inside_tree():
+		return null
+	if dialogue_box != null and is_instance_valid(dialogue_box):
+		return null
+	if touch != null:
+		touch.release_all()
+	dialogue_box = DialogueBox.new()
+	dialogue_box.name = "Dialogue"
+	add_child(dialogue_box)
+	dialogue_box.finished.connect(_on_dialogue_done, CONNECT_ONE_SHOT)
+	dialogue_box.play_id(id)
+	return dialogue_box
+
+
+func _on_dialogue_done() -> void:
+	if dialogue_box != null and is_instance_valid(dialogue_box):
+		dialogue_box.queue_free()
+	dialogue_box = null
+	_pause_cooldown = PAUSE_COOLDOWN
+
+
+## A key item (shrine key, Spirit Lantern): owned at once (save.upgrades) and on the result;
+## gates that need it unlock and the lantern's quick entry appears.
+func grant_key_item(item: String) -> void:
+	if item == "":
+		return
+	var s := _save()
+	if s != null:
+		s.upgrades[item] = true
+	if result != null:
+		result.add_key_item(item)
+	if world != null:
+		for obj in world.get_node("Objects").get_children():
+			if obj is Gate and (obj as Gate).requires_item == item:
+				(obj as Gate).set_locked(false)
+				(obj as Gate).hold_open()
+	_toast("Got: %s" % item.replace("_", " ").capitalize())
+	_refresh_quick()
+	var g := get_node_or_null("/root/Game")
+	if g != null and g.has_method("persist"):
+		g.call("persist")
 
 
 ## A chest was opened: remembered so a resumed level keeps it open. A quest item inside

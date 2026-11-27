@@ -39,6 +39,19 @@ var _probe := BoxShape3D.new()
 ## "" follows the sources; "open" holds it open (a flag, a key, an encounter at rest, a heavy
 ## lever); "closed" holds it shut (an encounter in progress).
 var _force := ""
+var _lock_area: LockArea = null
+var _padlock: MeshInstance3D = null
+
+
+## The interact volume of a locked gate: it only shows the "Needs the ..." prompt, greyed.
+class LockArea extends Area3D:
+	var gate: Gate = null
+
+	func prompt() -> String:
+		return gate.lock_prompt() if gate != null else "Locked"
+
+	func prompt_enabled() -> bool:
+		return false
 
 
 func setup(m: Dictionary, size: float) -> void:
@@ -124,6 +137,41 @@ func release_hold() -> void:
 
 func held() -> String:
 	return _force
+
+
+## A `requires_item` gate shows a padlock and the prompt "Needs the <item>" until unlocked.
+func set_locked(on: bool) -> void:
+	if on and _lock_area == null:
+		_lock_area = LockArea.new()
+		_lock_area.name = "Lock"
+		_lock_area.gate = self
+		_lock_area.collision_layer = 32
+		_lock_area.collision_mask = 0
+		_lock_area.monitoring = false
+		_lock_area.add_to_group("interactable")
+		var cs := CollisionShape3D.new()
+		var sph := SphereShape3D.new()
+		sph.radius = _size * 0.8
+		cs.shape = sph
+		cs.position = Vector3(0, 1.0, 0)
+		_lock_area.add_child(cs)
+		add_child(_lock_area)
+		_padlock = LevelBuilder.box_mesh(Vector3(0.4, 0.45, 0.12), Vector3(0, 1.5, _size * 0.5 + 0.02), Color("#e0a526"))
+		add_child(_padlock)
+	elif not on and _lock_area != null:
+		_lock_area.queue_free()
+		_lock_area = null
+		if _padlock != null:
+			_padlock.queue_free()
+			_padlock = null
+
+
+func is_locked() -> bool:
+	return _lock_area != null
+
+
+func lock_prompt() -> String:
+	return "Needs the %s" % requires_item.replace("_", " ")
 
 
 func _physics_process(_delta: float) -> void:

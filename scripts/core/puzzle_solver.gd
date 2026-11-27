@@ -23,9 +23,10 @@ static func solve(l: LevelLayout, puzzle: Dictionary, opts: Dictionary = {}) -> 
 	if starts.is_empty():
 		return {"reached": {}, "active": active}
 	var start := LayoutValidator.cell_of(starts[0])
-	for m in l.markers_of("brazier"):
-		if bool((m as Dictionary).get("lit", false)):
-			active[_id(m)] = true
+	for t in ["brazier", "spirit_lantern_post"]:
+		for m in l.markers_of(t):
+			if bool((m as Dictionary).get("lit", false)):
+				active[_id(m)] = true
 	for m in pre_open_gates(l):
 		active[_id(m)] = true
 	var reached: Dictionary = {}
@@ -165,9 +166,10 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 			torch_reached = true
 			if bool((m as Dictionary).get("lit", false)):
 				fire_reached = true
-	for m in l.markers_of("brazier"):
-		if active.has(_id(m)) and _near(reached, LayoutValidator.cell_of(m)):
-			fire_reached = true
+	for t in ["brazier", "spirit_lantern_post"]:
+		for m in l.markers_of(t):
+			if active.has(_id(m)) and _near(reached, LayoutValidator.cell_of(m)):
+				fire_reached = true
 	for m in l.markers_of("brazier"):
 		if active.has(_id(m)):
 			continue
@@ -176,6 +178,26 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 		if not ok:
 			ok = _near(reached, c) and torch_reached and fire_reached
 		if ok:
+			active[_id(m)] = true
+			changed = true
+	# Spirit lantern posts: like a brazier, plus the empty-handed kindle any hero can do
+	# standing next to it.
+	for m in l.markers_of("spirit_lantern_post"):
+		if active.has(_id(m)):
+			continue
+		var c := LayoutValidator.cell_of(m)
+		if _near(reached, c) or (can_ignite and _in_range(reached, c, ignite_range)):
+			active[_id(m)] = true
+			changed = true
+	# Levers: pulled from a reached neighbouring cell (or its own); a heavy one only by a
+	# hero with heavy_block.
+	for m in l.markers_of("lever"):
+		if active.has(_id(m)):
+			continue
+		var heavy := str((m as Dictionary).get("weight", "light")) == "heavy"
+		if heavy and not bool(puzzle.get("heavy_block", false)):
+			continue
+		if _near(reached, LayoutValidator.cell_of(m)):
 			active[_id(m)] = true
 			changed = true
 	# Seed spots: only a slingshot seed grows them.

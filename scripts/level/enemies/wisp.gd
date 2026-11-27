@@ -197,7 +197,11 @@ func _near_light() -> bool:
 	if not is_inside_tree():
 		return false
 	for n in get_tree().get_nodes_in_group("light_source"):
-		if n is Node3D and (n as Node3D).global_position.distance_to(global_position) <= LIGHT_RADIUS:
+		if not n is Node3D:
+			continue
+		# A spirit lantern post lights further (its `light_radius`); torches and braziers 4 m.
+		var r := float(n.get("light_radius")) if "light_radius" in n else LIGHT_RADIUS
+		if (n as Node3D).global_position.distance_to(global_position) <= r:
 			return true
 	return false
 

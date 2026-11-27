@@ -257,3 +257,42 @@ func test_lantern_route_reachable_with_lantern() -> void:
 	var solved := PuzzleSolver.solve(l, _p("totoy"))
 	assert_false(PuzzleSolver.collectable(l, _p("totoy"), ex, solved))
 	assert_true(PuzzleSolver.collectable(l, _p("totoy"), ex, solved, true))
+
+
+# --- Plan 4 Task 4: posts, levers, the root gate, key gates ---------------------------------
+
+
+func test_root_gate_any_mode_all_heroes() -> void:
+	# Row 1: start, a heavy lever (3,1), a light block (4,1) that slides east onto the plate
+	# (5,1) when pushed from (3,1)... the solver only needs the block reachable and light.
+	var l := _gate_room("#.......#", [
+		_m("lever", "lever", 3, 1, {"weight": "heavy"}),
+		_m("blk", "block", 5, 1, {"weight": "light"}),
+		_m("plate", "plate", 6, 1, {"block": "blk"}),
+	], [["lever", "gate"], ["plate", "gate"]])
+	l.marker("gate")["mode"] = "any"
+	for hero in HEROES:
+		var s := _solved(l, hero)
+		assert_true((s.reached as Dictionary).has(Vector2i(1, 3)), "%s gets through the root gate" % hero)
+	assert_true((_solved(l, "totoy").active as Dictionary).has("lever"), "Totoy braces the lever")
+	assert_false((_solved(l, "nene").active as Dictionary).has("lever"), "Nene can't")
+	assert_true((_solved(l, "nene").active as Dictionary).has("plate"), "she uses the block and plate")
+	assert_eq(LayoutValidator.validate(l).size(), 0, ", ".join(LayoutValidator.validate(l)))
+	# Without the block, only Totoy gets through.
+	var only := _gate_room("#.......#", [_m("lever", "lever", 3, 1, {"weight": "heavy"})], [["lever", "gate"]])
+	assert_true(_reaches(only, "totoy", Vector2i(1, 3)))
+	assert_false(_reaches(only, "teks", Vector2i(1, 3)))
+	# Posts: any hero kindles a reached post.
+	var post := _gate_room("#.......#", [_m("post", "spirit_lantern_post", 4, 1)], [["post", "gate"]])
+	for hero in HEROES:
+		assert_true(_reaches(post, hero, Vector2i(1, 3)), "%s kindles the post" % hero)
+
+
+func test_requires_item_gate_open_in_solver() -> void:
+	var l := _gate_room("#...#", [], [])
+	l.marker("gate")["requires_item"] = "shrine_key"
+	for hero in HEROES:
+		assert_true(_reaches(l, hero, Vector2i(1, 3)), "%s: the campaign unlocks enforce the key" % hero)
+	assert_eq(LayoutValidator.validate(l).size(), 0, ", ".join(LayoutValidator.validate(l)))
+	var plain := _gate_room("#...#", [], [])
+	assert_false(_reaches(plain, "totoy", Vector2i(1, 3)), "a gate with no sources and no key stays shut")

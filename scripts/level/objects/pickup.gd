@@ -7,12 +7,13 @@ extends Node3D
 
 const KINDS: PackedStringArray = [
 	"gold", "wood", "metal_scraps", "spirit_dust", "heart_piece", "heart_container", "folklore",
-	"secret",
+	"secret", "key_item",
 ]
 const COLORS := {
 	"gold": Color("#f2c94c"), "wood": Color("#8b5a2b"), "metal_scraps": Color("#9aa0a6"),
 	"spirit_dust": Color("#9fe8ff"), "heart_piece": Color("#e0457b"),
 	"heart_container": Color("#ff3355"), "folklore": Color("#f5ecd0"), "secret": Color("#9fe8ff"),
+	"key_item": Color("#e8c45a"),
 }
 const COLLECT_RADIUS := 0.7
 const MAGNET_RADIUS := 1.5
@@ -30,6 +31,10 @@ var marker_id := ""
 var secret := false
 ## A `secret` marker's id in result.secrets (its `secret_id`, else the marker id).
 var secret_id := ""
+## A `key_item` marker's item ("shrine_key", "spirit_lantern"): goes to save.upgrades.
+var item := ""
+## A dialogue id the Level plays once this is picked up (marker `dialogue`).
+var after_dialogue := ""
 ## Seconds before it can be collected or pulled (a chest's spill pops out first).
 var arm_time := 0.0
 
@@ -52,6 +57,8 @@ func setup(p_kind: String, p_amount := 1) -> void:
 		size = Vector3(0.4, 0.05, 0.3)
 	elif kind == "secret":
 		size = Vector3(0.32, 0.22, 0.26)  # a small glowing stone
+	elif kind == "key_item":
+		size = Vector3(0.45, 0.45, 0.12)
 	_mesh = LevelBuilder.box_mesh(size, Vector3(0, CHEST_HEIGHT, 0), COLORS.get(kind, Color.WHITE))
 	_mesh.material_override = Toon.material(COLORS.get(kind, Color.WHITE), true, COLORS.get(kind, Color.WHITE))
 	add_child(_mesh)
@@ -61,6 +68,7 @@ func setup(p_kind: String, p_amount := 1) -> void:
 func setup_marker(m: Dictionary) -> void:
 	marker_id = str(m.get("id", ""))
 	secret = bool(m.get("secret", false))
+	after_dialogue = str(m.get("dialogue", ""))
 	match str(m.get("type", "")):
 		"heart":
 			setup("heart_container")
@@ -70,6 +78,9 @@ func setup_marker(m: Dictionary) -> void:
 		"secret":
 			secret_id = str(m.get("secret_id", marker_id))
 			setup("secret")
+		"key_item":
+			item = str(m.get("item", marker_id))
+			setup("key_item")
 		_:
 			setup(str(m.get("kind", "gold")), int(m.get("amount", 1)))
 
