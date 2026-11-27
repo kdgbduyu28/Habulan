@@ -22,12 +22,18 @@ var last_summary: Dictionary = {}
 var level_from_cli := false
 ## Set by go_picker(): main shows the dev picker even after a CLI level.
 var want_picker := false
+## True under GUT (`-s addons/gut/gut_cmdln.gd`): tests get a fresh in-memory save, and
+## persist() never touches the player's real save file.
+var under_test := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.randomize()
-	save = SaveGame.load_from(SAVE_PATH)
+	for a in OS.get_cmdline_args():
+		if a.contains("gut_cmdln"):
+			under_test = true
+	save = SaveGame.new() if under_test else SaveGame.load_from(SAVE_PATH)
 	selected_hero = save.selected_hero
 	QuestBook.refresh(save)
 	_parse_cli()
@@ -80,14 +86,21 @@ func start_level(id: String) -> void:
 ## to the save, clears the resume record, persists, then goes to the lobby, which shows the
 ## summary ({xp, levels_gained, first_clear, gold, mats}) once as a toast.
 func finish_level(r: LevelResult) -> Dictionary:
+	var summary := apply_result(r)
+	last_summary = summary
+	go_lobby()
+	return summary
+
+
+## Applies a finished run (clear or quit) to the save without leaving the scene: finds, XP,
+## quest steps; clears the resume record and persists. Replay / restart use it directly.
+func apply_result(r: LevelResult) -> Dictionary:
 	var summary := {}
 	if r != null and save != null:
 		summary = r.apply(save)
 		summary["quests_done"] = QuestBook.record(save, r)
 		save.resume = {}
 		persist()
-	last_summary = summary
-	go_lobby()
 	return summary
 
 
@@ -130,7 +143,7 @@ func go_lobby() -> void:
 # --- saving --------------------------------------------------------------------------
 
 func persist() -> void:
-	if save == null:
+	if save == null or under_test:
 		return
 	var err := save.save_to(SAVE_PATH)
 	if err != OK:

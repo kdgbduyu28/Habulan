@@ -1,0 +1,93 @@
+extends GutTest
+## Campaign: World 1 unlock chain, the boss after the dungeon, "Coming soon" cards, extras
+## slots from a layout, and the dev rooms.
+
+const WORLD1: Array = ["1-1", "1-2", "1-3", "1-4", "1-D", "1-B"]
+
+
+func test_world_data() -> void:
+	assert_eq(Db.worlds().size(), 6)
+	var names: Array = []
+	for n in range(1, 7):
+		names.append(str(Db.world(n).name))
+		assert_eq(bool(Db.world(n).open), n == 1, "world %d open" % n)
+		assert_ne(str(Db.world(n).get("boss", "")), "", "world %d boss" % n)
+	assert_eq(names, ["The Haunted Forest", "Duwende Village", "Tikbalang Mountains",
+			"Kapre's Territory", "The Forgotten Village", "Realm of Darkness"])
+	var ids: Array = Campaign.levels(1).map(func(d): return str(d.id))
+	assert_eq(ids, WORLD1)
+	var rec: Array = Campaign.levels(1).map(func(d): return int(d.recommended))
+	assert_eq(rec, [1, 1, 2, 2, 3, 4])
+	assert_eq(str(Campaign.levels(1)[4].kind), "dungeon")
+	assert_eq(str(Campaign.levels(1)[5].kind), "boss")
+	assert_eq(str(Campaign.card(SaveGame.new(), "1-3").name), "Lantern Clearing")
+
+
+func test_unlock_chain() -> void:
+	var s := SaveGame.new()
+	assert_true(Campaign.is_unlocked(s, "1-1"), "1-1 is always open")
+	for id in WORLD1.slice(1):
+		assert_false(Campaign.is_unlocked(s, id), "%s locked on a new save" % id)
+	s.cleared["1-1"] = true
+	assert_true(Campaign.is_unlocked(s, "1-2"))
+	assert_false(Campaign.is_unlocked(s, "1-3"))
+	s.cleared["1-2"] = true
+	s.cleared["1-3"] = true
+	assert_true(Campaign.is_unlocked(s, "1-4"))
+	assert_false(Campaign.is_unlocked(s, "1-D"))
+	assert_false(Campaign.is_unlocked(s, "2-1"), "worlds 2-6 are coming soon")
+	assert_eq(Campaign.levels(2), [])
+
+
+func test_boss_after_dungeon() -> void:
+	var s := SaveGame.new()
+	for id in ["1-1", "1-2", "1-3", "1-4"]:
+		s.cleared[id] = true
+	assert_true(Campaign.is_unlocked(s, "1-D"))
+	assert_false(Campaign.is_unlocked(s, "1-B"), "1-B needs the dungeon")
+	s.cleared["1-D"] = true
+	assert_true(Campaign.is_unlocked(s, "1-B"))
+
+
+func test_missing_layout_not_playable() -> void:
+	var s := SaveGame.new()
+	for id in WORLD1:
+		assert_eq(Campaign.is_playable(id), Db.level_exists(id), id)
+	assert_false(Campaign.is_playable("1-B"), "World 1 layouts arrive in Plan 4")
+	var c := Campaign.card(s, "1-1")
+	assert_false(bool(c.playable), "\"Coming soon\"")
+	assert_true(bool(c.unlocked))
+	assert_false(bool(c.cleared))
+	assert_eq(int(c.recommended), 1)
+	assert_eq(c.extras, {}, "no layout: no extras slots")
+	assert_eq(Campaign.next_level(s), "", "nothing playable in World 1 yet")
+
+
+func test_extras_slots_from_dev_puzzles() -> void:
+	var slots := Campaign.extras_slots("dev-puzzles")
+	assert_eq((slots.totoy as Array).size(), 1)
+	assert_eq((slots.nene as Array).size(), 2)
+	assert_eq((slots.teks as Array).size(), 1)
+	assert_false(bool(slots.nene[0].found))
+	var s := SaveGame.new()
+	s.extras[LevelResult.marker_key("dev-puzzles", "extra_teks")] = true
+	var found := Campaign.extras_slots("dev-puzzles", s)
+	assert_true(bool(found.teks[0].found))
+	assert_false(bool(found.totoy[0].found))
+	assert_eq(str(found.teks[0].id), "extra_teks")
+
+
+func test_dev_rooms_never_lock() -> void:
+	var s := SaveGame.new()
+	assert_eq(Campaign.dev_rooms(), ["dev-room", "dev-puzzles", "dev-enemies"])
+	for id in Campaign.dev_rooms():
+		assert_true(Campaign.is_unlocked(s, id), id)
+		assert_true(Campaign.is_playable(id), id)
+		var r := LevelResult.make(id, "totoy")
+		r.outcome = "clear"
+		r.apply(s)
+		var c := Campaign.card(s, id)
+		assert_false(bool(c.cleared), "%s never shows as World 1 progress" % id)
+		assert_eq(str(c.kind), "dev")
+		assert_ne(str(c.name), "")
+	assert_false(Campaign.is_unlocked(s, "1-2"), "dev clears unlock nothing")

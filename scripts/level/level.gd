@@ -547,7 +547,7 @@ func _show_clear_panel() -> void:
 	v.add_child(cont)
 	var replay := UiKit.button("Replay", UiKit.PANEL_LIGHT, 24)
 	replay.focus_mode = Control.FOCUS_ALL
-	replay.pressed.connect(_restart_level)
+	replay.pressed.connect(_replay)
 	v.add_child(replay)
 	_own(_clear_panel)
 	cont.grab_focus.call_deferred()
@@ -573,12 +573,30 @@ static func format_time(seconds: float) -> String:
 	return "%d:%02d.%d" % [floori(whole / 60.0), whole % 60, int((seconds - float(whole)) * 10.0)]
 
 
+## Pause "Restart level": what was found so far is kept (applied as a quit), then a fresh run.
 func _restart_level() -> void:
+	_bank_run("quit")
 	Game.start_level(layout.id)
 
 
+## Clear panel "Replay": the clear counts, then the level starts again.
+func _replay() -> void:
+	_bank_run("clear")
+	Game.start_level(layout.id)
+
+
+## Applies this run's result once (Game.apply_result) so no find is lost on a restart.
+func _bank_run(outcome: String) -> void:
+	if result == null:
+		return
+	result.outcome = outcome
+	result.time = elapsed
+	Game.apply_result(result)
+	result = null
+
+
 func _back_to_picker() -> void:
-	Game.go_picker()
+	_quit_to_lobby()
 
 
 # --- pause -----------------------------------------------------------------------------------
