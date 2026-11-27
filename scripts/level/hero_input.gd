@@ -32,12 +32,7 @@ func _init() -> void:
 
 ## Accumulates mouse motion; consumed by the next poll().
 func add_mouse(rel: Vector2) -> void:
-	var sens := 1.0
-	var loop := Engine.get_main_loop()
-	if loop is SceneTree:
-		var g: Node = (loop as SceneTree).root.get_node_or_null("Game")
-		if g != null and "settings" in g:
-			sens = float((g.settings as Dictionary).get("cam_sens", 1.0))
+	var sens := float(SaveGame.setting("cam_sens", 1.0))
 	_mouse += rel * MOUSE_RATE * sens
 
 

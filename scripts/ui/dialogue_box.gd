@@ -49,10 +49,20 @@ func _ready() -> void:
 	var skip := UiKit.button("Skip", UiKit.PANEL_LIGHT, 20, 96)
 	skip.pressed.connect(_finish)
 	head.add_child(skip)
-	_text = UiKit.body("", 26)
+	_text = UiKit.body("", roundi(26.0 * subtitle_scale()))
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_text)
 	col.add_child(UiKit.label("Tap to continue", 18, UiKit.MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+
+
+## Text scale from settings.subtitle_size: small 0.85, normal 1.0, large 1.25.
+static func subtitle_scale() -> float:
+	match str(SaveGame.setting("subtitle_size", "normal")):
+		"small":
+			return 0.85
+		"large":
+			return 1.25
+	return 1.0
 
 
 ## Plays a list of {speaker, text} lines (e.g. Db.dialogue()["pre_boss"]). Pauses the tree

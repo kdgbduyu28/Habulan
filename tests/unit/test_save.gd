@@ -139,3 +139,91 @@ func test_resume_record_round_trip() -> void:
 	r.resume = {}
 	var cleared := SaveGame.from_dict(r.to_dict())
 	assert_true(cleared.resume.is_empty(), "\"No\" clears the record")
+
+
+# --- Task 11: settings and accessibility ------------------------------------------------------
+
+func test_settings_defaults() -> void:
+	var want := {
+		"music": true, "sfx": true, "cam_sens": 1.0, "cam_invert_y": false, "shake": true,
+		"vibration": true, "damage_numbers": false, "subtitle_size": "normal",
+		"touch_auto_lock": true, "aim_assist": true, "difficulty": "normal", "quality": "",
+		"bindings": {},
+	}
+	var s := SaveGame.new()
+	for k in want:
+		assert_true(s.settings.has(k), "default %s" % k)
+		assert_eq(typeof(s.settings[k]) == TYPE_FLOAT or typeof(s.settings[k]) == TYPE_INT,
+				typeof(want[k]) == TYPE_FLOAT, "%s kind" % k)
+		assert_eq(str(s.settings[k]), str(want[k]), "%s value" % k)
+	assert_eq(s.settings.size(), want.size(), "no other keys")
+	assert_false("settings" in Game, "Game.settings is gone: every read goes through Game.save.settings")
+
+
+func _has_key(action: String, code: int) -> bool:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == code:
+			return true
+	return false
+
+
+func _has_joy(action: String, button: int) -> bool:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton and int((ev as InputEventJoypadButton).button_index) == button:
+			return true
+	return false
+
+
+func test_binding_applies_to_inputmap() -> void:
+	var s := SaveGame.new()
+	assert_true(_has_key("jump", KEY_SPACE), "project default")
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_J
+	k.pressed = true
+	assert_true(Bindings.bind(s, "jump", k))
+	assert_eq(int((s.settings.bindings.jump as Dictionary).key), KEY_J, "written to bindings")
+	assert_true(_has_key("jump", KEY_J), "applied at once")
+	assert_false(_has_key("jump", KEY_SPACE), "the old key is replaced")
+	assert_true(_has_joy("jump", JOY_BUTTON_B), "the pad button is kept")
+	var j := InputEventJoypadButton.new()
+	j.button_index = JOY_BUTTON_Y
+	j.pressed = true
+	assert_true(Bindings.bind(s, "jump", j))
+	assert_true(_has_joy("jump", JOY_BUTTON_Y))
+	assert_false(_has_joy("jump", JOY_BUTTON_B))
+	assert_true(_has_key("jump", KEY_J), "the key binding stays")
+	# On boot: a saved binding is applied from the save.
+	InputMap.load_from_project_settings()
+	var r := _json_trip(s)
+	Bindings.apply(r.settings.bindings)
+	assert_true(_has_key("jump", KEY_J), "re-applied from a loaded save")
+	assert_true(_has_joy("jump", JOY_BUTTON_Y))
+	InputMap.load_from_project_settings()
+
+
+func test_reset_bindings() -> void:
+	var s := SaveGame.new()
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_K
+	Bindings.bind(s, "interact", k)
+	assert_false(_has_key("interact", KEY_E))
+	Bindings.reset(s)
+	assert_true((s.settings.bindings as Dictionary).is_empty(), "saved bindings dropped")
+	assert_true(_has_key("interact", KEY_E), "the project.godot key is back")
+	assert_false(_has_key("interact", KEY_K))
+
+
+func test_story_slows_windup() -> void:
+	var old: Variant = Game.save.settings.get("difficulty", "normal")
+	var base := float(Db.enemy("forest_imp").windup)
+	Game.save.settings["difficulty"] = "normal"
+	var normal := autofree(Enemy.new()) as Enemy
+	normal.setup("forest_imp")
+	assert_almost_eq(normal.windup_time(), base, 0.0001)
+	Game.save.settings["difficulty"] = "story"
+	var story := autofree(Enemy.new()) as Enemy
+	story.setup("forest_imp")
+	assert_almost_eq(story.windup_time(), base * 1.25, 0.0001, "story: wind-ups x1.25")
+	assert_almost_eq(float(Db.enemy("forest_imp").windup), base, 0.0001, "the Db cache is untouched")
+	assert_almost_eq(Loadout.build(Game.save, "totoy").taken_mult, 0.75 * 0.5, 0.0001, "and damage taken x0.5")
+	Game.save.settings["difficulty"] = old

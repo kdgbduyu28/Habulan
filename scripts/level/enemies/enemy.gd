@@ -25,6 +25,9 @@ const NAV_DIRECT := 2.0
 ## Re-path when the target has moved this far since the last request.
 const NAV_REPATH := 0.5
 
+## Story difficulty: every wind-up lasts this much longer.
+const STORY_WINDUP := 1.25
+
 var kind: String = "forest_imp"
 var hp: int = 1
 var poise: int = 1
@@ -62,7 +65,9 @@ var _flashing := false
 
 func setup(p_kind: String) -> void:
 	kind = p_kind
-	_def = Db.enemy(kind)
+	_def = Db.enemy(kind).duplicate()  # never change the Db cache
+	if str(SaveGame.setting("difficulty", "normal")) == "story":
+		_def["windup"] = float(_def.get("windup", 0.6)) * STORY_WINDUP  # a longer tell
 	hp = int(_def.get("hp", 1))
 	poise = int(_def.get("poise", 1))
 	size_mult = maxf(0.1, float(_def.get("scale", 1.0)))
@@ -73,6 +78,11 @@ func setup(p_kind: String) -> void:
 			Hero.INVULN_TIME - EnemyBrain.ATTACK_TIME + 0.15)
 	if _ready_done:
 		_build_figure()
+
+
+## This enemy's wind-up in seconds (story difficulty already applied).
+func windup_time() -> float:
+	return float(_def.get("windup", 0.6))
 
 
 func lock_point() -> Vector3:

@@ -48,7 +48,7 @@ func aim_dir(from: Vector3, aimed: bool) -> Vector3:
 		if cam != null:
 			var eye := cam.global_position
 			var fwd := -cam.global_transform.basis.z
-			var snap := _snap_target(eye, fwd)
+			var snap: Node3D = _snap_target(eye, fwd) if bool(SaveGame.setting("aim_assist", true)) else null
 			var at := eye + fwd * SNAP_RANGE * 2.0
 			if snap != null:
 				at = snap.call("lock_point") if snap.has_method("lock_point") else snap.global_position

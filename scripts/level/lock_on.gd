@@ -189,12 +189,7 @@ func _on_windup(n: Node) -> void:
 
 
 func _auto_lock_enabled() -> bool:
-	var g := get_node_or_null("/root/Game")
-	if g != null:
-		var s: Variant = g.get("settings")
-		if s is Dictionary:
-			return bool((s as Dictionary).get("touch_auto_lock", true))
-	return true
+	return bool(SaveGame.setting("touch_auto_lock", true))
 
 
 static func _make_ring() -> ImageTexture:

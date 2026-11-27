@@ -12,6 +12,7 @@ signal restart_pressed
 signal quit_pressed
 
 var settings_frame: PanelFrame = null
+var stats_frame: PanelFrame = null
 var _root: Control
 var _resume: Button
 
@@ -62,6 +63,7 @@ func open_settings() -> SettingsPanel:
 		return settings_frame.get_meta("content") as SettingsPanel
 	var s := SettingsPanel.new()
 	s.setup(Game.save)
+	s.stats_requested.connect(_open_stats)
 	var vp := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
 	settings_frame = PanelFrame.make("Settings", s, vp)
 	settings_frame.set_meta("content", s)
@@ -69,6 +71,16 @@ func open_settings() -> SettingsPanel:
 	_root.add_child(settings_frame)
 	settings_frame.close_button.grab_focus.call_deferred()
 	return s
+
+
+func _open_stats() -> void:
+	var p := StatsPanel.new()
+	p.setup(Game.save)
+	var vp := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
+	stats_frame = PanelFrame.make("Playtest stats", p, vp)
+	stats_frame.closed.connect(func() -> void: stats_frame = null)
+	_root.add_child(stats_frame)
+	stats_frame.close_button.grab_focus.call_deferred()
 
 
 func _on_settings_closed() -> void:
@@ -79,6 +91,9 @@ func _on_settings_closed() -> void:
 
 ## Back / Esc: closes the settings panel first, else resumes.
 func back() -> void:
+	if stats_frame != null and is_instance_valid(stats_frame):
+		stats_frame.close()
+		return
 	if settings_frame != null and is_instance_valid(settings_frame):
 		settings_frame.close()
 		return

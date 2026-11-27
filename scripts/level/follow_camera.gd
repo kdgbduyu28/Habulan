@@ -134,14 +134,8 @@ func _free_look(delta: float) -> void:
 	if target.input != null:
 		cam = target.input.cam
 		cam_delta = target.input.cam_delta
-	var sens := 1.0
-	var invert := false
-	var g := get_node_or_null("/root/Game")
-	if g != null:
-		var s: Variant = g.get("settings")
-		if s is Dictionary:
-			sens = float((s as Dictionary).get("cam_sens", 1.0))
-			invert = bool((s as Dictionary).get("cam_invert_y", false))
+	var sens := float(SaveGame.setting("cam_sens", 1.0))
+	var invert := bool(SaveGame.setting("cam_invert_y", false))
 	var active := cam != Vector2.ZERO or cam_delta != Vector2.ZERO
 	if cam != Vector2.ZERO:
 		var r := CameraRig.apply_input(yaw, pitch, cam, sens, invert, delta)

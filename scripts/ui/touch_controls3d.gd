@@ -263,10 +263,7 @@ func _release_action(action: String) -> void:
 
 
 func _cam_sens() -> float:
-	var g := get_node_or_null("/root/Game")
-	if g != null and "settings" in g:
-		return float((g.settings as Dictionary).get("cam_sens", 1.0))
-	return 1.0
+	return float(SaveGame.setting("cam_sens", 1.0))
 
 
 func _view_size() -> Vector2:

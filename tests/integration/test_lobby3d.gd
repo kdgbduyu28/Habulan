@@ -102,3 +102,24 @@ func test_start_opens_map() -> void:
 	l.back()
 	l.activate("tao")
 	assert_true(l.top_content() is TaoPanel, "Tao opens his upgrades")
+
+
+
+func test_version_tap_5_opens_stats() -> void:
+	Game.save.level_stats = {"dev-room": {"attempts": 3, "clears": 1, "best_time": 62.45, "deaths": 2,
+			"heroes": {"totoy": 2, "nene": 1}, "extras_found": 1}}
+	var l := _lobby()
+	var settings := l.open_settings()
+	assert_true(l.top_content() is SettingsPanel)
+	for i in 4:
+		settings.tap_version()
+	assert_true(l.top_content() is SettingsPanel, "four taps do nothing")
+	settings.tap_version()
+	assert_true(l.top_content() is StatsPanel, "the fifth opens the stats screen")
+	var stats := l.top_content() as StatsPanel
+	assert_true(stats.rows.has("dev-room"))
+	var text := (stats.rows["dev-room"] as Label).text
+	for part in ["attempts 3", "clears 1", "best 1:02.4", "deaths 2", "totoy 2", "extras 1"]:
+		assert_true(text.contains(part), "%s in '%s'" % [part, text])
+	l.back()
+	assert_true(l.top_content() is SettingsPanel, "Back returns to Settings")

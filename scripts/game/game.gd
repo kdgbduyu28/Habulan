@@ -1,19 +1,20 @@
 extends Node
-## Autoload "Game": the loaded save, the selected hero / level, settings and scene flow.
+## Autoload "Game": the loaded save (settings live in save.settings), the selected hero / level
+## and scene flow.
 
 ## A new key: the live v0.1.0 save and the alpha saves are ignored rather than read.
 const SAVE_PATH := "user://habulan3.json"
 const LEVEL := "res://scenes/level.tscn"
 const MAIN := "res://scenes/main.tscn"
 const LOBBY := "res://scenes/lobby3d.tscn"
+## The in-game version label (Settings).
+const VERSION := "0.2.0-alpha.2"
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").
 var selected_hero: String = "totoy"
 ## Level id of the running / next level (data/levels/<id>.json).
 var level_id: String = "dev-room"
-## In-memory play settings (Plan 3 moves them into the save).
-var settings: Dictionary = {"cam_sens": 1.0, "cam_invert_y": false, "touch_auto_lock": true, "shake": true}
 var rng := RandomNumberGenerator.new()
 ## Set before go_lobby() (result Continue) so the lobby opens the world map, then clears it.
 var reopen_map := false
@@ -45,6 +46,7 @@ func _ready() -> void:
 	QuestBook.refresh(save)
 	_parse_cli()
 	apply_settings()
+	Bindings.apply(save.settings.get("bindings", {}))
 
 
 ## `--level=<id>` and `--hero=<id>` after `--` (so scenes/level.tscn launched directly honours them).

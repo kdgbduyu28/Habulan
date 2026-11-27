@@ -530,8 +530,17 @@ func open_equipment() -> EquipmentPanel:
 func open_settings() -> SettingsPanel:
 	var s := SettingsPanel.new()
 	s.setup(_save())
+	s.stats_requested.connect(open_stats)
 	open_panel("Settings", s)
 	return s
+
+
+## The hidden playtest stats screen.
+func open_stats() -> StatsPanel:
+	var p := StatsPanel.new()
+	p.setup(_save())
+	open_panel("Playtest stats", p)
+	return p
 
 
 ## "Resume <level name> at checkpoint?" with Resume / Discard (a save.resume record exists).

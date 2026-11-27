@@ -248,6 +248,8 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	drop_carried()
 	var taken := vitals.damage(quarters)
 	hurt.emit(taken)
+	if taken > 0 and bool(SaveGame.setting("vibration", true)):
+		Input.vibrate_handheld(40)
 	if vitals.is_dead():
 		_enter(State.DEAD)
 		died.emit()
