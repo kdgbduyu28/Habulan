@@ -47,6 +47,7 @@ static func buy(save: SaveGame, id: String) -> bool:
 	if not save.wallet.pay(_cost(e)):
 		return false
 	save.upgrades[id] = true
+	QuestBook.record_event(save, {"type": "buy_upgrade", "id": id})
 	return true
 
 

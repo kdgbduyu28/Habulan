@@ -29,6 +29,7 @@ func _ready() -> void:
 	rng.randomize()
 	save = SaveGame.load_from(SAVE_PATH)
 	selected_hero = save.selected_hero
+	QuestBook.refresh(save)
 	_parse_cli()
 	apply_settings()
 
@@ -82,6 +83,7 @@ func finish_level(r: LevelResult) -> Dictionary:
 	var summary := {}
 	if r != null and save != null:
 		summary = r.apply(save)
+		summary["quests_done"] = QuestBook.record(save, r)
 		save.resume = {}
 		persist()
 	last_summary = summary
@@ -105,6 +107,9 @@ static func summary_text(summary: Dictionary) -> String:
 				parts.append("+%d %s" % [int(mats[m]), str(m).replace("_", " ")])
 	if int(summary.get("levels_gained", 0)) > 0:
 		parts.append("Level up!")
+	var done: Variant = summary.get("quests_done", [])
+	if done is Array and not (done as Array).is_empty():
+		parts.append("Quest complete!")
 	return "  ".join(parts)
 
 

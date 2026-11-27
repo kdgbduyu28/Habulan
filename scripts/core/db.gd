@@ -76,6 +76,11 @@ static func quests() -> Dictionary:
 	return _table("quests")
 
 
+## Folklore pages picked up in levels: id -> {id, title, text}.
+static func folklore() -> Dictionary:
+	return _table("folklore")
+
+
 ## Ermitanyo's lines: id -> [{speaker, text}, ...].
 static func dialogue() -> Dictionary:
 	return _table("dialogue")
