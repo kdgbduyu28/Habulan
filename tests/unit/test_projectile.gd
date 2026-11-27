@@ -128,3 +128,15 @@ func test_spawn_inside_wall_does_not_pass() -> void:
 	assert_eq(at.size(), 1)
 	if at.size() == 1:
 		assert_gt((at[0] as Vector3).z, -2.6, "stopped where it started")
+
+
+func test_shared_hit_set_limits_a_volley_to_one_card_per_target() -> void:
+	var a := _target(Vector3(0, 0, -3))
+	await wait_physics_frames(2)
+	var shared := {}
+	var p1 := _shoot("hero", 16.0, Vector3(0, 0, 0))
+	var p2 := _shoot("hero", 16.0, Vector3(0, 0, 0))
+	p1.shared_hit = shared
+	p2.shared_hit = shared
+	await wait_physics_frames(60)
+	assert_eq(a.hits, 1, "two cards of one volley land one hit on the same target")

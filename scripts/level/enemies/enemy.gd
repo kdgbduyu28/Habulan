@@ -4,7 +4,7 @@ extends CharacterBody3D
 ## machine from EnemyBrain; melee enemies chase through a NavigationAgent3D on the level's "Nav"
 ## region and fall back to a straight line when there is no path yet. Facing is locked during
 ## windup, which makes the lunge dodgeable. The swing is a box `swing_radius` deep, as wide as
-## `swing_arc`, in front. `combo` > 1 rewinds straight into a second, half-length windup (also
+## `swing_arc`, in front. `combo` > 1 rewinds straight into a second, shorter windup (also
 ## flashed). Bat and Wisp (Task 9) extend this and override the brain, movement and look.
 
 signal windup_started
@@ -67,7 +67,10 @@ func setup(p_kind: String) -> void:
 	poise = int(_def.get("poise", 1))
 	size_mult = maxf(0.1, float(_def.get("scale", 1.0)))
 	_def_fast = _def.duplicate()
-	_def_fast["windup"] = float(_def.get("windup", 0.6)) * 0.5
+	# The combo's second windup is half-length, but long enough that its hit lands after the
+	# hero's post-hit invulnerability ends (otherwise the second swing could never hurt).
+	_def_fast["windup"] = maxf(float(_def.get("windup", 0.6)) * 0.5,
+			Hero.INVULN_TIME - EnemyBrain.ATTACK_TIME + 0.15)
 	if _ready_done:
 		_build_figure()
 
@@ -334,6 +337,8 @@ func _enter(next: String) -> void:
 	_state_time = 0.0
 	if prev == "windup":
 		_set_telegraph(false)
+	if prev == "attack" and _hitbox != null and _hitbox.is_active():
+		_hitbox.cancel()
 	match next:
 		"windup":
 			if prev == "attack" and _combo_left > 0:
@@ -428,7 +433,8 @@ func take_hit(info: HitInfo) -> void:
 		_gust_hit(info)
 	if poise <= 0:
 		poise = int(_def.get("poise", 1))
-		_enter("stagger")
+		if _state != "stagger":
+			_enter("stagger")
 
 
 ## Teks's gust: the knock above already pushes it back with no damage. Bat staggers.

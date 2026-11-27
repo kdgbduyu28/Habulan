@@ -87,7 +87,8 @@ func _enter(next: String) -> void:
 
 ## Gust always staggers a bat (and so ends a dive).
 func _gust_hit(_info: HitInfo) -> void:
-	_enter("stagger")
+	if _state != "stagger":
+		_enter("stagger")
 
 
 func _move(delta: float) -> void:

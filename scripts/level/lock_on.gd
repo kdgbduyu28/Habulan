@@ -46,6 +46,8 @@ func toggle() -> void:
 	if target != null:
 		_set_target(null)
 		return
+	if _hero == null or not is_instance_valid(_hero):
+		return
 	var cands := _candidates()
 	var idx := Targeting.pick(_hero.global_position, _hero_forward(), cands[0])
 	if idx == -1:
@@ -159,14 +161,18 @@ func _is_occluded(n: Node3D) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
+## Connects windup_started on every lockable or enemy node (a hidden wisp is an enemy but not
+## lockable until it is lit), once each. _on_windup ignores nodes that are not lockable then.
 func _scan_new_lockables() -> void:
-	for n in get_tree().get_nodes_in_group("lockable"):
-		var id := n.get_instance_id()
-		if _connected.has(id):
-			continue
-		_connected[id] = true
-		if n.has_signal("windup_started"):
-			n.connect("windup_started", _on_windup.bind(n))
+	var tree := get_tree()
+	for group in ["lockable", "enemies"]:
+		for n in tree.get_nodes_in_group(group):
+			var id := n.get_instance_id()
+			if _connected.has(id):
+				continue
+			_connected[id] = true
+			if n.has_signal("windup_started"):
+				n.connect("windup_started", _on_windup.bind(n))
 
 
 func _on_windup(n: Node) -> void:

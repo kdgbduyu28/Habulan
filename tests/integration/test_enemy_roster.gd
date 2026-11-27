@@ -49,12 +49,49 @@ func test_elite_scaled_and_two_tells() -> void:
 	e.target = null
 	watch_signals(e)
 	e.force_state("windup")
-	# windup 1.0 -> attack 0.25 -> second windup 0.5 (half) -> attack 0.25 -> recover
-	await wait_seconds(1.6)
+	# windup 1.0 -> attack 0.25 -> second windup 0.7 (long enough to outlast the hero's
+	# invulnerability) -> attack 0.25 -> recover
+	await wait_seconds(1.9)
 	assert_signal_emit_count(e, "windup_started", 2, "the elite flashes a second tell")
 	await wait_seconds(0.6)
 	assert_eq(e.state(), "recover", "after two swings it recovers")
 	assert_signal_emit_count(e, "windup_started", 2, "only once more")
+
+
+func test_elite_second_swing_lands_after_hero_invulnerability() -> void:
+	await _load("totoy", ["elite"])
+	var e := _enemy("elite")
+	e.target = null  # swings along its own -Z axis
+	var stand := e.global_position + Vector3(0.0, 0.05, -2.0)
+	level.hero.global_position = stand
+	await wait_physics_frames(2)
+	var times: Array = []
+	level.hero.hurt.connect(func(_q: int) -> void: times.append(Time.get_ticks_msec()))
+	# The first hit's knock would carry the hero out of reach: stand back in before swing two.
+	e.windup_started.connect(func() -> void:
+		if times.size() == 1:
+			level.hero.global_position = stand)
+	e.force_state("windup")
+	await wait_seconds(2.4)
+	assert_eq(times.size(), 2, "both swings of the combo hurt")
+	if times.size() == 2:
+		var gap := float(times[1] - times[0]) / 1000.0
+		assert_gt(gap, Hero.INVULN_TIME, "the second hit lands after the hero's invulnerability ends")
+
+
+func test_restagger_keeps_the_timer() -> void:
+	await _load("totoy", ["imp_open"])
+	var e := _enemy("imp_open")
+	var info := HitInfo.new()
+	info.team = "hero"
+	info.damage = 0
+	info.stagger = 999
+	e.take_hit(info)
+	assert_eq(e.state(), "stagger")
+	await wait_seconds(0.3)
+	var t: float = e._state_time
+	e.take_hit(info)
+	assert_gte(e._state_time, t, "a hit while staggered does not restart the stagger timer")
 
 
 func test_resin_slows() -> void:

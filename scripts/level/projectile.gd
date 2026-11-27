@@ -18,6 +18,9 @@ var max_range := 16.0
 var radius := 0.2
 var team := "hero"
 var hits_world := true
+## Shared by every shot of one volley (Teks's card fan): owners already in it are skipped, and
+## each owner this shot hits is added, so a target takes at most one shot per volley.
+var shared_hit: Dictionary = {}
 
 var _travelled := 0.0
 var _done := false
@@ -83,6 +86,9 @@ func _sweep(from: Vector3, to: Vector3, d: Vector3) -> bool:
 				continue
 			if not hb.owner_node.has_method("take_hit"):
 				continue
+			if shared_hit.has(hb.owner_node):
+				continue
+			shared_hit[hb.owner_node] = true
 			var i_hit := info.duplicate_info()
 			i_hit.from_pos = at
 			i_hit.knock = d * 3.0

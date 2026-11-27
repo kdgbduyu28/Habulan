@@ -219,6 +219,7 @@ func _throw(count: int, pose: String) -> void:
 	var base := aim_dir(from, false)
 	var spread := deg_to_rad(stat("fan_deg", 30.0))
 	last_cards.clear()
+	var volley_hit := {}  # one card per target per fan
 	for i in count:
 		var ang := 0.0
 		if count > 1:
@@ -230,6 +231,7 @@ func _throw(count: int, pose: String) -> void:
 		info.damage = int(stat("card_damage", 7.0))
 		info.stagger = int(stat("card_stagger", 5.0))
 		var p := _projectile("Card", info, d, stat("card_speed", 20.0), stat("card_range", 4.0))
+		p.shared_hit = volley_hit
 		var mi := LevelBuilder.box_mesh(Vector3(0.14, 0.02, 0.2), Vector3.ZERO, Color("#f2efe6"))
 		p.add_visual(mi)
 		level.add_child(p)

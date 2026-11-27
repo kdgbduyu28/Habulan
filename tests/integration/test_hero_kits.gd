@@ -369,3 +369,16 @@ func _send(action: String, on: bool) -> void:
 	ev.action = action
 	ev.pressed = on
 	Input.parse_input_event(ev)
+
+
+func test_fan_cards_share_one_hit_set() -> void:
+	var kit: TeksKit = await _teks()
+	kit.heavy()
+	assert_eq(kit.last_cards.size(), 5)
+	var shared: Dictionary = kit.last_cards[0].shared_hit
+	for c in kit.last_cards:
+		assert_true(is_same(c.shared_hit, shared), "every card of a fan shares the hit set")
+	await wait_seconds(0.35)
+	kit.light()
+	var single_a: Dictionary = kit.last_cards[0].shared_hit
+	assert_false(is_same(single_a, shared), "a light-chain card has its own set")
