@@ -46,6 +46,8 @@ var menu_buttons: Dictionary = {}
 ## "journal" / "upgrades" -> red dot Control.
 var dots: Dictionary = {}
 var hero_card: HeroCard
+## The "Resume <level> at checkpoint?" prompt while it is open.
+var resume_prompt: PanelFrame = null
 
 var _selected := ""
 var _pivot: Node3D
@@ -77,6 +79,8 @@ func _ready() -> void:
 	if Game.reopen_map:
 		Game.reopen_map = false
 		start_adventure()
+	if Game.has_resume():
+		offer_resume()
 	_maybe_intro()
 	start_button.grab_focus.call_deferred()
 
@@ -528,6 +532,50 @@ func open_settings() -> SettingsPanel:
 	s.setup(_save())
 	open_panel("Settings", s)
 	return s
+
+
+## "Resume <level name> at checkpoint?" with Resume / Discard (a save.resume record exists).
+func offer_resume() -> PanelFrame:
+	var v := UiKit.vbox(16)
+	var text := "Resume %s at checkpoint?" % Game.resume_level_name()
+	var l := UiKit.body(text, 26)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(480, 0)
+	v.add_child(l)
+	var row := UiKit.hbox(16)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(row)
+	var yes := UiKit.button("Resume", UiKit.ACCENT, 26, 200)
+	yes.focus_mode = Control.FOCUS_ALL
+	yes.pressed.connect(accept_resume)
+	row.add_child(yes)
+	var no := UiKit.button("Discard", UiKit.PANEL_LIGHT, 26, 200)
+	no.focus_mode = Control.FOCUS_ALL
+	no.pressed.connect(discard_resume)
+	row.add_child(no)
+	resume_prompt = open_panel("Resume?", v, 620.0, 300.0)
+	resume_prompt.set_meta("text", text)
+	resume_prompt.closed.connect(func() -> void: resume_prompt = null)
+	yes.grab_focus.call_deferred()
+	return resume_prompt
+
+
+func has_resume_prompt() -> bool:
+	return resume_prompt != null and is_instance_valid(resume_prompt)
+
+
+## Resume: back into the level at the saved checkpoint (Game.resume_level).
+func accept_resume() -> void:
+	if has_resume_prompt():
+		resume_prompt.close()
+	Game.resume_level()
+
+
+## Discard: the record is cleared and persisted.
+func discard_resume() -> void:
+	if has_resume_prompt():
+		resume_prompt.close()
+	Game.discard_resume()
 
 
 func open_exit_prompt() -> PanelFrame:

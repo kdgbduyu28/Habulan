@@ -27,6 +27,8 @@ var cleared := false
 var found_extras: PackedStringArray = PackedStringArray()
 ## What this run produced (finds, kills, time, deaths); Game.finish_level applies it.
 var result: LevelResult = null
+## Marker id of the last checkpoint reached ("" before the first): the resume record's spot.
+var last_checkpoint_id := ""
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -55,16 +57,31 @@ func _ensure_loaded() -> void:
 		return
 	var id := "dev-room"
 	var hero_id := "totoy"
+	var rec: Dictionary = {}
 	var g := get_node_or_null("/root/Game")
 	if g != null:
 		id = str(g.get("level_id"))
 		hero_id = str(g.get("selected_hero"))
-	load_level(id, hero_id)
+		var pending: Variant = g.get("pending_resume")
+		if pending is Dictionary and not (pending as Dictionary).is_empty():
+			if str((pending as Dictionary).get("level_id", "")) == id:
+				rec = (pending as Dictionary).duplicate(true)
+			g.set("pending_resume", {})
+	load_level(id, hero_id, rec)
 
 
-func load_level(id: String, hero_id: String) -> void:
+## Builds level `id` with `hero_id`. `resume` (a save.resume record: {level_id, hero_id,
+## checkpoint_id, quarters, result}) brings a run back: the result and its finds, the hero at
+## that checkpoint with those hearts; markers the run already took are not rebuilt.
+func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 	_clear()
 	result = LevelResult.make(id, hero_id)
+	var rd: Variant = resume.get("result", {})
+	if rd is Dictionary and not (rd as Dictionary).is_empty():
+		result = LevelResult.from_dict(rd)
+		result.level_id = id
+		result.hero_id = hero_id
+		result.outcome = "in_progress"
 	layout = LevelLayout.parse(Db.level(id))
 	for e in LayoutValidator.validate(layout):
 		push_error("Level '%s': %s" % [id, e])
@@ -78,6 +95,8 @@ func load_level(id: String, hero_id: String) -> void:
 	_wire_objects()
 	_wire_puzzles()
 	_add_ui()
+	if not resume.is_empty():
+		_apply_resume(resume)
 	_loaded = true
 
 
@@ -90,19 +109,74 @@ func _save() -> SaveGame:
 	return s if s is SaveGame else null
 
 
-## One-time markers used up on an earlier run (Campaign.is_taken): chests are built open and
-## empty, heart containers and folklore pages are left out.
+## Markers already used up: one-time ones from an earlier run (Campaign.is_taken) and, on a
+## resume, everything the resumed run took (result.taken). Chests are built open and empty;
+## heart containers, folklore pages and hero extras are left out.
 func _skip_used_markers(root: Node3D, save: SaveGame) -> void:
-	if save == null or layout == null:
+	if layout == null:
 		return
+	var taken := result.taken if result != null else PackedStringArray()
 	var objects := root.get_node("Objects")
 	for obj in objects.get_children():
-		if obj is Chest and Campaign.is_taken(save, layout.id, (obj as Chest).marker_id):
-			(obj as Chest).set_emptied()
-		elif obj is Pickup and (obj as Pickup).marker_id != "" \
-				and Campaign.is_taken(save, layout.id, (obj as Pickup).marker_id):
+		if obj is Chest:
+			var cid := (obj as Chest).marker_id
+			if taken.has(cid) or Campaign.is_taken(save, layout.id, cid):
+				(obj as Chest).set_emptied()
+		elif obj is Pickup and (obj as Pickup).marker_id != "":
+			var pid := (obj as Pickup).marker_id
+			if taken.has(pid) or Campaign.is_taken(save, layout.id, pid):
+				objects.remove_child(obj)
+				obj.queue_free()
+		elif obj is ExtraPickup and taken.has((obj as ExtraPickup).marker_id):
 			objects.remove_child(obj)
 			obj.queue_free()
+
+
+## A resumed run: its extras and time, the hero at the record's checkpoint (lit) with the
+## saved hearts (plus any heart container found in the run).
+func _apply_resume(rec: Dictionary) -> void:
+	if result != null:
+		found_extras = PackedStringArray(result.extras)
+		elapsed = result.time
+		hero.vitals.max_quarters += result.containers * Profile.CONTAINER_QUARTERS
+	var cp_id := str(rec.get("checkpoint_id", ""))
+	var cp: Node = world.get_node("Objects").get_node_or_null(NodePath(cp_id)) if cp_id != "" else null
+	if cp is Checkpoint:
+		var c := cp as Checkpoint
+		c.activate()
+		last_checkpoint_id = cp_id
+		var at := c.global_position if c.is_inside_tree() else c.position
+		respawn = Transform3D(respawn.basis, at)
+		hero.position = at + Vector3.UP * SPAWN_LIFT
+		hero.last_safe = at
+		hero.last_ground_y = at.y
+		hero.velocity = Vector3.ZERO
+		if follow_cam != null and follow_cam.is_inside_tree():
+			follow_cam.snap()
+	var q := int(rec.get("quarters", hero.vitals.max_quarters))
+	hero.vitals.quarters = clampi(q if q > 0 else hero.vitals.max_quarters, 1, hero.vitals.max_quarters)
+
+
+## The save.resume record of this run right now: the last checkpoint, the hearts, the result.
+func resume_record() -> Dictionary:
+	if result == null or layout == null or hero == null:
+		return {}
+	result.time = elapsed
+	var q := hero.vitals.quarters
+	return {
+		"level_id": layout.id, "hero_id": hero.hero_id, "checkpoint_id": last_checkpoint_id,
+		"quarters": q if q > 0 else hero.vitals.max_quarters, "result": result.to_dict(),
+	}
+
+
+## Autosave: writes the resume record (Game.write_resume persists it). Not after a clear.
+func _write_resume() -> void:
+	if cleared or result == null:
+		return
+	var rec := resume_record()
+	var g := get_node_or_null("/root/Game")
+	if not rec.is_empty() and g != null and g.has_method("write_resume"):
+		g.call("write_resume", rec)
 
 
 func _own(n: Node) -> void:
@@ -482,6 +556,8 @@ func _on_checkpoint(body: Node3D, cp: Checkpoint) -> void:
 	cp.activate()
 	if hero.vitals.focus != null:
 		hero.vitals.focus.refill()  # Teks's focus refills at checkpoints (hearts don't)
+	last_checkpoint_id = cp.marker_id
+	_write_resume()
 
 
 func _begin_death() -> void:
@@ -631,18 +707,17 @@ func _bank_run(outcome: String) -> void:
 	result = null
 
 
-func _back_to_picker() -> void:
-	_quit_to_lobby()
-
-
 # --- pause -----------------------------------------------------------------------------------
 
 func _notification(what: int) -> void:
 	if not _loaded:
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _pause_menu != null:
-		resume()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_pause_menu.back()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_write_resume()  # the app may be killed in the background: keep the run
+		pause()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		pause()
 
 
@@ -656,7 +731,6 @@ func pause() -> void:
 	_pause_menu.resume_pressed.connect(resume)
 	_pause_menu.checkpoint_pressed.connect(_restart_from_checkpoint)
 	_pause_menu.restart_pressed.connect(_restart_level)
-	_pause_menu.picker_pressed.connect(_back_to_picker)
 	_pause_menu.quit_pressed.connect(_quit_to_lobby)
 	add_child(_pause_menu)
 

@@ -28,6 +28,8 @@ var level_from_cli := false
 var under_test := false
 ## How many times persist() was asked to write (tests read it; counted under GUT too).
 var persist_count := 0
+## A resume record handed to the next Level (Resume in the lobby); the Level takes it on load.
+var pending_resume: Dictionary = {}
 ## Under GUT scene changes are recorded here instead of happening (the runner must survive).
 var last_scene_request := ""
 
@@ -151,6 +153,51 @@ func _change_scene(path: String) -> void:
 		return
 	get_tree().paused = false
 	get_tree().change_scene_to_file(path)
+
+
+# --- checkpoint resume --------------------------------------------------------------------
+
+## The Level's autosave at a checkpoint (and when the app goes to the background):
+## {level_id, hero_id, checkpoint_id, quarters, result}. Persisted at once.
+func write_resume(rec: Dictionary) -> void:
+	if save == null:
+		return
+	save.resume = rec.duplicate(true)
+	persist()
+
+
+## A resume record whose level can still be played (the lobby offers it on launch).
+func has_resume() -> bool:
+	if save == null or save.resume.is_empty():
+		return false
+	var id := str(save.resume.get("level_id", ""))
+	return Campaign.is_playable(id) and Db.HERO_IDS.has(str(save.resume.get("hero_id", "")))
+
+
+## The level name the resume prompt shows.
+func resume_level_name() -> String:
+	if save == null:
+		return ""
+	var id := str(save.resume.get("level_id", ""))
+	return str(Campaign.card(save, id).name)
+
+
+## Resume: the record's level with its hero; the Level puts the hero back at the checkpoint
+## with the saved hearts and the run's finds.
+func resume_level() -> void:
+	if not has_resume():
+		return
+	pending_resume = save.resume.duplicate(true)
+	select_hero(str(pending_resume.get("hero_id", "totoy")))
+	start_level(str(pending_resume.get("level_id", "")))
+
+
+## Discard: the record is cleared and persisted.
+func discard_resume() -> void:
+	pending_resume = {}
+	if save != null:
+		save.resume = {}
+	persist()
 
 
 # --- saving --------------------------------------------------------------------------
