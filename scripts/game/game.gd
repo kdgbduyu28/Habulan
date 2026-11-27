@@ -5,6 +5,7 @@ extends Node
 const SAVE_PATH := "user://habulan3.json"
 const LEVEL := "res://scenes/level.tscn"
 const MAIN := "res://scenes/main.tscn"
+const LOBBY := "res://scenes/lobby3d.tscn"
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").
@@ -18,14 +19,17 @@ var rng := RandomNumberGenerator.new()
 var reopen_map := false
 ## The last finish_level() summary, shown once by the lobby (then cleared).
 var last_summary: Dictionary = {}
-## True when `--level=` was on the command line (smoke runs and tests): main skips the picker.
+## True when `--level=` was on the command line (smoke runs and tests): main goes straight in
+## instead of booting the lobby.
 var level_from_cli := false
-## Set by go_picker(): main shows the dev picker even after a CLI level.
-var want_picker := false
 ## True under GUT (any command-line arg naming gut: gut_cmdln.gd, the editor runner): tests
 ## get a fresh in-memory save, and
 ## persist() never touches the player's real save file.
 var under_test := false
+## How many times persist() was asked to write (tests read it; counted under GUT too).
+var persist_count := 0
+## Under GUT scene changes are recorded here instead of happening (the runner must survive).
+var last_scene_request := ""
 
 
 func _ready() -> void:
@@ -79,8 +83,7 @@ func profile_loadout(hero_id: String) -> Loadout:
 ## Opens a 3D level by id (data/levels/<id>.json) with `selected_hero`.
 func start_level(id: String) -> void:
 	level_id = id
-	get_tree().paused = false
-	get_tree().change_scene_to_file(LEVEL)
+	_change_scene(LEVEL)
 
 
 ## The end of a level run (clear panel Continue, pause Quit to lobby): applies the result
@@ -127,23 +130,25 @@ func summary_text(summary: Dictionary) -> String:
 	return "  ".join(parts)
 
 
-## Back to the dev picker (pause menu), until Plan 3's lobby replaces it.
-func go_picker() -> void:
-	want_picker = true
-	get_tree().paused = false
-	get_tree().change_scene_to_file(MAIN)
-
-
-## Back to the lobby. Until the 3D lobby exists (Plan 3 Task 7) this is the dev picker.
+## Back to the campfire lobby (scenes/lobby3d.tscn).
 func go_lobby() -> void:
-	want_picker = true
+	_change_scene(LOBBY)
+
+
+## Unpauses and changes scene. Under GUT it only records `last_scene_request`, so a test can
+## press PLAY or Quit without replacing the test runner.
+func _change_scene(path: String) -> void:
+	last_scene_request = path
+	if under_test:
+		return
 	get_tree().paused = false
-	get_tree().change_scene_to_file(MAIN)
+	get_tree().change_scene_to_file(path)
 
 
 # --- saving --------------------------------------------------------------------------
 
 func persist() -> void:
+	persist_count += 1
 	if save == null or under_test:
 		return
 	var err := save.save_to(SAVE_PATH)
