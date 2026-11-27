@@ -3,7 +3,7 @@
 Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`. **Nothing has been run yet.** Task 15 (import → GUT → smoke → desktop play-through) is the next step, and it runs when the owner asks.
 
 ## Expect during the first run (Task 15)
-- Kept-for-Plan-3 tests (test_data hero/powerups, test_rules, test_loot, test_save hero parts) read the old 2D hero data shape and will fail until Plan 3 rewrites the lobby and economy.
+- ~~Kept-for-Plan-3 tests (test_data hero/powerups, test_rules, test_loot, test_save hero parts) read the old 2D hero data shape and will fail until Plan 3 rewrites the lobby and economy.~~ Done in Plan 3 Task 1 (deleted or rewritten).
 - Visual checks: toon brightness (light divided by PI), outline cracks on box pieces, camera sign conventions, ramp winding.
 - ~~Add a Hitbox integration test (fire, one hit per hurtbox, an already-overlapping target).~~ Done (`tests/integration/test_hitbox.gd`).
 

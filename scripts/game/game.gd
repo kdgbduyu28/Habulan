@@ -27,6 +27,9 @@ var level_from_cli := false
 ## get a fresh in-memory save, and
 ## persist() never touches the player's real save file.
 var under_test := false
+## `--test-save` after `--` (tools/smoke.sh): a fresh in-memory save that is never written,
+## so a smoke run can't touch the player's save on any OS. Scenes still change normally.
+var memory_save := false
 ## How many times persist() was asked to write (tests read it; counted under GUT too).
 var persist_count := 0
 ## A resume record handed to the next Level (Resume in the lobby); the Level takes it on load.
@@ -41,7 +44,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_args():
 		if a.to_lower().contains("gut"):
 			under_test = true  # gut_cmdln.gd, or the editor's GUT runner scene
-	save = SaveGame.new() if under_test else SaveGame.load_from(SAVE_PATH)
+	memory_save = OS.get_cmdline_user_args().has("--test-save")
+	save = SaveGame.new() if under_test or memory_save else SaveGame.load_from(SAVE_PATH)
 	selected_hero = save.selected_hero
 	QuestBook.refresh(save)
 	_parse_cli()
@@ -102,10 +106,15 @@ func start_level(id: String) -> void:
 ## summary ({xp, levels_gained, first_clear, gold, mats}) once as a toast and reopens the map.
 func finish_level(r: LevelResult) -> Dictionary:
 	var summary := apply_result(r)
+	leave_to_lobby(summary)
+	return summary
+
+
+## Back to the lobby after a run already applied: it shows `summary` once and reopens the map.
+func leave_to_lobby(summary: Dictionary) -> void:
 	last_summary = summary
 	reopen_map = true
 	go_lobby()
-	return summary
 
 
 ## Applies a finished run (clear or quit) to the save without leaving the scene: finds, XP,
@@ -206,7 +215,7 @@ func discard_resume() -> void:
 
 func persist() -> void:
 	persist_count += 1
-	if save == null or under_test:
+	if save == null or under_test or memory_save:
 		return
 	var err := save.save_to(SAVE_PATH)
 	if err != OK:

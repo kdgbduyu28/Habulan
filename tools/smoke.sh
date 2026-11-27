@@ -38,7 +38,7 @@ SCENES=(
   "res://scenes/level.tscn|--level=dev-enemies --hero=teks"
 )
 
-# On Linux (CI) this keeps smoke runs away from any real save.
+# On Linux (CI) this also keeps user:// itself away from any real save.
 export XDG_DATA_HOME="$(mktemp -d)"
 
 failed=0
@@ -47,11 +47,8 @@ for entry in "${SCENES[@]}"; do
   args="${entry#*|}"
   name="$(basename "$scene" .tscn)${args:+-${args#--}}"
   log="$LOGDIR/$name.log"
-  if [[ -n "$args" ]]; then
-    "$GODOT" --headless --path "$ROOT" --quit-after "$FRAMES" "$scene" -- $args >"$log" 2>&1
-  else
-    "$GODOT" --headless --path "$ROOT" --quit-after "$FRAMES" "$scene" >"$log" 2>&1
-  fi
+  # --test-save: Game keeps an in-memory save and never writes user:// (macOS included).
+  "$GODOT" --headless --path "$ROOT" --quit-after "$FRAMES" "$scene" -- $args --test-save >"$log" 2>&1
   hits="$(grep -E "$PATTERN" "$log" || true)"
   if [[ -n "$ALLOW_ERRORS" ]]; then
     hits="$(printf '%s\n' "$hits" | grep -vE "$ALLOW_ERRORS" || true)"

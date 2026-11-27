@@ -46,6 +46,9 @@ var _pause_menu: PauseMenu = null
 var _clear_panel: CanvasLayer = null
 var _pause_cooldown := 0.0
 var _swallow_click := false
+## The banked clear's summary (Continue shows it in the lobby), and whether Continue ran.
+var _clear_summary: Dictionary = {}
+var _left := false
 
 
 func _ready() -> void:
@@ -205,6 +208,8 @@ func _clear() -> void:
 	elapsed = 0.0
 	found_extras = PackedStringArray()
 	hero = null
+	_left = false
+	_clear_summary = {}
 
 
 # --- building ----------------------------------------------------------------------------
@@ -731,6 +736,18 @@ func _on_exit(body: Node3D) -> void:
 	touch.process_mode = Node.PROCESS_MODE_DISABLED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_show_clear_panel()
+	_bank_clear()
+
+
+## The clear is applied to the save as soon as the exit is reached (Game.apply_result also
+## clears save.resume and persists), so a killed app keeps the clear and never offers to
+## resume a cleared level. Continue / Replay then only leave.
+func _bank_clear() -> void:
+	if result == null:
+		return
+	var r := result
+	result = null
+	_clear_summary = Game.apply_result(r)
 
 
 func _show_clear_panel() -> void:
@@ -781,11 +798,12 @@ func _finds_line() -> String:
 
 ## Clear panel "Continue": the result goes to the save, then back to the lobby.
 func _continue() -> void:
-	if result == null:
-		return  # already applied (a double press)
-	var r := result
-	result = null
-	Game.finish_level(r)
+	if _left:
+		return  # a double press
+	_left = true
+	if result != null:
+		_bank_clear()
+	Game.leave_to_lobby(_clear_summary)
 
 
 static func format_time(seconds: float) -> String:
@@ -825,6 +843,8 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_write_resume()  # the app may be killed in the background: keep the run
 		pause()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_write_resume()  # the window is closing mid-level: offer the run next launch
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		pause()
 

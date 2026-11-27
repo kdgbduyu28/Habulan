@@ -21,6 +21,8 @@ var save: SaveGame
 ## The action waiting for its new key / button, or "".
 var waiting_for := ""
 var version_button: Button
+## The visible Cancel of the row being captured (touch can't press Esc), else null.
+var cancel_button: Button = null
 var _body: VBoxContainer
 var _taps := 0
 
@@ -91,6 +93,7 @@ func _input(event: InputEvent) -> void:
 
 func _rebuild() -> void:
 	var idx := UiKit.focus_index(_body)
+	cancel_button = null
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
@@ -116,11 +119,17 @@ func _rebuild() -> void:
 		var l := UiKit.label(str(action).replace("_", " ").capitalize(), 20)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		var text := "Press a key or button… (Esc cancels)" if waiting_for == action else Bindings.describe(action)
+		var text := "Press a key or button…" if waiting_for == action else Bindings.describe(action)
 		var b := UiKit.button(text, UiKit.ACCENT if waiting_for == action else UiKit.PANEL_LIGHT, 18, 300)
 		b.focus_mode = Control.FOCUS_ALL
 		b.pressed.connect(start_capture.bind(str(action)))
 		row.add_child(b)
+		if waiting_for == action:
+			var cancel := UiKit.button("Cancel", UiKit.PANEL_LIGHT, 18, 130)
+			cancel.focus_mode = Control.FOCUS_ALL
+			cancel.pressed.connect(cancel_capture)
+			row.add_child(cancel)
+			cancel_button = cancel
 	var reset := UiKit.button("Reset to defaults", UiKit.DANGER, 20, 260)
 	reset.focus_mode = Control.FOCUS_ALL
 	reset.pressed.connect(reset_bindings)

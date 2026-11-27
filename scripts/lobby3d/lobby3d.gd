@@ -64,6 +64,8 @@ var _xp_bar: ProgressBar
 var _toast: Label
 var _toast_t := 0.0
 var _t := 0.0
+## Dialogues playing right now (the overlay can't take focus meanwhile).
+var _dialogues := 0
 
 
 func _ready() -> void:
@@ -82,7 +84,7 @@ func _ready() -> void:
 	if Game.has_resume():
 		offer_resume()
 	_maybe_intro()
-	start_button.grab_focus.call_deferred()
+	_focus_start()
 
 
 func _save() -> SaveGame:
@@ -446,8 +448,34 @@ func open_panel(title: String, content: Control, width := 1000.0, height := 600.
 	f.closed.connect(_on_frame_closed.bind(f))
 	_panel_root.add_child(f)
 	_stack.append(f)
+	set_overlay_focus(false)
 	f.close_button.grab_focus.call_deferred()
 	return f
+
+
+## The overlay's own buttons (menu, START) take focus only while nothing modal is open, so
+## arrows and Enter / A can't reach them behind a panel's dimmer or a dialogue.
+func set_overlay_focus(on: bool) -> void:
+	var list: Array = menu_buttons.values()
+	list.append(start_button)
+	for b in list:
+		if b is Control:
+			if not on and (b as Control).has_focus():
+				(b as Control).release_focus()
+			(b as Control).focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+
+
+## START gets focus when no panel or dialogue is open (checked again after the deferral).
+func _focus_start() -> void:
+	if not _stack.is_empty() or _dialogue_playing():
+		return
+	set_overlay_focus(true)
+	_grab_start.call_deferred()
+
+
+func _grab_start() -> void:
+	if is_instance_valid(start_button) and _stack.is_empty() and not _dialogue_playing():
+		start_button.grab_focus()
 
 
 func _on_frame_closed(f: PanelFrame) -> void:
@@ -457,7 +485,7 @@ func _on_frame_closed(f: PanelFrame) -> void:
 		select_hero(s.selected_hero)  # changed on a level panel
 	refresh()
 	if _stack.is_empty() and start_button != null:
-		start_button.grab_focus.call_deferred()
+		_focus_start()
 
 
 func panel_count() -> int:
@@ -622,8 +650,20 @@ func play_dialogue(id: String) -> void:
 		return
 	var box := DialogueBox.new()
 	add_child(box)
-	box.finished.connect(box.queue_free)
+	_dialogues += 1
+	set_overlay_focus(false)
+	box.finished.connect(_on_dialogue_finished.bind(box))
 	box.play(v)
+
+
+func _on_dialogue_finished(box: DialogueBox) -> void:
+	_dialogues = maxi(0, _dialogues - 1)
+	box.queue_free()
+	_focus_start()
+
+
+func _dialogue_playing() -> bool:
+	return _dialogues > 0
 
 
 ## Plays `id` the first time only (save.seen), persisted at once.

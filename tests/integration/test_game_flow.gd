@@ -164,3 +164,21 @@ func test_collected_markers_not_rebuilt_on_resume() -> void:
 	assert_eq(level.hero.vitals.quarters, 9)
 	assert_eq(level.result.gold, 30)
 	assert_not_null(objects.get_node_or_null("sw_post"), "untouched markers are built")
+
+
+func test_clear_banks_and_drops_resume() -> void:
+	await _level("dev-room")
+	level.result.add_find("gold", 4)
+	(level.world.get_node("Objects/cp1") as Checkpoint).reached.emit(level.hero)
+	assert_false(Game.save.resume.is_empty())
+	(level.world.get_node("Objects/exit") as LevelExit).reached.emit(level.hero)
+	assert_true(level.cleared)
+	assert_true(Game.save.resume.is_empty(), "a cleared level is never offered for resume")
+	assert_eq(Game.save.wallet.gold, 4, "the clear is banked at the exit")
+	assert_null(level.result)
+	assert_eq(int((Game.save.level_stats["dev-room"] as Dictionary).clears), 1)
+	level._continue()
+	level._continue()
+	assert_eq(Game.last_scene_request, Game.LOBBY, "Continue only leaves")
+	assert_eq(Game.save.wallet.gold, 4, "applied once")
+	assert_eq(int((Game.save.level_stats["dev-room"] as Dictionary).attempts), 1)

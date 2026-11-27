@@ -123,3 +123,31 @@ func test_version_tap_5_opens_stats() -> void:
 		assert_true(text.contains(part), "%s in '%s'" % [part, text])
 	l.back()
 	assert_true(l.top_content() is SettingsPanel, "Back returns to Settings")
+
+
+func test_start_not_focused_behind_reopened_map() -> void:
+	Game.reopen_map = true
+	var l := _lobby()
+	await wait_frames(2)
+	assert_eq(l.panel_count(), 1, "the map reopens after a level")
+	assert_false(l.start_button.has_focus(), "START is not focused behind the map")
+	assert_eq(l.start_button.focus_mode, Control.FOCUS_NONE, "nor reachable by arrows")
+	for id in l.menu_buttons:
+		assert_eq((l.menu_buttons[id] as Button).focus_mode, Control.FOCUS_NONE, "%s behind the dimmer" % id)
+	l.back()
+	await wait_frames(2)
+	assert_eq(l.panel_count(), 0)
+	assert_eq(l.start_button.focus_mode, Control.FOCUS_ALL, "focusable again")
+	assert_true(l.start_button.has_focus(), "START takes focus once the stack is empty")
+
+
+func test_remap_capture_has_cancel() -> void:
+	var l := _lobby()
+	var s := l.open_settings()
+	assert_null(s.cancel_button)
+	s.start_capture("jump")
+	assert_eq(s.waiting_for, "jump")
+	assert_not_null(s.cancel_button, "a visible Cancel while waiting")
+	s.cancel_button.pressed.emit()
+	assert_eq(s.waiting_for, "", "cancelled without a key")
+	assert_null(s.cancel_button)
