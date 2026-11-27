@@ -1,0 +1,13 @@
+[
+  {"id": "arnis_grip", "hero": "totoy", "name": "Reinforced arnis grip", "text": "Light strikes hit 20% harder.", "cost": {"gold": 120, "wood": 4}, "world": 1, "effect": {"mul": {"light_damage": 1.2}}},
+  {"id": "hardwood_stick", "hero": "totoy", "name": "Balanced hardwood stick", "text": "The overhead heavy hits 25% harder and costs 4 less stamina.", "cost": {"gold": 200, "wood": 6, "metal_scraps": 2}, "world": 1, "effect": {"mul": {"heavy_damage": 1.25}, "add": {"heavy_cost": -4}}},
+  {"id": "riveted_rim", "hero": "totoy", "name": "Riveted lid rim", "text": "Blocking costs 4 less stamina and the thrown lid hits 25% harder.", "cost": {"gold": 180, "metal_scraps": 5}, "world": 1, "effect": {"mul": {"lid_damage": 1.25}, "add": {"block_cost": -4}}},
+  {"id": "strong_band", "hero": "nene", "name": "Stronger band", "text": "Shots fly 15% faster and pebbles hit 25% harder.", "cost": {"gold": 120, "wood": 3, "metal_scraps": 2}, "world": 1, "effect": {"mul": {"shot_speed": 1.15, "pebble_damage": 1.25}}},
+  {"id": "better_pouch", "hero": "nene", "name": "Improved pouch", "text": "Reload between shots 20% faster.", "cost": {"gold": 160, "wood": 4}, "world": 1, "effect": {"mul": {"shot_cooldown": 0.8}}},
+  {"id": "trick_pellets", "hero": "nene", "name": "Trick pellets", "text": "Resin sticks 50% longer and sparks hit 50% harder.", "cost": {"gold": 200, "spirit_dust": 4}, "world": 1, "effect": {"mul": {"resin_time": 1.5, "spark_damage": 1.5}}},
+  {"id": "teks_focus", "hero": "teks", "name": "Teks focus", "text": "+20 max focus.", "cost": {"gold": 150, "spirit_dust": 4}, "world": 1, "effect": {"add": {"focus_max": 20}}},
+  {"id": "charm_pouch", "hero": "teks", "name": "Expanded charm pouch", "text": "One more charm slot for every hero.", "cost": {"gold": 220, "wood": 4, "spirit_dust": 3}, "world": 1, "shared_effect": true, "effect": {"add": {"charm_slots": 1}}},
+  {"id": "spell_efficiency", "hero": "teks", "name": "Spell efficiency", "text": "Every spell costs 20% less focus.", "cost": {"gold": 200, "spirit_dust": 6}, "world": 1, "effect": {"mul": {"spell_cost": 0.8}}},
+  {"id": "long_ward", "hero": "teks", "name": "Longer ward", "text": "The ward bubble lasts 1.5 s longer.", "cost": {"gold": 140, "spirit_dust": 3}, "world": 1, "effect": {"add": {"ward_time": 1.5}}},
+  {"id": "extra_quick_slot", "hero": "shared", "name": "Extra quick slot", "text": "A second quick item slot for every hero.", "cost": {"gold": 250, "metal_scraps": 4}, "world": 1, "effect": {"add": {"quick_slots": 1}}}
+]

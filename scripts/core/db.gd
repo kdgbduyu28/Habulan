@@ -30,6 +30,36 @@ static func _table(name: String) -> Dictionary:
 	return _cache[name]
 
 
+## A table stored as a JSON list (data/upgrades.json). [] when missing or not a list.
+static func _list(name: String) -> Array:
+	if not _cache.has(name):
+		_cache[name] = load_json(DATA + name + ".json")
+	var v: Variant = _cache[name]
+	return v if v is Array else []
+
+
+## Misteryosong Tao's fixed upgrades, in shop order: [{id, hero, name, text, cost, world, effect}].
+static func upgrades() -> Array:
+	return _list("upgrades")
+
+
+static func upgrade(id: String) -> Dictionary:
+	for e in upgrades():
+		if e is Dictionary and str((e as Dictionary).get("id", "")) == id:
+			return e
+	return {}
+
+
+## Charms sold by Tao, equipped per hero: id -> {name, text, cost, world, effect}.
+static func charms() -> Dictionary:
+	return _table("charms")
+
+
+## Quick-slot consumables: id -> {name, text, cost, effect, hidden?}.
+static func consumables() -> Dictionary:
+	return _table("consumables")
+
+
 static func heroes() -> Dictionary:
 	return _table("heroes")
 

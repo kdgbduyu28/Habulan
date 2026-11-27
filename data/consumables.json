@@ -1,0 +1,6 @@
+{
+  "rice_cake": {"id": "rice_cake", "name": "Rice cake", "text": "Healing food: restores 1 heart.", "cost": {"gold": 20}, "effect": {"heal_q": 4}},
+  "kakanin": {"id": "kakanin", "name": "Kakanin", "text": "Stamina snack: full stamina, and it refills 50% faster for 20 s.", "cost": {"gold": 25}, "effect": {"stamina_full": true, "regen_mult": 1.5, "regen_time": 20}},
+  "lantern_oil": {"id": "lantern_oil", "name": "Lantern oil", "text": "Fuel for the Spirit Lantern.", "cost": {"gold": 30}, "hidden": true, "effect": {}},
+  "ward_salt": {"id": "ward_salt", "name": "Ward salt", "text": "Temporary ward: absorbs the next hit within 30 s.", "cost": {"gold": 40}, "effect": {"ward_hits": 1, "ward_time": 30}}
+}

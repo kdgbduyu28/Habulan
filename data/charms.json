@@ -1,0 +1,5 @@
+{
+  "heart_charm": {"id": "heart_charm", "name": "Heart charm", "text": "+1 heart while equipped.", "cost": {"gold": 200, "spirit_dust": 5}, "world": 1, "effect": {"add": {"max_quarters": 4}}},
+  "iron_charm": {"id": "iron_charm", "name": "Iron charm", "text": "Take 15% less damage.", "cost": {"gold": 180, "metal_scraps": 5}, "world": 1, "effect": {"mul": {"damage_taken": 0.85}}},
+  "wind_charm": {"id": "wind_charm", "name": "Wind charm", "text": "Dodging costs 5 less stamina.", "cost": {"gold": 150, "wood": 4}, "world": 1, "effect": {"add": {"dodge_cost": -5}}}
+}
