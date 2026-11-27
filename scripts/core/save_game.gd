@@ -1,60 +1,147 @@
 class_name SaveGame
 extends RefCounted
-## Everything persisted to user://save.json. Versioned; a save older than v2 (the old
-## ARPG) starts a fresh game.
+## Everything persisted to Game.SAVE_PATH (user://habulan3.json). Versioned: a save older than
+## v3 starts a new game. Unknown top-level keys (from a newer build) are kept in `_extra_keys`
+## and written back, so they are never lost.
 
-const VERSION := 2
+const VERSION := 3
+const SETTINGS_DEFAULTS := {
+	"music": true, "sfx": true, "cam_sens": 1.0, "cam_invert_y": false, "shake": true,
+	"vibration": true, "damage_numbers": false, "subtitle_size": "normal",
+	"touch_auto_lock": true, "aim_assist": true, "difficulty": "normal", "quality": "",
+	"bindings": {},
+}
+const KNOWN_KEYS: PackedStringArray = [
+	"version", "profile", "wallet", "upgrades", "charms", "consumables", "quick",
+	"selected_hero", "cleared", "extras", "secrets", "quests", "level_stats", "bestiary",
+	"folklore", "seen", "settings", "resume",
+]
 
-var roster := Roster.new()
-var stash := Stash.new()
-var coins := 0
-var crystals := 0
-var active_hero := "nene"
-var progress := Progress.new()
-var quests := {}       # quest id -> progress/claimed state
-var stage_stats := {}  # stage id -> best run numbers
-var bestiary := {}     # enemy id -> true once met
-var settings := {"music": true, "sfx": true, "quality": ""}
-var seen := {}         # dialogue id -> true
+var profile := Profile.new()
+var wallet := Wallet.new()
+## Upgrade id -> true once bought.
+var upgrades := {}
+## {"owned": {id: true}, "equipped": {hero: [ids]}}.
+var charms := {"owned": {}, "equipped": {}}
+## Consumable id -> count carried.
+var consumables := {}
+## Hero -> [consumable ids], one per quick slot.
+var quick := {}
+var selected_hero := "totoy"
+## Level id -> true once cleared (never the dev rooms).
+var cleared := {}
+## "<level>:<marker>" -> true for each hero extra / secret found.
+var extras := {}
+var secrets := {}
+## Quest id -> {accepted, progress, done, claimed}.
+var quests := {}
+## Level id -> playtest numbers (attempts, clears, best_time, deaths, heroes, ...).
+var level_stats := {}
+## Enemy kind -> kills.
+var bestiary := {}
+## Folklore page id -> true.
+var folklore := {}
+## Dialogue id -> true once played.
+var seen := {}
+var settings := SETTINGS_DEFAULTS.duplicate(true)
+## Mid-level checkpoint record ({} means none): {level_id, hero_id, checkpoint_id, quarters, result}.
+var resume := {}
+## Top-level keys this build doesn't know, written back unchanged.
+var _extra_keys := {}
 
 
 func to_dict() -> Dictionary:
-	return {
-		"version": VERSION, "roster": roster.to_dict(), "stash": stash.to_dict(),
-		"coins": coins, "crystals": crystals, "active_hero": active_hero,
-		"progress": progress.to_dict(), "quests": quests.duplicate(true),
-		"stage_stats": stage_stats.duplicate(true), "bestiary": bestiary.duplicate(),
-		"settings": settings.duplicate(), "seen": seen.duplicate(),
-	}
+	var d := _extra_keys.duplicate(true)
+	d.merge({
+		"version": VERSION, "profile": profile.to_dict(), "wallet": wallet.to_dict(),
+		"upgrades": upgrades.duplicate(true), "charms": charms.duplicate(true),
+		"consumables": consumables.duplicate(true), "quick": quick.duplicate(true),
+		"selected_hero": selected_hero, "cleared": cleared.duplicate(true),
+		"extras": extras.duplicate(true), "secrets": secrets.duplicate(true),
+		"quests": quests.duplicate(true), "level_stats": level_stats.duplicate(true),
+		"bestiary": bestiary.duplicate(true), "folklore": folklore.duplicate(true),
+		"seen": seen.duplicate(true), "settings": settings.duplicate(true),
+		"resume": resume.duplicate(true),
+	}, true)
+	return d
 
 
+## An older version starts new. The same or a newer one loads what this build knows and keeps
+## the rest in `_extra_keys`.
 static func from_dict(d: Dictionary) -> SaveGame:
 	var s := SaveGame.new()
 	if int(d.get("version", 0)) < VERSION:
 		return s
-	s.roster = Roster.from_dict(_dict(d, "roster"))
-	s.stash = Stash.from_dict(_dict(d, "stash"))
-	s.roster.drop_missing(s.stash)
-	s.coins = maxi(0, int(d.get("coins", 0)))
-	s.crystals = maxi(0, int(d.get("crystals", 0)))
-	s.active_hero = str(d.get("active_hero", "nene"))
-	if not s.active_hero in Roster.HERO_IDS:
-		s.active_hero = "nene"
-	s.progress = Progress.from_dict(_dict(d, "progress"))
+	s.profile = Profile.from_dict(_dict(d, "profile"))
+	s.wallet = Wallet.from_dict(_dict(d, "wallet"))
+	s.upgrades = _flags(_dict(d, "upgrades"))
+	var ch := _dict(d, "charms")
+	s.charms = {"owned": _flags(_dict(ch, "owned")), "equipped": {}}
+	var eq := _dict(ch, "equipped")
+	for hero in eq:
+		s.charms.equipped[str(hero)] = _str_list(eq[hero])
+	var cons := _dict(d, "consumables")
+	for id in cons:
+		var n := int(cons[id])
+		if n > 0:
+			s.consumables[str(id)] = n
+	var q := _dict(d, "quick")
+	for hero in q:
+		s.quick[str(hero)] = _str_list(q[hero])
+	s.selected_hero = str(d.get("selected_hero", "totoy"))
+	if not Db.HERO_IDS.has(s.selected_hero):
+		s.selected_hero = "totoy"
+	s.cleared = _flags(_dict(d, "cleared"))
+	s.extras = _flags(_dict(d, "extras"))
+	s.secrets = _flags(_dict(d, "secrets"))
 	s.quests = _dict(d, "quests").duplicate(true)
-	s.stage_stats = _dict(d, "stage_stats").duplicate(true)
-	s.bestiary = _dict(d, "bestiary").duplicate()
+	s.level_stats = _dict(d, "level_stats").duplicate(true)
+	var b := _dict(d, "bestiary")
+	for k in b:
+		s.bestiary[str(k)] = maxi(0, int(b[k]))
+	s.folklore = _flags(_dict(d, "folklore"))
+	s.seen = _flags(_dict(d, "seen"))
 	var st := _dict(d, "settings")
-	for k in s.settings:
-		if st.has(k):
+	for k in st:
+		# Known keys keep their type (a bad value keeps the default); unknown ones are kept.
+		if not SETTINGS_DEFAULTS.has(k) or _same_kind(st[k], SETTINGS_DEFAULTS[k]):
 			s.settings[k] = st[k]
-	s.seen = _dict(d, "seen").duplicate()
+	s.resume = _dict(d, "resume").duplicate(true)
+	for k in d:
+		if not KNOWN_KEYS.has(str(k)):
+			s._extra_keys[k] = d[k]
 	return s
 
 
 static func _dict(d: Dictionary, key: String) -> Dictionary:
 	var v: Variant = d.get(key, {})
 	return v if v is Dictionary else {}
+
+
+## id -> true for every truthy entry.
+static func _flags(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		if bool(d[k]):
+			out[str(k)] = true
+	return out
+
+
+static func _str_list(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for x in (v as Array):
+			out.append(str(x))
+	return out
+
+
+## Numbers count as one kind (JSON turns every number into a float).
+static func _same_kind(a: Variant, b: Variant) -> bool:
+	var na := typeof(a) == TYPE_INT or typeof(a) == TYPE_FLOAT
+	var nb := typeof(b) == TYPE_INT or typeof(b) == TYPE_FLOAT
+	if na or nb:
+		return na and nb
+	return typeof(a) == typeof(b)
 
 
 ## Missing -> new game. Unreadable -> copy it to <path>.bak and start new.
@@ -83,7 +170,3 @@ func save_to(path: String) -> Error:
 	f.store_string(JSON.stringify(to_dict()))
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-
-
-func active() -> HeroState:
-	return roster.hero(active_hero)

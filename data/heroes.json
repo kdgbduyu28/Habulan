@@ -1,11 +1,11 @@
 {
-  "totoy": {"name": "Totoy Patintero", "color": "#c8372d", "damage_taken_mult": 0.75, "speed_walk": 2.5, "speed_run": 5.5, "kit": "totoy",
+  "totoy": {"name": "Totoy Patintero", "role": "Front-line defender", "blurb": "Trades blows up close: takes the least damage, staggers foes, breaks weak barriers and moves heavy blocks.", "color": "#c8372d", "damage_taken_mult": 0.75, "speed_walk": 2.5, "speed_run": 5.5, "kit": "totoy",
     "kit_stats": {"light_damage": 10, "light_stagger": 8, "light_time": 0.32, "sweep_damage": 15, "sweep_stagger": 20, "sweep_time": 0.45, "heavy_damage": 25, "heavy_stagger": 35, "heavy_time": 0.7, "heavy_cost": 20, "bash_damage": 5, "bash_stagger": 30, "bash_cost": 15, "bash_time": 0.35, "counter_damage": 20, "counter_stagger": 50, "counter_window": 0.8, "block_cost": 10, "guard_break_time": 0.6, "dodge_cost": 25, "lid_damage": 12, "lid_stagger": 10, "lid_range": 10, "lid_speed": 18, "lid_return_time": 0.9},
     "puzzle": {"sources": {"melee": 1, "lid": 5}, "heavy_block": true, "breaks": ["wood", "cracked"], "ignite": "", "reveal": false}},
-  "nene": {"name": "Nene Tirador", "color": "#e0a526", "damage_taken_mult": 1.25, "speed_walk": 2.5, "speed_run": 5.5, "kit": "nene",
+  "nene": {"name": "Nene Tirador", "role": "Precision fighter", "blurb": "Keeps her distance: the best range, weak points, distant switches and cutting ropes.", "color": "#e0a526", "damage_taken_mult": 1.25, "speed_walk": 2.5, "speed_run": 5.5, "kit": "nene",
     "kit_stats": {"jab_damage": 6, "jab_stagger": 4, "jab_time": 0.25, "kick_damage": 8, "kick_stagger": 15, "kick_time": 0.4, "spin_damage": 10, "spin_stagger": 30, "spin_knock": 6, "spin_time": 0.55, "heavy_cost": 20, "shot_speed": 30, "shot_range": 16, "shot_cooldown": 0.35, "pebble_damage": 8, "pebble_stagger": 6, "seed_damage": 4, "resin_damage": 2, "resin_slow": 0.4, "resin_time": 3.0, "spark_damage": 6, "dodge_cost": 25},
     "puzzle": {"sources": {"melee": 1, "shot": 8}, "heavy_block": false, "breaks": [], "ignite": "shot", "reveal": false}},
-  "teks": {"name": "Boy Teks", "color": "#6b3fa0", "damage_taken_mult": 1.0, "speed_walk": 2.5, "speed_run": 5.5, "kit": "teks",
+  "teks": {"name": "Boy Teks", "role": "Magic and support", "blurb": "Controls the field: finds secrets, pushes enemies back and works magical mechanisms.", "color": "#6b3fa0", "damage_taken_mult": 1.0, "speed_walk": 2.5, "speed_run": 5.5, "kit": "teks",
     "kit_stats": {"card_damage": 7, "card_stagger": 5, "card_speed": 20, "card_range": 4, "card_time": 0.3, "fan_count": 5, "fan_deg": 30, "heavy_cost": 20, "reveal_cost": 20, "reveal_time": 10, "reveal_radius": 8, "spark_cost": 15, "spark_damage": 14, "spark_speed": 16, "spark_range": 10, "gust_cost": 15, "gust_range": 4, "gust_deg": 60, "gust_knock": 8, "ward_cost": 25, "ward_time": 3, "dodge_cost": 25},
     "puzzle": {"sources": {"melee": 1, "card": 2, "spell": 5}, "heavy_block": false, "breaks": [], "ignite": "spell", "reveal": true}}
 }

@@ -4,8 +4,6 @@ extends Node
 ## minimal dev picker (3 heroes x the dev levels, then Play) so the phone can reach every room
 ## until Plan 3's lobby. The pause menu's "Back to picker" returns here.
 
-const HEROES: PackedStringArray = ["totoy", "nene", "teks"]
-
 var _hero := "totoy"
 var _level := "dev-room"
 var _hero_buttons: Dictionary = {}
@@ -17,8 +15,8 @@ func _ready() -> void:
 		Game.start_level.call_deferred(Game.level_id)
 		return
 	Game.want_picker = false
-	_hero = Game.selected_hero if HEROES.has(Game.selected_hero) else "totoy"
-	_level = Game.level_id if Game.DEV_LEVELS.has(Game.level_id) else "dev-room"
+	_hero = Game.selected_hero if Db.HERO_IDS.has(Game.selected_hero) else "totoy"
+	_level = Game.level_id if Db.DEV_LEVELS.has(Game.level_id) else "dev-room"
 	_build_picker()
 
 
@@ -45,7 +43,7 @@ func _build_picker() -> void:
 	v.add_child(UiKit.label("Hero", 24, UiKit.MUTED))
 	var heroes := UiKit.hbox(12)
 	v.add_child(heroes)
-	for id in HEROES:
+	for id in Db.HERO_IDS:
 		var b := UiKit.button(str(Db.hero_def(id).get("name", id)), UiKit.PANEL_LIGHT, 22, 170)
 		b.pressed.connect(_pick_hero.bind(id))
 		heroes.add_child(b)
@@ -53,7 +51,7 @@ func _build_picker() -> void:
 	v.add_child(UiKit.label("Level", 24, UiKit.MUTED))
 	var levels := UiKit.hbox(12)
 	v.add_child(levels)
-	for id in Game.DEV_LEVELS:
+	for id in Db.DEV_LEVELS:
 		var b := UiKit.button(str(Db.level(id).get("name", id)), UiKit.PANEL_LIGHT, 22, 170)
 		b.pressed.connect(_pick_level.bind(id))
 		levels.add_child(b)
@@ -86,5 +84,5 @@ func _refresh() -> void:
 
 
 func _play() -> void:
-	Game.selected_hero = _hero
+	Game.select_hero(_hero)
 	Game.start_level(_level)

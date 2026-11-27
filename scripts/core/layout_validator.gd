@@ -82,7 +82,7 @@ static func _check_link_types(l: LevelLayout, link: Array, out: PackedStringArra
 static func _check_heroes(l: LevelLayout, exits: Array, out: PackedStringArray) -> void:
 	var puzzles: Dictionary = {}
 	var solved: Dictionary = {}
-	for id in Roster.HERO_IDS:
+	for id in Db.HERO_IDS:
 		var p: Variant = Db.hero_def(str(id)).get("puzzle")
 		if not p is Dictionary or (p as Dictionary).is_empty():
 			continue

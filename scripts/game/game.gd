@@ -1,11 +1,10 @@
 extends Node
 ## Autoload "Game": the loaded save, the selected hero / level, settings and scene flow.
 
-const SAVE_PATH := "user://save.json"
-const LOBBY := "res://scenes/lobby.tscn"
+## A new key: the live v0.1.0 save and the alpha saves are ignored rather than read.
+const SAVE_PATH := "user://habulan3.json"
 const LEVEL := "res://scenes/level.tscn"
 const MAIN := "res://scenes/main.tscn"
-const DEV_LEVELS: PackedStringArray = ["dev-room", "dev-puzzles", "dev-enemies"]
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").
@@ -17,6 +16,8 @@ var settings: Dictionary = {"cam_sens": 1.0, "cam_invert_y": false, "touch_auto_
 var rng := RandomNumberGenerator.new()
 ## Set before go_lobby() (result Continue) so the lobby opens the world map, then clears it.
 var reopen_map := false
+## The last finish_level() summary, shown once by the lobby (then cleared).
+var last_summary: Dictionary = {}
 ## True when `--level=` was on the command line (smoke runs and tests): main skips the picker.
 var level_from_cli := false
 ## Set by go_picker(): main shows the dev picker even after a CLI level.
@@ -26,8 +27,9 @@ var want_picker := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.randomize()
-	_parse_cli()
 	save = SaveGame.load_from(SAVE_PATH)
+	selected_hero = save.selected_hero
+	_parse_cli()
 	apply_settings()
 
 
@@ -49,15 +51,20 @@ func apply_settings() -> void:
 
 # --- heroes --------------------------------------------------------------------------
 
-func set_active_hero(id: String) -> void:
-	if id in Roster.HERO_IDS and id != save.active_hero:
-		save.active_hero = id
+## Makes `id` the selected hero (lobby, level panel) and remembers it in the save.
+func select_hero(id: String) -> void:
+	if not Db.HERO_IDS.has(id):
+		return
+	selected_hero = id
+	if save != null and save.selected_hero != id:
+		save.selected_hero = id
 		persist()
 
 
-func stats(hero_id := "") -> StatBlock:
-	var h := save.roster.hero(hero_id if hero_id != "" else save.active_hero)
-	return HeroStats.compute(h, save.stash)
+## What `hero_id` brings into a level from the save (Task 3 builds the Loadout). Null until
+## then; the Level tolerates null.
+func profile_loadout(_hero_id: String) -> RefCounted:
+	return null
 
 
 # --- levels --------------------------------------------------------------------------
@@ -76,9 +83,11 @@ func go_picker() -> void:
 	get_tree().change_scene_to_file(MAIN)
 
 
+## Back to the lobby. Until the 3D lobby exists (Plan 3 Task 7) this is the dev picker.
 func go_lobby() -> void:
+	want_picker = true
 	get_tree().paused = false
-	get_tree().change_scene_to_file(LOBBY)
+	get_tree().change_scene_to_file(MAIN)
 
 
 # --- saving --------------------------------------------------------------------------

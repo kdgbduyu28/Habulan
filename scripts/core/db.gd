@@ -4,6 +4,10 @@ extends RefCounted
 ## Dictionary keyed by id.
 
 const DATA := "res://data/"
+## The three playable heroes, in lobby / picker order.
+const HERO_IDS: PackedStringArray = ["totoy", "nene", "teks"]
+## Dev rooms: playable, they record stats, and never count as World 1 progress.
+const DEV_LEVELS: PackedStringArray = ["dev-room", "dev-puzzles", "dev-enemies"]
 
 static var _cache: Dictionary = {}
 
@@ -47,20 +51,6 @@ static func dialogue() -> Dictionary:
 	return _table("dialogue")
 
 
-static func item_bases() -> Dictionary:
-	return _table("item_bases")
-
-
-static func affixes() -> Dictionary:
-	return _table("affixes")
-
-
-## Misteryosong Tao's stock: every entry of data/shop.json.
-static func shop_entries() -> Array:
-	var v: Variant = _table("shop").get("entries", [])
-	return v if v is Array else []
-
-
 static func enemy(id: String) -> Dictionary:
 	return enemies().get(id, {})
 
@@ -86,13 +76,9 @@ static func level(id: String) -> Dictionary:
 	return _cache[key]
 
 
-## Lobby world-map ids of a world in play order, boss last (e.g. ["1-1", ..., "1-B"]).
-## Read from data/worlds.json; unrelated to the 3D levels.
-static func world_node_ids(world_n: int) -> Array:
-	var out: Array = []
-	for st in world(world_n).get("stages", []):
-		out.append(str(st.id))
-	return out
+## True when data/levels/<id>.json exists (a level card is playable).
+static func level_exists(id: String) -> bool:
+	return id != "" and FileAccess.file_exists(DATA + "levels/" + id + ".json")
 
 
 static func hex_color(s: String, fallback := Color.WHITE) -> Color:
