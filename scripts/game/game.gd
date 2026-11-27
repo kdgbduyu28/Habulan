@@ -80,6 +80,13 @@ func profile_loadout(hero_id: String) -> Loadout:
 
 # --- levels --------------------------------------------------------------------------
 
+## The level panel's PLAY: `hero_id` becomes the selection (persisted), then the level starts;
+## Level spawns the hero with profile_loadout(hero_id).
+func play(id: String, hero_id: String) -> void:
+	select_hero(hero_id)
+	start_level(id)
+
+
 ## Opens a 3D level by id (data/levels/<id>.json) with `selected_hero`.
 func start_level(id: String) -> void:
 	level_id = id
@@ -88,10 +95,11 @@ func start_level(id: String) -> void:
 
 ## The end of a level run (clear panel Continue, pause Quit to lobby): applies the result
 ## to the save, clears the resume record, persists, then goes to the lobby, which shows the
-## summary ({xp, levels_gained, first_clear, gold, mats}) once as a toast.
+## summary ({xp, levels_gained, first_clear, gold, mats}) once as a toast and reopens the map.
 func finish_level(r: LevelResult) -> Dictionary:
 	var summary := apply_result(r)
 	last_summary = summary
+	reopen_map = true
 	go_lobby()
 	return summary
 

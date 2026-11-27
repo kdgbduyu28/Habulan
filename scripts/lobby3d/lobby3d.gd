@@ -448,6 +448,9 @@ func open_panel(title: String, content: Control, width := 1000.0, height := 600.
 
 func _on_frame_closed(f: PanelFrame) -> void:
 	_stack.erase(f)
+	var s := _save()
+	if s != null and s.selected_hero != _selected and seats.has(s.selected_hero):
+		select_hero(s.selected_hero)  # changed on a level panel
 	refresh()
 	if _stack.is_empty() and start_button != null:
 		start_button.grab_focus.call_deferred()
@@ -485,8 +488,13 @@ func back() -> void:
 func start_adventure() -> WorldMap:
 	var map := WorldMap.new()
 	map.setup(_save())
+	map.level_requested.connect(_on_level_requested)
 	open_panel("World map", map, 1200.0, 660.0)
 	return map
+
+
+func _on_level_requested(panel: LevelPanel) -> void:
+	open_panel(str(Campaign.card(_save(), panel.level_id).name), panel, 760.0, 560.0)
 
 
 func open_journal() -> JournalPanel:
