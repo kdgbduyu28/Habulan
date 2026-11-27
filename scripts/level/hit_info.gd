@@ -17,6 +17,8 @@ var heavy: bool = false
 ## Speed multiplier while resin holds (0 = no slow), for `slow_time` seconds.
 var slow: float = 0.0
 var slow_time: float = 0.0
+## Who delivered it (an enemy), or null. A Totoy timed block calls its on_timed_block().
+var attacker: Object = null
 
 
 func duplicate_info() -> HitInfo:
@@ -33,4 +35,5 @@ func duplicate_info() -> HitInfo:
 	c.heavy = heavy
 	c.slow = slow
 	c.slow_time = slow_time
+	c.attacker = attacker
 	return c

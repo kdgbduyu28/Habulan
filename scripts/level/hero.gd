@@ -243,6 +243,10 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 		return
 	if kit:
 		var res: String = kit.on_hit(info)
+		if res == "timed" and info is HitInfo:
+			var who: Object = (info as HitInfo).attacker
+			if who != null and is_instance_valid(who) and who.has_method("on_timed_block"):
+				who.call("on_timed_block")
 		if res == "block" or res == "timed":
 			return
 	drop_carried()

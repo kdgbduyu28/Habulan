@@ -30,6 +30,8 @@ const STORY_WINDUP := 1.25
 
 var kind: String = "forest_imp"
 var hp: int = 1
+## Full hp (the HUD's boss bar and lock bar read it).
+var max_hp: int = 1
 var poise: int = 1
 ## Size multiplier from the definition's `scale` (body, figure and hurtbox).
 var size_mult := 1.0
@@ -69,6 +71,7 @@ func setup(p_kind: String) -> void:
 	if str(SaveGame.setting("difficulty", "normal")) == "story":
 		_def["windup"] = float(_def.get("windup", 0.6)) * STORY_WINDUP  # a longer tell
 	hp = int(_def.get("hp", 1))
+	max_hp = maxi(1, hp)
 	poise = int(_def.get("poise", 1))
 	size_mult = maxf(0.1, float(_def.get("scale", 1.0)))
 	_def_fast = _def.duplicate()

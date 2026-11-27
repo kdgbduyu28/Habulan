@@ -12,7 +12,7 @@ const DROP_SPREAD := 0.6
 ## Flat distance at which the current objective marker counts as reached.
 const OBJECTIVE_REACH := 2.5
 ## Enemy brains Level can spawn (spirit_nest and bosses come from their own markers).
-const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged"]
+const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged", "boss_aswang"]
 
 var layout: LevelLayout = null
 var world: Node3D = null
@@ -40,6 +40,9 @@ var dialogue_box: DialogueBox = null
 var tao_layer: CanvasLayer = null
 ## Seconds until the Spirit Lantern can be used again.
 var _lantern_cd := 0.0
+## Objects whose marker has `hidden_until_boss` (the boss arena's heart, key item and exit):
+## switched off until the boss dies.
+var _held_back: Array[Node] = []
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -101,6 +104,7 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 		push_error("Level '%s': %s" % [id, e])
 	world = LevelBuilder.build(layout)
 	_skip_used_markers(world, _save())
+	_hold_back_boss_rewards()
 	_own(world)
 	LevelBuilder.bake_nav(world)
 	_add_lighting()
@@ -323,6 +327,8 @@ func _spawn_enemies() -> void:
 		var m: Dictionary = item
 		var e := spawn_enemy(str(m.get("kind", "forest_imp")), _marker_pos(m) + Vector3.UP * SPAWN_LIFT)
 		e.name = str(m.get("id", "enemy"))
+		if e.has_method("configure"):
+			e.call("configure", m)
 
 
 ## Spawns one enemy of `kind` at world `pos`, picking its class by the definition's `brain`
@@ -352,6 +358,8 @@ func _new_enemy(brain: String) -> Enemy:
 			return Bat.new()
 		"ranged":
 			return Wisp.new()
+		"boss_aswang":
+			return Aswang.new()
 		_:
 			return Enemy.new()
 
@@ -678,6 +686,38 @@ func _on_enemy_died(e: Enemy) -> void:
 	var def := Db.enemy(e.kind)
 	result.add_kill(e.kind, int(def.get("xp", 1)))
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(e.global_position))
+	if e is Aswang:
+		release_boss_rewards()
+
+
+## Switches off the objects whose marker has `hidden_until_boss` (heart, key item, exit), so
+## they appear only when the boss dies; markers already used up were left out before this.
+func _hold_back_boss_rewards() -> void:
+	_held_back.clear()
+	if world == null:
+		return
+	for obj in world.get_node("Objects").get_children():
+		var m: Dictionary = layout.marker(str(obj.name))
+		if bool(m.get("hidden_until_boss", false)):
+			(obj as Node3D).visible = false
+			obj.process_mode = Node.PROCESS_MODE_DISABLED
+			_held_back.append(obj)
+
+
+## The boss is down: its rewards and the exit appear. A replay that already took the heart
+## and key item shows only the exit.
+func release_boss_rewards() -> void:
+	for obj in _held_back:
+		if is_instance_valid(obj):
+			(obj as Node3D).visible = true
+			obj.process_mode = Node.PROCESS_MODE_INHERIT
+	_held_back.clear()
+	if hud != null:
+		hud.hide_boss()
+
+
+func boss_rewards_held() -> bool:
+	return not _held_back.is_empty()
 
 
 ## A beaten nest: XP, a kill, and its fixed loot.

@@ -39,6 +39,6 @@ Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run 
 - Test timing margins to watch on the first run: test_held_cast_through_dodge_does_not_recast, test_nene_held_aim_through_dodge_no_tap_shot, test_imp_paths_around_wall, test_wisp_sinks_during_recover.
 
 ## Plan 3 parked (2026-11-27)
-- The Aswang's `loot: {heart_container: 1}` drops a marker-less Pickup, so it isn't one-time through `save.opened`. When Plan 4 adds the boss, give it a `heart` marker or record an `opened` key for the drop.
+- ~~The Aswang's `loot: {heart_container: 1}` drops a marker-less Pickup, so it isn't one-time through `save.opened`.~~ Done in Plan 4 Task 5: the boss drops nothing; the arena's `heart` and `key_item` (spirit_lantern) markers are held back (`hidden_until_boss`) until it dies, so both are one-time through `save.opened`.
 - A chest counts as opened when it opens; leaving before collecting its spill loses that loot on replays.
 - Plan 3 Tasks 7–12 (written, not run): the `shake` setting is stored but nothing shakes the camera yet. The boss "silhouette" on closed worlds is a dark 2D shape, not a 3D primitive. A chest's spill that isn't picked up before the app is killed is lost on resume (the chest resumes open and empty). Ward salt also absorbs hits while Teks's own ward is up (the salt is spent first). Story difficulty slows enemy wind-ups only (not the nest's pulse or the hero's kit). The lobby's 3D pick raycast and the new HUD/compass/quick chips need a visual check on a phone.

@@ -1,0 +1,34 @@
+{
+	"id": "test-boss", "name": "Test Boss", "cell": 2.0, "kill_y": -10.0, "theme": "shrine", "extras_required": false,
+	"notes": "Test fixture for tests/integration/test_aswang.gd (not a playable room). One 20x14 hall: the start (1, 7) and a checkpoint (2, 7) at the west end, 26 m from the Aswang (14, 7), so it idles until a test brings the hero close. Four lit spirit lantern posts round it at (11, 4), (17, 4), (11, 10), (17, 10). The heart (14, 5), the Spirit Lantern key item (16, 7, plays after_boss) and the exit (18, 7) are held back until it dies.",
+	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, " ": null},
+	"grid": [
+		"####################",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"####################"
+	],
+	"markers": [
+		{"id": "start", "type": "start", "at": [1, 7], "facing": -90},
+		{"id": "cp", "type": "checkpoint", "at": [2, 7]},
+		{"id": "aswang", "type": "enemy", "kind": "aswang", "radius": 6.0, "at": [14, 7]},
+		{"id": "post_nw", "type": "spirit_lantern_post", "lit": true, "at": [11, 4]},
+		{"id": "post_ne", "type": "spirit_lantern_post", "lit": true, "at": [17, 4]},
+		{"id": "post_sw", "type": "spirit_lantern_post", "lit": true, "at": [11, 10]},
+		{"id": "post_se", "type": "spirit_lantern_post", "lit": true, "at": [17, 10]},
+		{"id": "boss_heart", "type": "heart", "hidden_until_boss": true, "at": [14, 5]},
+		{"id": "lantern_gift", "type": "key_item", "item": "spirit_lantern", "dialogue": "after_boss", "hidden_until_boss": true, "at": [16, 7]},
+		{"id": "exit", "type": "exit", "hidden_until_boss": true, "at": [18, 7]}
+	],
+	"links": []
+}
