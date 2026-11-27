@@ -148,3 +148,26 @@ func test_trail_hidden_path_counts_for_plain_exit_check() -> void:
 	hid["trail"] = true
 	errs = LayoutValidator.validate(_level(grid, [_start(), _exit(5), hid]))
 	assert_eq(errs, PackedStringArray(), "a trail platform is always solid")
+
+
+func test_bridge_counts_as_walkable() -> void:
+	var legend := _legend()
+	legend["="] = {"piece": "bridge", "dir": "e"}
+	legend["~"] = {"piece": "water"}
+	var markers := [_start(1, 1), _exit(5, 1)]
+	var bridged := LevelLayout.parse({"id": "t", "legend": legend, "grid": ["#######", "#.===.#", "#######"],
+			"markers": markers, "extras_required": false})
+	assert_eq(bridged.errors.size(), 0, "bridge and water are known pieces")
+	assert_true(bridged.is_walkable(2, 1))
+	assert_eq(LayoutValidator.validate(bridged).size(), 0, "the bridge carries the path to the exit")
+	var wet := LevelLayout.parse({"id": "t", "legend": legend, "grid": ["#######", "#.~~~.#", "#######"],
+			"markers": markers, "extras_required": false})
+	assert_false(wet.is_walkable(2, 1), "water is not walkable")
+	assert_true(_has_error(LayoutValidator.validate(wet), "exit unreachable"), "water blocks like void")
+	var decor := LevelLayout.parse({"id": "t", "legend": legend, "grid": ["#######", "#.===.#", "#######"],
+			"markers": [_start(1, 1), _exit(5, 1), {"id": "h", "type": "hut", "at": [0, 0]},
+					{"id": "r", "type": "rock", "at": [3, 1]}, {"id": "far", "type": "log", "at": [9, 9]}],
+			"extras_required": false})
+	var errs := LayoutValidator.validate(decor)
+	assert_eq(errs.size(), 1, "decor only needs to be in the grid: %s" % ", ".join(errs))
+	assert_true(_has_error(errs, "'far' at [9, 9] is outside the grid"))

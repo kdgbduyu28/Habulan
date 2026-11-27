@@ -96,3 +96,133 @@ func test_heavy_block_refuses_without_strength() -> void:
 	var before := blk.position
 	assert_false(blk.try_push(Vector3i(1, 0, 0), false, l))
 	assert_eq(blk.position, before)
+
+
+# --- Plan 4 Task 1: forest theme, bridges, water, decor -----------------------------------------
+
+
+func _forest(seed_override: Variant = null) -> LevelLayout:
+	var d: Dictionary = (Db.level("test-forest") as Dictionary).duplicate(true)
+	if seed_override != null:
+		d["seed"] = seed_override
+	return LevelLayout.parse(d)
+
+
+func _scatter_mmis(root: Node) -> Array:
+	var out: Array = []
+	for n in root.find_children("*", "MultiMeshInstance3D", true, false):
+		var nm := str(n.name)
+		if nm.begins_with("tree_") or nm.begins_with("rock_") or nm.begins_with("decor_"):
+			out.append(n)
+	return out
+
+
+func test_bridge_walkable_and_solid() -> void:
+	var l := _forest()
+	assert_eq(LayoutValidator.validate(l).size(), 0, "the fixture validates: %s" % ", ".join(LayoutValidator.validate(l)))
+	assert_true(l.is_walkable(4, 3), "a bridge cell is walkable")
+	assert_false(l.is_walkable(3, 3), "a water cell is not")
+	var root := _build(l)
+	var body := root.get_node("Geometry/BridgeBody") as StaticBody3D
+	assert_not_null(body, "bridges get a collision body")
+	var shapes := 0
+	for child in body.get_children():
+		if child is CollisionShape3D:
+			shapes += 1
+			var cs := child as CollisionShape3D
+			assert_almost_eq(cs.position.y + Kit.BRIDGE_THICKNESS * 0.5, 0.0, 0.001, "the slab top is the bridge's h")
+	assert_eq(shapes, 2, "one floor slab per bridge cell")
+	assert_eq(body.collision_layer, 1 | 64)
+	# In a running level the hero stands on it.
+	var level := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("test-forest", "totoy")
+	await wait_physics_frames(2)
+	level.hero.global_position = l.world_pos(4.0, 3.0) + Vector3.UP * 0.3
+	level.hero.velocity = Vector3.ZERO
+	await wait_physics_frames(30)
+	assert_true(level.hero.is_on_floor(), "standing on the planks")
+	assert_gt(level.hero.global_position.y, -0.1, "not falling through")
+	assert_eq(level.hero.vitals.quarters, level.hero.vitals.max_quarters, "no fall-out on a bridge")
+
+
+func test_water_is_fall_out() -> void:
+	var level := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("test-forest", "totoy")
+	await wait_physics_frames(2)
+	assert_not_null(level.world.get_node_or_null("Geometry/Water"), "a water zone is built")
+	var full := level.hero.vitals.quarters
+	var safe := level.layout.world_pos(2.0, 2.0)
+	level.hero.last_safe = safe
+	level.hero.global_position = level.layout.world_pos(5.0, 3.0) + Vector3.DOWN * 0.6
+	level.hero.velocity = Vector3.ZERO
+	await wait_physics_frames(4)
+	assert_eq(level.hero.vitals.quarters, full - Level.FALL_QUARTERS, "one heart lost")
+	assert_lt(level.hero.global_position.distance_to(safe), 0.6, "back on safe ground")
+	assert_eq(level.result.damage_taken_q, Level.FALL_QUARTERS, "counts as damage, like void")
+
+
+func test_forest_walls_use_multimesh() -> void:
+	var l := _forest()
+	var root := _build(l)
+	var mmis := _scatter_mmis(root)
+	assert_lte(mmis.size(), 6, "trees and rocks are batched per mesh type")
+	var names: Array = []
+	for n in mmis:
+		names.append(str(n.name))
+	assert_has(names, "tree_canopy")
+	assert_has(names, "tree_trunk")
+	assert_has(names, "rock_face", "walls between floors of two heights read as rock")
+	assert_has(names, "decor_rock")
+	assert_has(names, "decor_log")
+	var walls := 0
+	var cliffs := 0
+	for r in l.depth:
+		for c in l.width:
+			if l.cell_at(c, r).get("piece", "") == "wall":
+				walls += 1
+				if LevelBuilder.is_cliff(l, c, r):
+					cliffs += 1
+	var canopy := root.get_node("Geometry/tree_canopy") as MultiMeshInstance3D
+	var rocks := root.get_node("Geometry/rock_face") as MultiMeshInstance3D
+	assert_eq(rocks.multimesh.instance_count, cliffs)
+	assert_between(canopy.multimesh.instance_count, (walls - cliffs) * 2, (walls - cliffs) * 3, "2-3 trees per wall cell")
+	# No per-tree nodes: Geometry holds only batched meshes, bodies, areas and a few planes.
+	var meshes := 0
+	for n in root.get_node("Geometry").get_children():
+		assert_false(str(n.name).begins_with("Tree"), "no per-tree node")
+		if n is MeshInstance3D:
+			meshes += 1
+	assert_lte(meshes, 4, "merged floor meshes plus the abyss and mist")
+	assert_not_null(root.get_node_or_null("Geometry/ForestFloor_path"), "path cells use the path colour")
+	assert_not_null(root.get_node_or_null("Geometry/ForestFloor_grass"))
+	assert_not_null(root.get_node_or_null("Geometry/Abyss"), "void draws as a dark abyss")
+	assert_not_null(root.get_node_or_null("Decor/lamp1"), "lantern decor")
+	assert_not_null(root.get_node_or_null("Decor/hut1"), "hut decor on a wall cell")
+	assert_null(root.get_node_or_null("Objects/rock1"), "decor is not a puzzle object")
+	assert_eq(LayoutValidator.validate(l).size(), 0, "decor markers on walls are fine")
+
+
+func test_forest_theme_is_deterministic() -> void:
+	var a := _build(_forest())
+	var b := _build(_forest())
+	var ma := (a.get_node("Geometry/tree_canopy") as MultiMeshInstance3D).multimesh
+	var mb := (b.get_node("Geometry/tree_canopy") as MultiMeshInstance3D).multimesh
+	assert_eq(ma.instance_count, mb.instance_count)
+	var same := true
+	for i in ma.instance_count:
+		if not ma.get_instance_transform(i).is_equal_approx(mb.get_instance_transform(i)):
+			same = false
+	assert_true(same, "the same seed gives the same tree transforms")
+	var l := _forest()
+	assert_eq(LevelBuilder.corner_jitter(l, 3, 2, 0), LevelBuilder.corner_jitter(_forest(), 3, 2, 0), "floor jitter too")
+	assert_between(LevelBuilder.corner_jitter(l, 3, 2, 0), -LevelBuilder.FLOOR_JITTER, LevelBuilder.FLOOR_JITTER)
+	var c := _build(_forest(999))
+	var mc := (c.get_node("Geometry/tree_canopy") as MultiMeshInstance3D).multimesh
+	var differs := mc.instance_count != ma.instance_count
+	if not differs:
+		for i in ma.instance_count:
+			if not ma.get_instance_transform(i).is_equal_approx(mc.get_instance_transform(i)):
+				differs = true
+	assert_true(differs, "another seed scatters differently")

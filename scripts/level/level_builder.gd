@@ -13,8 +13,13 @@ const RAMP_YAW: Dictionary = {"": 0.0, "n": 0.0, "w": PI / 2.0, "s": PI, "e": -P
 ## Collision bodies, one per piece type.
 const BODY_NAMES: Dictionary = {
 	"floor": "FloorBody", "wall": "WallBody", "ramp": "RampBody",
-	"ladder": "LadderBody", "crawl": "CrawlBody",
+	"ladder": "LadderBody", "crawl": "CrawlBody", "bridge": "BridgeBody",
 }
+## Forest floor: each top corner moves up or down by up to this much (seeded, visual only).
+const FLOOR_JITTER: float = 0.06
+const LANTERN_FLAME := Color("#ffb347")
+const LANTERN_UNLIT := Color("#3a3a3a")
+const SPIRIT_LIGHT := Color("#9fe8ff")
 
 
 static func build(l: LevelLayout) -> Node3D:
@@ -30,7 +35,10 @@ static func build(l: LevelLayout) -> Node3D:
 	var objects := Node3D.new()
 	objects.name = "Objects"
 	root.add_child(objects)
-	_build_markers(l, markers, objects)
+	var decor := Node3D.new()
+	decor.name = "Decor"
+	root.add_child(decor)
+	_build_markers(l, markers, objects, decor)
 	var nav := NavigationRegion3D.new()
 	nav.name = "Nav"
 	nav.navigation_mesh = new_nav_mesh()
@@ -82,9 +90,14 @@ static func floor_height(c: Dictionary) -> int:
 
 static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 	var size: float = l.cell
+	var themed := l.theme != "dev"
 	# (name) -> {piece, transforms}: MultiMesh groups keyed by piece + height.
 	var groups: Dictionary = {}
 	var bodies: Dictionary = {}
+	# Themed floors are merged into one mesh per colour ("grass", "path") so each cell's top can
+	# be jittered; collision stays the flat per-cell boxes.
+	var floor_tools: Dictionary = {}
+	var water: WaterZone = null
 	for piece in BODY_NAMES:
 		var body := StaticBody3D.new()
 		body.name = BODY_NAMES[piece]
@@ -101,13 +114,19 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 			var piece: String = str(c.piece)
 			var fh: int = floor_height(c)
 			var centre := Vector3((float(col) + 0.5) * size, 0.0, (float(row) + 0.5) * size)
-			var body: StaticBody3D = bodies[piece]
+			var body: StaticBody3D = bodies.get(piece) as StaticBody3D
 			match piece:
 				"wall":
-					_group_add(groups, "wall", "wall_h0", Transform3D(Basis.IDENTITY, centre))
+					if themed:
+						_add_themed_wall(l, groups, col, row, centre, size)
+					else:
+						_group_add(groups, "wall", "wall_h0", Transform3D(Basis.IDENTITY, centre))
 					_shape(body, Kit.shape("wall", size), centre + Vector3(0, 1.5, 0))
 				"floor":
-					_add_floor_like(groups, "floor", fh, centre, size)
+					if themed:
+						_add_themed_floor(l, floor_tools, groups, col, row, c, fh, centre, size)
+					else:
+						_add_floor_like(groups, "floor", fh, centre, size)
 					_shape(body, _floor_box(fh, size), centre + Vector3(0, (fh - 0.4) / 2.0, 0))
 				"crawl":
 					_add_floor_like(groups, "crawl", fh, centre, size)
@@ -128,20 +147,166 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 					_shape(body, Kit.shape("ramp", size), Transform3D(basis, at))
 				"ladder":
 					var levels: int = maxi(int(c.h), 0)
-					_add_floor_like(groups, "floor", fh, centre, size)
+					if themed:
+						_add_themed_floor(l, floor_tools, groups, col, row, c, fh, centre, size)
+					else:
+						_add_floor_like(groups, "floor", fh, centre, size)
 					_shape(body, _floor_box(fh, size), centre + Vector3(0, (fh - 0.4) / 2.0, 0))
 					for i in levels:
 						var seg := centre + Vector3(0, fh + i, 0)
 						_group_add(groups, "ladder", "ladder_h%d" % levels, Transform3D(Basis.IDENTITY, seg))
 					_add_ladder_area(geometry, centre, fh, levels, str(c.dir), size)
+				"bridge":
+					# Planks run along `dir` (n/s by default, e/w turns them); a thin slab collides.
+					var turn := PI / 2.0 if str(c.dir) == "e" or str(c.dir) == "w" else 0.0
+					_group_add(groups, "bridge", "bridge_h%d" % fh,
+							Transform3D(Basis(Vector3.UP, turn), centre + Vector3(0, fh, 0)))
+					_shape(body, Kit.shape("bridge", size), centre + Vector3(0, fh - Kit.BRIDGE_THICKNESS * 0.5, 0))
+				"water":
+					_group_add(groups, "water", "water_h%d" % fh,
+							Transform3D(Basis.IDENTITY, centre + Vector3(0, fh - Kit.WATER_DROP, 0)))
+					if water == null:
+						water = WaterZone.new()
+						geometry.add_child(water)
+					water.add_cell(centre, fh, size)
 	for name in groups:
 		geometry.add_child(_multimesh_instance(str(name), groups[name], size))
+	for key in floor_tools:
+		var mi := MeshInstance3D.new()
+		mi.name = "ForestFloor_%s" % str(key)
+		mi.mesh = (floor_tools[key] as SurfaceTool).commit()
+		mi.material_override = Toon.material(Kit.color("path" if str(key) == "path" else "floor"))
+		geometry.add_child(mi)
+	if themed:
+		_add_abyss(l, geometry)
 	for piece in BODY_NAMES:
 		var body: StaticBody3D = bodies[piece]
 		if body.get_child_count() > 0 or piece == "floor":
 			geometry.add_child(body)
 		else:
 			body.free()
+
+
+## A seeded generator for one cell's scatter (same level seed and cell -> same numbers).
+static func scatter_rng(l: LevelLayout, col: int, row: int, salt := 0) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector4i(col, row, salt, l.scatter_seed))
+	return r
+
+
+## The forest floor's offset at grid corner (ix, iz) of height `h`: shared corners match.
+static func corner_jitter(l: LevelLayout, ix: int, iz: int, h: int) -> float:
+	var r := scatter_rng(l, ix, iz, 1000 + h)
+	return r.randf_range(-FLOOR_JITTER, FLOOR_JITTER)
+
+
+static func _add_themed_floor(l: LevelLayout, tools: Dictionary, groups: Dictionary, col: int, row: int,
+		c: Dictionary, fh: int, centre: Vector3, size: float) -> void:
+	var key := "path" if bool(c.get("path", false)) else "grass"
+	if not tools.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools[key] = st
+	var half := size * 0.5
+	var dy := PackedFloat32Array([
+		corner_jitter(l, col, row, fh), corner_jitter(l, col + 1, row, fh),
+		corner_jitter(l, col + 1, row + 1, fh), corner_jitter(l, col, row + 1, fh),
+	])
+	Kit.add_jittered_box(tools[key] as SurfaceTool,
+			centre + Vector3(-half, float(fh) - Kit.FLOOR_THICKNESS, -half),
+			centre + Vector3(half, float(fh), half), dy)
+	_add_pillar(groups, fh, centre, size)
+
+
+## A forest wall cell: 2-3 cone trees (seeded), or a rock face where it borders floors of
+## different heights, so ledges still read. The shrine theme draws stone blocks.
+static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: int,
+		centre: Vector3, size: float) -> void:
+	if l.theme == "shrine":
+		_group_add(groups, "stone_wall", "stone_wall", Transform3D(Basis.IDENTITY, centre))
+		return
+	if is_cliff(l, col, row):
+		_group_add(groups, "rock_face", "rock_face", Transform3D(Basis.IDENTITY, centre))
+		return
+	for t in tree_transforms(l, col, row):
+		_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
+		_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
+
+
+## True when the walkable cells around wall (col, row) (8 neighbours) stand at two or more
+## different floor heights: the wall is a cliff between levels.
+static func is_cliff(l: LevelLayout, col: int, row: int) -> bool:
+	var heights: Dictionary = {}
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if dx == 0 and dz == 0:
+				continue
+			if l.is_walkable(col + dx, row + dz):
+				heights[floor_height(l.cell_at(col + dx, row + dz))] = true
+	return heights.size() >= 2
+
+
+## [[trunk, canopy], ...] for the 2-3 trees of wall cell (col, row), seeded from the cell.
+static func tree_transforms(l: LevelLayout, col: int, row: int) -> Array:
+	var size := l.cell
+	var rng := scatter_rng(l, col, row)
+	var centre := Vector3((float(col) + 0.5) * size, 0.0, (float(row) + 0.5) * size)
+	var out: Array = []
+	for i in 2 + rng.randi_range(0, 1):
+		var off := Vector3(rng.randf_range(-0.3, 0.3) * size, 0.0, rng.randf_range(-0.3, 0.3) * size)
+		var sc := rng.randf_range(0.8, 1.3)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc))
+		var base := centre + off
+		var trunk := Transform3D(basis, base + Vector3(0, Kit.TREE_TRUNK_H * 0.5 * sc, 0))
+		var canopy := Transform3D(basis, base + Vector3(0, (Kit.TREE_TRUNK_H * 0.75 + Kit.TREE_CANOPY_H * 0.5) * sc, 0))
+		out.append([trunk, canopy])
+	return out
+
+
+## Themed void: a dark plane far below with a thin mist layer above it. The shrine also gets a
+## roof seen only from below (single-sided, facing down) so the follow camera looks through it.
+static func _add_abyss(l: LevelLayout, geometry: Node3D) -> void:
+	var w := float(l.width) * l.cell
+	var d := float(l.depth) * l.cell
+	var centre := Vector3(w * 0.5, 0.0, d * 0.5)
+	var abyss := MeshInstance3D.new()
+	abyss.name = "Abyss"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(w + 60.0, d + 60.0)
+	abyss.mesh = pm
+	abyss.position = centre + Vector3(0, minf(l.kill_y + 2.0, -4.0), 0)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#05060a")
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	abyss.material_override = dark
+	geometry.add_child(abyss)
+	var mist := MeshInstance3D.new()
+	mist.name = "Mist"
+	var mm := PlaneMesh.new()
+	mm.size = Vector2(w + 60.0, d + 60.0)
+	mist.mesh = mm
+	mist.position = centre + Vector3(0, -1.6, 0)
+	var fog := StandardMaterial3D.new()
+	fog.albedo_color = Color(0.55, 0.6, 0.75, 0.3)
+	fog.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fog.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mist.material_override = fog
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geometry.add_child(mist)
+	if l.theme == "shrine":
+		var roof := MeshInstance3D.new()
+		roof.name = "Roof"
+		var rm := PlaneMesh.new()
+		rm.size = Vector2(w, d)
+		rm.flip_faces = true
+		roof.mesh = rm
+		roof.position = centre + Vector3(0, Kit.WALL_HEIGHT + 0.8, 0)
+		var rmat := StandardMaterial3D.new()
+		rmat.albedo_color = Color("#2a2a30")
+		rmat.cull_mode = BaseMaterial3D.CULL_BACK
+		roof.material_override = rmat
+		roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		geometry.add_child(roof)
 
 
 ## Floor slab at its height plus a pillar down to 0 when raised.
@@ -178,7 +343,9 @@ static func _multimesh_instance(key: String, group: Dictionary, size: float) -> 
 	inst.name = key
 	inst.multimesh = mm
 	var colour_piece: String = "floor" if piece == "pillar" else piece
-	inst.material_override = Toon.material(Kit.color(colour_piece))
+	inst.material_override = Kit.water_material() if piece == "water" else Toon.material(Kit.color(colour_piece))
+	if piece == "water":
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return inst
 
 
@@ -257,10 +424,11 @@ static func _marker_cell(m: Dictionary) -> Vector2i:
 	return Vector2i(int(floorf(float(at[0]))), int(floorf(float(at[1]))))
 
 
-static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D) -> void:
+static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, decor: Node3D = null) -> void:
 	var all: Array = []
 	for t in LevelLayout.MARKER_TYPES:
 		all.append_array(l.markers_of(t))
+	var decor_groups: Dictionary = {}
 	for item in all:
 		var m: Dictionary = item
 		var mid: String = str(m.id)
@@ -272,11 +440,77 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D) -> 
 		node.position = pos
 		node.set_meta("marker", m)
 		markers.add_child(node)
+		if LevelLayout.DECOR_TYPES.has(str(m.type)):
+			if decor != null:
+				_make_decor(l, m, pos, decor, decor_groups)
+			continue
 		var obj: Node3D = _make_object(l, m, pos, fh)
 		if obj != null:
 			obj.name = mid
 			obj.position = pos
 			objects.add_child(obj)
+	if decor != null:
+		for key in decor_groups:
+			decor.add_child(_multimesh_instance(str(key), decor_groups[key], l.cell))
+
+
+## Decoration (no gameplay). Rocks and logs are batched into MultiMeshes; lanterns, huts and
+## shrine stones are small node groups.
+static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node3D, groups: Dictionary) -> void:
+	var cell := _marker_cell(m)
+	var rng := scatter_rng(l, cell.x, cell.y, 7)
+	match str(m.type):
+		"rock":
+			var sc := rng.randf_range(0.7, 1.4) * float(m.get("scale", 1.0))
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.8, sc))
+			_group_add(groups, "decor_rock", "decor_rock", Transform3D(b, pos + Vector3(0, 0.15 * sc, 0)))
+		"log":
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3(0, 0, 1), PI / 2.0)
+			_group_add(groups, "decor_log", "decor_log", Transform3D(b, pos + Vector3(0, 0.22, 0)))
+		"lantern":
+			var n := Node3D.new()
+			n.name = str(m.id)
+			n.position = pos
+			var lit := bool(m.get("lit", true))
+			n.add_child(_box_mesh(Vector3(0.1, 1.4, 0.1), Vector3(0, 0.7, 0), Color("#3e2f22")))
+			var flame := LANTERN_FLAME if lit else LANTERN_UNLIT
+			var cage := _box_mesh(Vector3(0.3, 0.35, 0.3), Vector3(0, 1.55, 0), flame)
+			cage.material_override = Toon.material(flame, true, flame if lit else Color.BLACK)
+			n.add_child(cage)
+			if lit:
+				var light := OmniLight3D.new()
+				light.light_color = LANTERN_FLAME
+				light.omni_range = 4.0
+				light.light_energy = 0.9
+				light.position = Vector3(0, 1.6, 0)
+				n.add_child(light)
+			decor.add_child(n)
+		"hut":
+			var sz := clampi(int(m.get("size", 1)), 1, 2)
+			var fp := l.cell * float(sz) * 0.9
+			var n := Node3D.new()
+			n.name = str(m.id)
+			n.position = pos + Vector3(float(sz - 1) * l.cell * 0.5, 0.0, float(sz - 1) * l.cell * 0.5)
+			n.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
+			n.add_child(_box_mesh(Vector3(fp, 2.2, fp), Vector3(0, 1.1, 0), Color("#5a4630")))
+			n.add_child(_box_mesh(Vector3(0.7, 1.3, 0.05), Vector3(0, 0.65, fp * 0.5 + 0.01), Color("#1b1410")))
+			var roof := MeshInstance3D.new()
+			var pm := PrismMesh.new()
+			pm.size = Vector3(fp * 1.15, 1.2, fp * 1.15)
+			roof.mesh = pm
+			roof.position = Vector3(0, 2.8, 0)
+			roof.material_override = Toon.material(Color("#3d2b1f"))
+			n.add_child(roof)
+			decor.add_child(n)
+		"shrine_stone":
+			var n := Node3D.new()
+			n.name = str(m.id)
+			n.position = pos
+			n.add_child(_box_mesh(Vector3(0.6, 1.4, 0.35), Vector3(0, 0.7, 0), Color("#6a6a72")))
+			var glow := _box_mesh(Vector3(0.18, 0.18, 0.18), Vector3(0, 1.55, 0), SPIRIT_LIGHT)
+			glow.material_override = Toon.material(SPIRIT_LIGHT, false, SPIRIT_LIGHT)
+			n.add_child(glow)
+			decor.add_child(n)
 
 
 static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 0) -> Node3D:

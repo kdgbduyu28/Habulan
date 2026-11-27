@@ -291,7 +291,7 @@ func update_safe(delta: float) -> void:
 	var col := floori(pos.x / hero.layout.cell)
 	var row := floori(pos.z / hero.layout.cell)
 	var c: Dictionary = hero.layout.cell_at(col, row)
-	if not c.is_empty() and str(c.piece) == "floor" and not _blocked_cell(col, row):
+	if not c.is_empty() and (str(c.piece) == "floor" or str(c.piece) == "bridge") and not _blocked_cell(col, row):
 		hero.last_safe = hero.layout.world_pos(col, row)
 
 

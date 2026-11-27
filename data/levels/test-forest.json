@@ -1,0 +1,29 @@
+{
+	"id": "test-forest", "name": "Test Forest", "cell": 2.0, "kill_y": -10.0, "theme": "forest", "seed": 4242,
+	"extras_required": false,
+	"notes": "Test fixture for tests/integration/test_level_builder.gd (not a playable room). Forest theme: tree walls, a raised h1 shelf at (3-4, 1) whose north walls read as rock faces, a river of water cells on rows 3-4 crossed by a 2-cell bridge at col 4, a path strip from the start, and one of each decor marker (the hut sits on the corner wall). The exit path along cols 7-8 never touches water.",
+	"legend": {
+		"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1},
+		"~": {"piece": "water"}, "B": {"piece": "bridge", "dir": "n"}, " ": null
+	},
+	"grid": [
+		"##########",
+		"#..^^....#",
+		"#........#",
+		"#..~B~~..#",
+		"#..~B~~..#",
+		"#........#",
+		"##########"
+	],
+	"path": [[1, 2], [2, 2]],
+	"markers": [
+		{"id": "start", "type": "start", "at": [1, 2], "facing": 180},
+		{"id": "exit", "type": "exit", "at": [8, 5]},
+		{"id": "rock1", "type": "rock", "at": [8, 1]},
+		{"id": "lamp1", "type": "lantern", "lit": true, "at": [7, 1]},
+		{"id": "log1", "type": "log", "at": [1, 5]},
+		{"id": "hut1", "type": "hut", "size": 1, "at": [9, 6]},
+		{"id": "stone1", "type": "shrine_stone", "at": [6, 5]}
+	],
+	"links": []
+}

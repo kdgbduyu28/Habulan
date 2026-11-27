@@ -4,13 +4,20 @@ extends RefCounted
 ## links. Row 0 is north (-Z), column 0 is west (-X). Problems found while parsing go to
 ## `errors`; parse() never returns null and never crashes on odd input.
 
-const PIECES: PackedStringArray = ["floor", "wall", "ramp", "ladder", "crawl", "void"]
-const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl"]
+const PIECES: PackedStringArray = ["floor", "wall", "ramp", "ladder", "crawl", "void", "bridge", "water"]
+## `bridge` is walkable at its `h`; `water` is not (entering it is a fall-out, like void).
+const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl", "bridge"]
+## Level key `theme`: "dev" (placeholder boxes), "forest" (trees, grass, moonlight) or "shrine"
+## (the forest look with stone walls and a roof).
+const THEMES: PackedStringArray = ["dev", "forest", "shrine"]
+## Decoration markers: built by LevelBuilder, ignored by the validator (beyond being in the grid).
+const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone"]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 const MARKER_TYPES: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "camera_volume",
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
+	"lantern", "hut", "rock", "log", "shrine_stone",
 ]
 
 var id: String = ""
@@ -25,6 +32,12 @@ var links: Array = []
 var extras_required := true
 ## The level JSON's `objective` line for the HUD (when no objective marker or main quest names one).
 var objective := ""
+## Look of the level (THEMES).
+var theme := "dev"
+## Seed for the theme's scatter (tree positions, floor jitter): level key `seed`, else the id's hash.
+var scatter_seed := 0
+## The raw level JSON, for keys only the Level reads (intro_dialogue).
+var data: Dictionary = {}
 
 var _cells: Array[Array] = []
 var _markers: Array = []
@@ -43,11 +56,19 @@ static func parse(d: Dictionary) -> LevelLayout:
 	var er: Variant = d.get("extras_required", true)
 	l.extras_required = er if er is bool else true
 	l.objective = str(d.get("objective", ""))
+	l.data = d
+	l.theme = str(d.get("theme", "dev"))
+	if not THEMES.has(l.theme):
+		l.errors.append("unknown theme '%s'" % l.theme)
+		l.theme = "dev"
+	var sd: Variant = d.get("seed")
+	l.scatter_seed = int(sd) if (sd is int or sd is float) else hash(l.id)
 	if l.cell <= 0.0:
 		l.errors.append("cell must be positive, got %s" % l.cell)
 		l.cell = 2.0
 	var legend: Dictionary = _resolve_legend(l, d.get("legend"))
 	l._parse_grid(d.get("grid"), legend)
+	l._parse_path(d.get("path"))
 	l._parse_markers(d.get("markers"))
 	l._parse_links(d.get("links"))
 	return l
@@ -99,6 +120,8 @@ static func _resolve_legend(l: LevelLayout, raw: Variant) -> Dictionary:
 		else:
 			l.errors.append("legend '%s' has non-numeric h" % ch)
 		var cell_dict: Dictionary = {"piece": piece, "h": h, "dir": dir}
+		if bool(e.get("path", false)):
+			cell_dict["path"] = true
 		if piece == "ladder":
 			# A ladder climbs `h` levels starting at `base` (default 0).
 			var base_val: Variant = e.get("base", 0)
@@ -136,6 +159,27 @@ func _parse_grid(raw: Variant, legend: Dictionary) -> void:
 				cells_row.append({})
 		width = maxi(width, cells_row.size())
 		_cells.append(cells_row)
+
+
+## Level key `path`: [[col, row], ...] cells drawn in the path colour (forest theme).
+func _parse_path(raw: Variant) -> void:
+	if raw == null:
+		return
+	if not raw is Array:
+		errors.append("path must be an array of [col, row]")
+		return
+	for p in (raw as Array):
+		if not (p is Array and (p as Array).size() == 2):
+			errors.append("path entry %s must be [col, row]" % str(p))
+			continue
+		var col := int(p[0])
+		var row := int(p[1])
+		if row < 0 or row >= _cells.size() or col < 0 or col >= (_cells[row] as Array).size():
+			errors.append("path cell [%d, %d] is outside the grid" % [col, row])
+			continue
+		var c: Dictionary = (_cells[row] as Array)[col]
+		if not c.is_empty():
+			c["path"] = true
 
 
 func _parse_markers(raw: Variant) -> void:

@@ -215,6 +215,7 @@ func _clear() -> void:
 # --- building ----------------------------------------------------------------------------
 
 func _add_lighting() -> void:
+	var themed := layout != null and layout.theme != "dev"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#0d0b16")
@@ -226,14 +227,24 @@ func _add_lighting() -> void:
 	env.fog_light_color = Color("#151a2a")
 	env.fog_depth_begin = 12.0
 	env.fog_depth_end = 45.0
+	if themed:
+		# Moonlit forest: an emissive night sky (energy above 1 so it reads as glowing blue,
+		# not black), cool ambient and blue fog.
+		env.background_color = Color("#1a2448")
+		env.background_energy_multiplier = 1.4
+		env.ambient_light_color = Color("#34406a")
+		env.ambient_light_energy = 0.6
+		env.fog_light_color = Color("#1a2440")
+		env.fog_depth_begin = 14.0
+		env.fog_depth_end = 55.0
 	var we := WorldEnvironment.new()
 	we.name = "Environment"
 	we.environment = env
 	_own(we)
 	var moon := DirectionalLight3D.new()
 	moon.name = "moon"
-	moon.light_color = Color("#b8c4ff")
-	moon.light_energy = 0.9
+	moon.light_color = Color("#c4d0ff") if themed else Color("#b8c4ff")
+	moon.light_energy = 1.05 if themed else 0.9
 	moon.shadow_enabled = true
 	moon.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
 	_own(moon)
@@ -331,6 +342,9 @@ func _new_enemy(brain: String) -> Enemy:
 
 
 func _wire_objects() -> void:
+	var water := world.get_node_or_null("Geometry/Water")
+	if water is WaterZone:
+		(water as WaterZone).body_entered.connect(_on_water)
 	for obj in world.get_node("Objects").get_children():
 		if obj is Checkpoint:
 			(obj as Checkpoint).reached.connect(_on_checkpoint.bind(obj))
@@ -645,6 +659,12 @@ func _handle_input_actions() -> void:
 		use_quick(1)
 	if input.pressed.get("pause", false) and _pause_cooldown <= 0.0:
 		pause()
+
+
+## Water is a fall-out, the same as void: one heart and back to safe ground.
+func _on_water(body: Node3D) -> void:
+	if body == hero and hero != null and not _dying and not cleared:
+		_fall_out()
 
 
 func _fall_out() -> void:
