@@ -4,6 +4,7 @@ extends RefCounted
 
 const MUST_BE_WALKABLE: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "chest", "heart", "folklore",
+	"npc", "quest_item", "trap",
 ]
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)

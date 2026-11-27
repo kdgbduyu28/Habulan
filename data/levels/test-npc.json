@@ -1,0 +1,29 @@
+{
+	"id": "test-npc", "name": "Test NPCs", "cell": 2.0, "kill_y": -10.0, "extras_required": false,
+	"notes": "Test fixture for tests/integration/test_npc.gd (not a playable room). One open floor: Lola Ines (3, 1) offers and pays s_lost_charm, Mang Tonyo (5, 1) s_hunter_trap, the Tao stall (7, 1), Aling Rosa (9, 1) s_keepsake. The lost charm lies at (3, 5), three snares on row 4 (cols 6-8) and the keepsake chest (hidden) at (9, 3). The start (1, 1) is more than a cell from every item.",
+	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, " ": null},
+	"grid": [
+		"############",
+		"#..........#",
+		"#..........#",
+		"#..........#",
+		"#..........#",
+		"#..........#",
+		"#..........#",
+		"############"
+	],
+	"markers": [
+		{"id": "start", "type": "start", "at": [1, 1], "facing": 180},
+		{"id": "exit", "type": "exit", "at": [10, 6]},
+		{"id": "lola", "type": "npc", "npc_id": "lola_ines", "name": "Lola Ines", "color": "#a0607a", "dialogue": "npc_lola_ines", "offers": ["s_lost_charm"], "claims": ["s_lost_charm"], "at": [3, 1]},
+		{"id": "tonyo", "type": "npc", "npc_id": "mang_tonyo", "name": "Mang Tonyo", "color": "#6b7a3c", "dialogue": "npc_mang_tonyo", "offers": ["s_hunter_trap"], "claims": ["s_hunter_trap"], "at": [5, 1]},
+		{"id": "tao", "type": "npc", "npc_id": "tao", "name": "Misteryosong Tao", "color": "#3c4a6b", "dialogue": "npc_tao_stall", "tao_stall": true, "at": [7, 1]},
+		{"id": "rosa", "type": "npc", "npc_id": "aling_rosa", "name": "Aling Rosa", "color": "#b0703c", "dialogue": "npc_aling_rosa", "offers": ["s_keepsake"], "claims": ["s_keepsake"], "at": [9, 1]},
+		{"id": "charm", "type": "quest_item", "item": "lost_charm", "quest": "s_lost_charm", "name": "Lola's charm", "at": [3, 5]},
+		{"id": "trap1", "type": "trap", "quest": "s_hunter_trap", "at": [6, 4]},
+		{"id": "trap2", "type": "trap", "quest": "s_hunter_trap", "at": [7, 4]},
+		{"id": "trap3", "type": "trap", "quest": "s_hunter_trap", "at": [8, 4]},
+		{"id": "keepsake_chest", "type": "chest", "hidden": true, "item": "keepsake", "contents": {"gold": 5}, "at": [9, 3]}
+	],
+	"links": []
+}

@@ -239,5 +239,111 @@
    "portrait": "ermitanyo",
    "text": "Unseen and unharmed. Your tricks are real magic, Teks."
   }
+ ],
+ "npc_lola_ines": [
+  {
+   "speaker": "Lola Ines",
+   "portrait": "lola_ines",
+   "text": "Ay, children, mind the grass. My eyes are not what they were."
+  },
+  {
+   "speaker": "Lola Ines",
+   "portrait": "lola_ines",
+   "text": "My husband carved me a little charm from narra wood before he passed. I dropped it when the spirits chased us out of our houses."
+  },
+  {
+   "speaker": "Lola Ines",
+   "portrait": "lola_ines",
+   "text": "If you find it, bring it back to an old woman. It still keeps the cold away."
+  }
+ ],
+ "npc_lola_ines_claimed": [
+  {
+   "speaker": "Lola Ines",
+   "portrait": "lola_ines",
+   "text": "That's it! Still warm, as if he only just finished it."
+  },
+  {
+   "speaker": "Lola Ines",
+   "portrait": "lola_ines",
+   "text": "Keep the other one I made, anak. A charm wants to be worn, not kept in a drawer."
+  }
+ ],
+ "npc_mang_tonyo": [
+  {
+   "speaker": "Mang Tonyo",
+   "portrait": "mang_tonyo",
+   "text": "I set snares around the hamlet back when there were still wild pigs to catch."
+  },
+  {
+   "speaker": "Mang Tonyo",
+   "portrait": "mang_tonyo",
+   "text": "Now the only things walking these paths are halimaw, and children who should know better."
+  },
+  {
+   "speaker": "Mang Tonyo",
+   "portrait": "mang_tonyo",
+   "text": "Three of them are still out there, rusted shut but sharp. Disarm them for me, carefully."
+  }
+ ],
+ "npc_mang_tonyo_claimed": [
+  {
+   "speaker": "Mang Tonyo",
+   "portrait": "mang_tonyo",
+   "text": "All three? Good hands. Here, scrap from the old frames. You'll find a use for it."
+  }
+ ],
+ "npc_aling_rosa": [
+  {
+   "speaker": "Aling Rosa",
+   "portrait": "aling_rosa",
+   "text": "When the lights went out, I hid my lola's keepsake in a chest so the spirits wouldn't take it."
+  },
+  {
+   "speaker": "Aling Rosa",
+   "portrait": "aling_rosa",
+   "text": "Now I walk right past the place and cannot see the chest at all. As if the forest swallowed it."
+  },
+  {
+   "speaker": "Aling Rosa",
+   "portrait": "aling_rosa",
+   "text": "Maybe someone with sharper eyes than mine can find it."
+  }
+ ],
+ "npc_aling_rosa_claimed": [
+  {
+   "speaker": "Aling Rosa",
+   "portrait": "aling_rosa",
+   "text": "You found it! Three generations of our family have kept this safe."
+  },
+  {
+   "speaker": "Aling Rosa",
+   "portrait": "aling_rosa",
+   "text": "Take this for your trouble, and tell Ermitanyo the Reyes family still remembers his kindness."
+  }
+ ],
+ "npc_ermitanyo_hamlet": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "So you made it to the hamlet. The people who stayed are frightened, but they are good folk."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Help them if you can. The shrine key is somewhere past the spirit nest at the far end of the village."
+  }
+ ],
+ "npc_tao_stall": [
+  {
+   "speaker": "Misteryosong Tao",
+   "portrait": "tao",
+   "text": "Ah, my favourite customers, so far from the fire."
+  },
+  {
+   "speaker": "Misteryosong Tao",
+   "portrait": "tao",
+   "text": "Same prices as the camp. I carried the cart all this way myself, so no haggling."
+  }
  ]
 }

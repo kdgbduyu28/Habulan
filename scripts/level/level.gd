@@ -34,6 +34,10 @@ var last_checkpoint_id := ""
 ## The level's `objective` markers in order, and the index of the current one.
 var objectives: Array = []
 var objective_index := 0
+## The NPC dialogue on screen (talk_to), else null.
+var dialogue_box: DialogueBox = null
+## Tao's cart opened from a stall NPC (a CanvasLayer over the paused level), else null.
+var tao_layer: CanvasLayer = null
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -138,6 +142,15 @@ func _skip_used_markers(root: Node3D, save: SaveGame) -> void:
 		elif obj is ExtraPickup and taken.has((obj as ExtraPickup).marker_id):
 			objects.remove_child(obj)
 			obj.queue_free()
+		elif obj is QuestItem:
+			var qid := (obj as QuestItem).marker_id
+			if taken.has(qid) or Campaign.is_taken(save, layout.id, qid):
+				objects.remove_child(obj)
+				obj.queue_free()
+		elif obj is Trap:
+			var tid := (obj as Trap).marker_id
+			if taken.has(tid) or Campaign.is_taken(save, layout.id, tid):
+				(obj as Trap).set_disarmed()
 
 
 ## A resumed run: its extras and time, the hero at the record's checkpoint (lit) with the
@@ -406,7 +419,8 @@ func collect_pickup(p: Pickup) -> void:
 			result.add_secret(p.marker_id)
 
 
-## A chest was opened: remembered so a resumed level keeps it open.
+## A chest was opened: remembered so a resumed level keeps it open. A quest item inside
+## (`item`) counts at once.
 func chest_opened(c: Chest) -> void:
 	if result == null or c == null:
 		return
@@ -414,6 +428,147 @@ func chest_opened(c: Chest) -> void:
 	result.add_opened(c.marker_id)
 	if c.secret:
 		result.add_secret(c.marker_id)
+	if c.item != "":
+		_quest_item_found(c.item, c.item.replace("_", " ").capitalize())
+
+
+# --- NPCs and in-level quests -----------------------------------------------------------------
+
+## A quest item was touched: recorded (one-time through save.opened) and its quest advanced.
+func collect_quest_item(q: QuestItem) -> void:
+	if result == null or q == null:
+		return
+	result.mark_taken(q.marker_id)
+	result.add_opened(q.marker_id)
+	_quest_item_found(q.item, q.display_name)
+
+
+func _quest_item_found(item: String, shown: String) -> void:
+	result.add_quest_item(item)
+	_quest_event({"type": "collect_item", "item": item})
+	_toast("Found: %s" % shown)
+
+
+## A trap finished disarming: counted under its target and its quest advanced.
+func trap_disarmed(t: Trap) -> void:
+	if result == null or t == null:
+		return
+	result.mark_taken(t.marker_id)
+	result.add_opened(t.marker_id)
+	result.add_interact(t.target)
+	_quest_event({"type": "interact", "target": t.target, "count": 1})
+	_toast("Trap disarmed")
+
+
+## In-level quest progress goes to the save at once (persisted), so talking to the NPC in
+## the same run can pay it out.
+func _quest_event(ev: Dictionary) -> void:
+	var s := _save()
+	if s == null or layout == null or Db.DEV_LEVELS.has(layout.id):
+		return
+	QuestBook.record_event(s, ev)
+	var g := get_node_or_null("/root/Game")
+	if g != null and g.has_method("persist"):
+		g.call("persist")
+
+
+## Talking to an NPC: its dialogue (the `<dialogue>_claimed` lines when it has a quest to pay
+## out), then _after_talk. The dialogue pauses the tree. Refused mid-fight (Npc.can_talk).
+func talk_to(npc: Npc) -> void:
+	if npc == null or dialogue_box != null or tao_layer != null or _dying or cleared:
+		return
+	if not npc.can_talk():
+		return
+	if touch != null:
+		touch.release_all()
+	var id := npc.dialogue
+	var s := _save()
+	if s != null:
+		for q in npc.claims:
+			var st := QuestBook.state(s, q)
+			if st.done and not st.claimed and Db.dialogue().has(id + "_claimed"):
+				id += "_claimed"
+				break
+	dialogue_box = DialogueBox.new()
+	dialogue_box.name = "NpcDialogue"
+	add_child(dialogue_box)
+	dialogue_box.finished.connect(_after_talk.bind(npc), CONNECT_ONE_SHOT)
+	dialogue_box.play_id(id)
+
+
+## After the lines: offered quests are accepted, finished ones paid (with a toast), and a Tao
+## stall opens his cart.
+func _after_talk(npc: Npc) -> void:
+	if dialogue_box != null and is_instance_valid(dialogue_box):
+		dialogue_box.queue_free()
+	dialogue_box = null
+	if npc == null or not is_instance_valid(npc):
+		return
+	var s := _save()
+	var lines: PackedStringArray = []
+	if s != null:
+		for q in npc.offers:
+			if QuestBook.accept(s, q):
+				lines.append("New quest: %s" % str(QuestBook.def(q).get("title", q)))
+		for q in npc.claims:
+			var r := QuestBook.claim(s, q)
+			if not r.is_empty():
+				lines.append("Quest complete: %s  %s" % [str(QuestBook.def(q).get("title", q)), reward_text(r)])
+		if not lines.is_empty():
+			var g := get_node_or_null("/root/Game")
+			if g != null and g.has_method("persist"):
+				g.call("persist")
+	if not lines.is_empty():
+		if hud != null:
+			hud.toast("   ".join(lines), 3.5)
+	_update_objective()
+	if npc.tao_stall:
+		open_tao()
+
+
+## "+60 gold  +Heart charm" for a quest reward.
+static func reward_text(r: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for k in r:
+		var key := str(k)
+		if key == "levels_gained":
+			continue
+		if key == "charm":
+			parts.append("+%s" % str(Db.charms().get(str(r[k]), {}).get("name", r[k])))
+		else:
+			parts.append("+%d %s" % [int(r[k]), key.replace("_", " ")])
+	return "  ".join(parts)
+
+
+## Tao's cart over the paused level (a stall NPC). Close resumes play.
+func open_tao() -> TaoPanel:
+	var s := _save()
+	if s == null or tao_layer != null:
+		return null
+	tao_layer = CanvasLayer.new()
+	tao_layer.name = "TaoStall"
+	tao_layer.layer = 35
+	tao_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	var panel := TaoPanel.new()
+	panel.setup(s)
+	var view := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
+	var frame := PanelFrame.make("Misteryosong Tao", panel, view, 900.0, 560.0)
+	frame.closed.connect(close_tao)
+	tao_layer.add_child(frame)
+	add_child(tao_layer)
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	frame.close_button.grab_focus.call_deferred()
+	return panel
+
+
+func close_tao() -> void:
+	if tao_layer != null and is_instance_valid(tao_layer):
+		tao_layer.queue_free()
+	tao_layer = null
+	get_tree().paused = false
+	_pause_cooldown = PAUSE_COOLDOWN
+	_refresh_quick()
 
 
 ## "+3 gold", "+1 wood", "Heart piece!".

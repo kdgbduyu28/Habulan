@@ -158,3 +158,61 @@ func test_bestiary_after_first_kill() -> void:
 	assert_eq(str(b[0].kind), "shadow_bat")
 	assert_ne(str(b[0].lore), "")
 	assert_eq(QuestBook.folklore_pages(s).size(), 1)
+
+
+# --- Plan 4 Task 2: in-level goals ------------------------------------------------------------
+
+
+func test_collect_item_goal() -> void:
+	var s := SaveGame.new()
+	var d := QuestBook.def("s_lost_charm")
+	assert_eq(str(d.goal.type), "collect_item")
+	assert_eq(str(d.goal.item), "lost_charm")
+	assert_eq(str(d.giver), "villager")
+	assert_eq(int(d.reward.gold), 60)
+	assert_eq(str(d.reward.charm), "heart_charm")
+	assert_false(QuestBook.available(s).has("s_lost_charm"), "offered by the NPC, not the journal")
+	assert_true(QuestBook.accept(s, "s_lost_charm"), "an NPC accepts it")
+	assert_eq(QuestBook.record_event(s, {"type": "collect_item", "item": "something_else"}), [])
+	assert_eq(QuestBook.record_event(s, {"type": "collect_item", "item": "lost_charm"}), ["s_lost_charm"])
+	assert_true(QuestBook.state(s, "s_lost_charm").done)
+	var r := QuestBook.claim(s, "s_lost_charm")
+	assert_eq(int(r.gold), 60)
+	assert_eq(s.wallet.gold, 60)
+	assert_true(Charms.owned(s, "heart_charm"), "the charm is given free")
+	# Found before the quest was accepted: accepting completes it.
+	var s2 := SaveGame.new()
+	assert_eq(QuestBook.record_event(s2, {"type": "collect_item", "item": "keepsake"}), [])
+	assert_false(QuestBook.state(s2, "s_keepsake").accepted)
+	assert_true(QuestBook.accept(s2, "s_keepsake"))
+	assert_true(QuestBook.state(s2, "s_keepsake").done, "the keepsake was already found")
+	assert_eq(int(QuestBook.claim(s2, "s_keepsake").xp), 40)
+	# A level result doesn't count it a second time.
+	var lr := LevelResult.make("1-4", "totoy")
+	lr.add_quest_item("lost_charm")
+	lr.outcome = "clear"
+	lr.apply(s)
+	assert_does_not_have(QuestBook.record(s, lr), "s_lost_charm")
+
+
+func test_interact_goal() -> void:
+	var s := SaveGame.new()
+	var d := QuestBook.def("s_hunter_trap")
+	assert_eq(str(d.goal.type), "interact")
+	assert_eq(str(d.goal.target), "trap")
+	assert_eq(QuestBook.goal_count("s_hunter_trap"), 3)
+	assert_eq(int(d.reward.gold), 50)
+	assert_eq(int(d.reward.metal_scraps), 4)
+	QuestBook.accept(s, "s_hunter_trap")
+	assert_eq(QuestBook.record_event(s, {"type": "interact", "target": "lever"}), [], "another target")
+	assert_eq(QuestBook.record_event(s, {"type": "interact", "target": "trap"}), [])
+	assert_eq(QuestBook.record_event(s, {"type": "interact", "target": "trap", "count": 1}), [])
+	assert_eq(int(QuestBook.state(s, "s_hunter_trap").progress), 2)
+	assert_eq(QuestBook.record_event(s, {"type": "interact", "target": "trap"}), ["s_hunter_trap"])
+	assert_eq(QuestBook.record_event(s, {"type": "interact", "target": "trap"}), [], "done once")
+	QuestBook.claim(s, "s_hunter_trap")
+	assert_eq(s.wallet.amount("metal_scraps"), 4)
+	var lr := LevelResult.make("1-4", "totoy")
+	lr.add_interact("trap", 2)
+	var back := LevelResult.from_dict(lr.to_dict())
+	assert_eq(int(back.interacts.get("trap", 0)), 2, "the result keeps interacts")

@@ -110,6 +110,15 @@ static func prompt_for(t: Variant) -> String:
 	return "Use"
 
 
+## False when the target says its prompt is refused for now (an NPC mid-fight): drawn greyed.
+static func prompt_enabled_for(t: Variant) -> bool:
+	if t == null or not is_instance_valid(t):
+		return true
+	if (t as Object).has_method("prompt_enabled"):
+		return bool((t as Object).call("prompt_enabled"))
+	return true
+
+
 func set_objective(text: String) -> void:
 	_objective = text
 
@@ -408,8 +417,9 @@ func _draw_prompt(size: Vector2) -> void:
 		return
 	var key := "A" if _device == "pad" else "E"
 	var what := prompt_for(_hero.interact_target)
+	var col := UiKit.TEXT if prompt_enabled_for(_hero.interact_target) else UiKit.MUTED
 	_canvas.draw_string(_font(), Vector2(0, size.y - 70), "[%s]  %s" % [key, what],
-			HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, UiKit.TEXT)
+			HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, col)
 
 
 ## The compass strip under the objective line: an arrow toward the current objective marker.

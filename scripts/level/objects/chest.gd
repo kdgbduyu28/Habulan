@@ -18,6 +18,8 @@ var marker_id := ""
 var contents: Dictionary = {}
 var hidden := false
 var secret := false
+## A quest item inside (`item`, e.g. the 1-4 keepsake): recorded when the chest opens.
+var item := ""
 
 var _open := false
 var _shown := true
@@ -31,6 +33,7 @@ func setup(m: Dictionary) -> void:
 	contents = c if c is Dictionary else {}
 	hidden = bool(m.get("hidden", false))
 	secret = bool(m.get("secret", false))
+	item = str(m.get("item", ""))
 	add_to_group("interactable")
 	collision_layer = LAYER_INTERACT
 	collision_mask = 0

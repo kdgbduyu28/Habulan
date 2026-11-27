@@ -133,6 +133,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Ends the dialogue now (the Skip button).
+func skip() -> void:
+	_finish()
+
+
 func _finish() -> void:
 	if not visible:
 		return

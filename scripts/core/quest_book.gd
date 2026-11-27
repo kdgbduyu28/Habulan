@@ -7,7 +7,14 @@ extends RefCounted
 ## journal -> progress -> done -> claim in the journal (return to Ermitanyo) -> reward.
 ## Goals: clear_level {level}, clear_as {level, hero, no_damage?}, find_extras {count},
 ## defeat {kind, count}, collect {kind, count} (gathered in levels, not spent) and
-## buy_upgrade {count}. Dev-room results never count toward any quest.
+## buy_upgrade {count}, plus the in-level goals collect_item {item} and interact {target, count}.
+## Dev-room results never count toward any quest.
+##
+## In-level quests (Plan 4): a quest with an `npc` key is offered only by that NPC inside a
+## level (Level.talk_to accepts it), never by Ermitanyo's journal. Its collect_item / interact
+## goals advance at once through record_event({type: "collect_item", item} or
+## {type: "interact", target, count}), even before the quest is accepted, so an item found
+## early still counts: accepting it then completes it at once.
 
 
 static func def(id: String) -> Dictionary:
@@ -52,9 +59,14 @@ static func available(save: SaveGame) -> Array:
 	var out: Array = []
 	for id in Db.quests():
 		var st := state(save, str(id))
-		if is_offered(save, str(id)) and not st.accepted:
+		if is_offered(save, str(id)) and not st.accepted and not is_npc_quest(str(id)):
 			out.append(str(id))
 	return out
+
+
+## Offered only by an NPC inside a level (its `npc` key), not by Ermitanyo's journal.
+static func is_npc_quest(id: String) -> bool:
+	return str(def(id).get("npc", "")) != ""
 
 
 static func accept(save: SaveGame, id: String) -> bool:
@@ -89,8 +101,11 @@ static func refresh(save: SaveGame) -> void:
 ## Goals that read the save's totals complete on accept if already met (find_extras).
 static func _check_now(save: SaveGame, id: String) -> void:
 	var g: Dictionary = def(id).get("goal", {})
-	if str(g.get("type", "")) == "find_extras":
+	var type := str(g.get("type", ""))
+	if type == "find_extras":
 		_progress_to(save, id, _world_extras(save))
+	elif type == "collect_item" or type == "interact":
+		_progress_to(save, id, int(state(save, id).progress))
 
 
 static func _world_extras(save: SaveGame) -> int:
@@ -155,7 +170,10 @@ static func record(save: SaveGame, result: LevelResult) -> Array:
 	return done
 
 
-## Events outside levels: {"type": "buy_upgrade"} (Upgrades.buy sends it). Returns completed ids.
+## Events outside the level result: {"type": "buy_upgrade"} (Upgrades.buy sends it), and the
+## in-level {"type": "collect_item", "item"} and {"type": "interact", "target", "count"?}
+## (Level sends them as they happen). Returns completed ids. The in-level events also count
+## for quests not accepted yet (progress kept for when they are).
 static func record_event(save: SaveGame, ev: Dictionary) -> Array:
 	refresh(save)
 	var done: Array = []
@@ -163,12 +181,29 @@ static func record_event(save: SaveGame, ev: Dictionary) -> Array:
 	for qid in Db.quests():
 		var id := str(qid)
 		var st := state(save, id)
-		if not st.accepted or st.done:
+		if st.done:
 			continue
 		var g: Dictionary = def(id).get("goal", {})
-		if type == "buy_upgrade" and str(g.get("type", "")) == "buy_upgrade":
-			if _progress_to(save, id, int(st.progress) + 1):
+		var gtype := str(g.get("type", ""))
+		if type != gtype:
+			continue
+		var n := 0
+		match type:
+			"buy_upgrade":
+				n = 1 if st.accepted else 0
+			"collect_item":
+				n = 1 if str(g.get("item", "")) == str(ev.get("item", "")) else 0
+			"interact":
+				if str(g.get("target", "")) == str(ev.get("target", "")):
+					n = maxi(1, int(ev.get("count", 1)))
+		if n <= 0:
+			continue
+		if st.accepted:
+			if _progress_to(save, id, int(st.progress) + n):
 				done.append(id)
+		else:
+			st.progress = mini(int(st.progress) + n, goal_count(id))
+			_store(save, id, st)
 	refresh(save)
 	return done
 

@@ -45,6 +45,10 @@ var taken := PackedStringArray()
 ## One-time markers used up this run (opened chests, taken heart / folklore markers); apply()
 ## writes them to save.opened so a replay doesn't give them again.
 var opened := PackedStringArray()
+## Quest items picked up this run (`quest_item` markers, a chest's `item`), by item id.
+var quest_items := PackedStringArray()
+## In-level interactions by target (a disarmed `trap` counts under its `target`, "trap").
+var interacts := {}
 
 
 static func make(p_level_id: String, p_hero_id: String) -> LevelResult:
@@ -167,6 +171,16 @@ func add_folklore(page: String) -> void:
 		folklore.append(page)
 
 
+func add_quest_item(item: String) -> void:
+	if item != "" and not quest_items.has(item):
+		quest_items.append(item)
+
+
+func add_interact(target: String, n := 1) -> void:
+	if target != "" and n > 0:
+		interacts[target] = int(interacts.get(target, 0)) + n
+
+
 func mark_taken(marker_id: String) -> void:
 	if marker_id != "" and not taken.has(marker_id):
 		taken.append(marker_id)
@@ -264,7 +278,8 @@ func to_dict() -> Dictionary:
 		"extra_rewards": extra_rewards.duplicate(true), "secrets": Array(secrets),
 		"folklore": Array(folklore), "heart_pieces": heart_pieces, "containers": containers,
 		"kills": kills.duplicate(), "consumables_used": consumables_used.duplicate(),
-		"taken": Array(taken), "opened": Array(opened),
+		"taken": Array(taken), "opened": Array(opened), "quest_items": Array(quest_items),
+		"interacts": interacts.duplicate(),
 	}
 
 
@@ -286,6 +301,8 @@ static func from_dict(d: Dictionary) -> LevelResult:
 	r.folklore = _strings(d.get("folklore", []))
 	r.taken = _strings(d.get("taken", []))
 	r.opened = _strings(d.get("opened", []))
+	r.quest_items = _strings(d.get("quest_items", []))
+	r.interacts = _counts(d.get("interacts", {}))
 	var er: Variant = d.get("extra_rewards", {})
 	if er is Dictionary:
 		r.extra_rewards = (er as Dictionary).duplicate(true)

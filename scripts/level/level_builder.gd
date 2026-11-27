@@ -564,6 +564,18 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			var chest := Chest.new()
 			chest.setup(m)
 			return chest
+		"npc":
+			var npc := Npc.new()
+			npc.setup(m)
+			return npc
+		"quest_item":
+			var qi := QuestItem.new()
+			qi.setup(m)
+			return qi
+		"trap":
+			var trap := Trap.new()
+			trap.setup(m)
+			return trap
 		"heart", "folklore":
 			var pk := Pickup.new()
 			pk.setup_marker(m)

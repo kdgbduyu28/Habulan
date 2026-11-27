@@ -12,7 +12,10 @@ const DANGER := Color("#d9534f")
 const OK := Color("#5fc46a")
 const TOUCH := 56
 ## Portrait colours of the campfire NPCs (dialogue lines name them as `portrait`).
-const NPC_COLORS := {"ermitanyo": Color("#7d6b4f"), "tao": Color("#3c4a6b")}
+const NPC_COLORS := {
+	"ermitanyo": Color("#7d6b4f"), "tao": Color("#3c4a6b"), "lola_ines": Color("#a0607a"),
+	"mang_tonyo": Color("#6b7a3c"), "aling_rosa": Color("#b0703c"),
+}
 
 
 static var _font: Font
