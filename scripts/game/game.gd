@@ -75,6 +75,39 @@ func start_level(id: String) -> void:
 	get_tree().change_scene_to_file(LEVEL)
 
 
+## The end of a level run (clear panel Continue, pause Quit to lobby): applies the result
+## to the save, clears the resume record, persists, then goes to the lobby, which shows the
+## summary ({xp, levels_gained, first_clear, gold, mats}) once as a toast.
+func finish_level(r: LevelResult) -> Dictionary:
+	var summary := {}
+	if r != null and save != null:
+		summary = r.apply(save)
+		save.resume = {}
+		persist()
+	last_summary = summary
+	go_lobby()
+	return summary
+
+
+## One line for the lobby toast, e.g. "Level clear  +50 XP  +34 gold  Level up!".
+static func summary_text(summary: Dictionary) -> String:
+	if summary.is_empty():
+		return ""
+	var parts: PackedStringArray = []
+	parts.append("Level clear" if str(summary.get("outcome", "")) == "clear" else "Progress kept")
+	parts.append("+%d XP" % int(summary.get("xp", 0)))
+	if int(summary.get("gold", 0)) > 0:
+		parts.append("+%d gold" % int(summary.get("gold", 0)))
+	var mats: Variant = summary.get("mats", {})
+	if mats is Dictionary:
+		for m in mats:
+			if int(mats[m]) > 0:
+				parts.append("+%d %s" % [int(mats[m]), str(m).replace("_", " ")])
+	if int(summary.get("levels_gained", 0)) > 0:
+		parts.append("Level up!")
+	return "  ".join(parts)
+
+
 ## Back to the dev picker (pause menu), until Plan 3's lobby replaces it.
 func go_picker() -> void:
 	want_picker = true

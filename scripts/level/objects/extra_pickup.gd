@@ -3,7 +3,8 @@ extends Area3D
 ## A hero-only extra, in group "interactable" and coloured as its hero. Only `hero_for` can
 ## collect it; other heroes see it greyed and the prompt reads "Only <Name>". With `hidden` set
 ## it is also in group "hidden": invisible and uncollectable until revealed (for the reveal
-## time). Collecting calls Level.collect_extra(marker_id).
+## time). `reward` ({gold?, wood?, ..., heart_piece?: bool}) is paid the first time it is ever
+## found. Collecting calls Level.collect_extra(marker_id, reward).
 
 const LAYER_INTERACT := 32
 
@@ -77,7 +78,7 @@ func interact(hero: Hero) -> void:
 	_set_shown(false)
 	var level := get_tree().get_first_node_in_group("level")
 	if level != null and level.has_method("collect_extra"):
-		level.call("collect_extra", marker_id)
+		level.call("collect_extra", marker_id, reward)
 	queue_free()
 
 

@@ -216,3 +216,47 @@ func test_reopening_a_closing_gate_does_not_re_emit() -> void:
 	await wait_seconds(0.3)
 	assert_true(gate.is_open())
 	assert_eq(events, [true], "no second opened_changed(true) when the rise is aborted")
+
+
+func _level_pickups() -> Array:
+	return get_tree().get_nodes_in_group("pickup").filter(
+			func(n: Node) -> bool: return level.is_ancestor_of(n) and not (n as Pickup).is_taken())
+
+
+func test_chest_spills_and_pickups_collect() -> void:
+	var chest := _obj("chest") as Chest
+	assert_eq(chest.prompt(), "Open")
+	assert_eq(_level_pickups().size(), 0)
+	chest.interact(level.hero)
+	assert_true(chest.is_open())
+	assert_true(level.result.taken.has("chest"), "an opened chest stays open on resume")
+	await wait_seconds(0.5)
+	assert_eq(_level_pickups().size(), 3, "gold, wood and a heart piece spill out")
+	assert_eq(level.result.gold, 0, "nothing counts until touched")
+	_put_hero(2, 3)
+	await wait_seconds(1.0)
+	assert_eq(_level_pickups().size(), 0, "the magnet pulls them in")
+	assert_eq(level.result.gold, 30)
+	assert_eq(int(level.result.mats.get("wood", 0)), 2)
+	assert_eq(level.result.heart_pieces, 1)
+	chest.interact(level.hero)
+	await wait_seconds(0.5)
+	assert_eq(_level_pickups().size(), 0, "a chest opens once")
+	assert_eq(level.result.gold, 30)
+
+
+func test_enemy_drop_goes_to_result() -> void:
+	Game.rng.seed = 11
+	var e := level.spawn_enemy("root_husk_elite", level.layout.world_pos(12.0, 2.0, 0.0) + Vector3.UP * 0.05)
+	await wait_physics_frames(2)
+	e.die()
+	await wait_seconds(Enemy.DEATH_TIME + 0.3)
+	assert_eq(int(level.result.kills.get("root_husk_elite", 0)), 1, "the kill is counted")
+	assert_eq(level.result.xp, 10, "an elite is worth 10 XP")
+	assert_eq(_level_pickups().size(), 2, "gold and metal scraps (chance 1.0)")
+	assert_eq(level.result.gold, 0)
+	_put_hero(12, 2)
+	await wait_seconds(1.0)
+	assert_between(level.result.gold, 15, 20)
+	assert_eq(int(level.result.mats.get("metal_scraps", 0)), 1)
+

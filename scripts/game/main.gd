@@ -40,6 +40,10 @@ func _build_picker() -> void:
 	v.custom_minimum_size = Vector2(560, 0)
 	panel.add_child(v)
 	v.add_child(UiKit.label("Habulan — dev picker", 40, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	var summary := Game.summary_text(Game.last_summary)
+	Game.last_summary = {}
+	if summary != "":
+		v.add_child(UiKit.label(summary, 22, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UiKit.label("Hero", 24, UiKit.MUTED))
 	var heroes := UiKit.hbox(12)
 	v.add_child(heroes)

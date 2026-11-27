@@ -326,6 +326,14 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			var nest := SpiritNest.new()
 			nest.setup(m)
 			return nest
+		"chest":
+			var chest := Chest.new()
+			chest.setup(m)
+			return chest
+		"heart", "folklore":
+			var pk := Pickup.new()
+			pk.setup_marker(m)
+			return pk
 		"block":
 			var block := PushableBlock.new()
 			block.weight = str(m.get("weight", "light"))

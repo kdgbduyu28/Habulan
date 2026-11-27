@@ -8,6 +8,9 @@ const FADE_TIME := 0.6
 const FALL_QUARTERS := 4
 const PAUSE_COOLDOWN := 0.25
 const SPAWN_LIFT := 0.05
+const DROP_SPREAD := 0.6
+## Enemy brains Level can spawn (spirit_nest and bosses come from their own markers).
+const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged"]
 
 var layout: LevelLayout = null
 var world: Node3D = null
@@ -22,6 +25,8 @@ var elapsed := 0.0
 var cleared := false
 ## Marker ids of the hero-only extras collected this run.
 var found_extras: PackedStringArray = PackedStringArray()
+## What this run produced (finds, kills, time, deaths); Game.finish_level applies it.
+var result: LevelResult = null
 
 var _loaded := false
 var _enemies: Node3D = null
@@ -59,6 +64,7 @@ func _ensure_loaded() -> void:
 
 func load_level(id: String, hero_id: String) -> void:
 	_clear()
+	result = LevelResult.make(id, hero_id)
 	layout = LevelLayout.parse(Db.level(id))
 	for e in LayoutValidator.validate(layout):
 		push_error("Level '%s': %s" % [id, e])
@@ -152,6 +158,7 @@ func _spawn_hero(hero_id: String) -> void:
 	hero.input = input
 	hero.last_safe = pos
 	hero.died.connect(_begin_death)
+	hero.hurt.connect(_on_hero_hurt)
 	respawn = Transform3D(Basis(Vector3.UP, yaw), pos)
 	follow_cam = FollowCamera.new()
 	follow_cam.target = hero
@@ -187,7 +194,7 @@ func _spawn_enemies() -> void:
 ## (melee Enemy, flier Bat, ranged Wisp). An unknown kind warns and becomes a forest imp.
 func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	var k := kind
-	if Db.enemy(k).is_empty():
+	if Db.enemy(k).is_empty() or not SPAWNABLE.has(str(Db.enemy(k).get("brain", "melee"))):
 		push_warning("Level '%s': unknown enemy kind '%s', using forest_imp." % [layout.id if layout else "", k])
 		k = "forest_imp"
 	var e: Enemy = _new_enemy(str(Db.enemy(k).get("brain", "melee")))
@@ -200,6 +207,7 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 		_own(_enemies)
 	e.position = pos  # the holder sits at the level origin
 	_enemies.add_child(e, true)
+	e.died.connect(_on_enemy_died.bind(e))
 	return e
 
 
@@ -219,6 +227,8 @@ func _wire_objects() -> void:
 			(obj as Checkpoint).reached.connect(_on_checkpoint.bind(obj))
 		elif obj is LevelExit:
 			(obj as LevelExit).reached.connect(_on_exit)
+		elif obj is SpiritNest:
+			(obj as SpiritNest).active_changed.connect(_on_nest_changed.bind(obj))
 
 
 ## Gives each gate the sources whose links end at it, and tells extras who is playing.
@@ -237,14 +247,115 @@ func _wire_puzzles() -> void:
 			(dst as Gate).add_source(src as Node)
 
 
-## Records a collected hero-only extra and shows a toast.
-func collect_extra(marker_id: String) -> void:
+## Records a collected hero-only extra (and its reward, paid at level end the first time it
+## is ever found) and shows a toast.
+func collect_extra(marker_id: String, reward: Dictionary = {}) -> void:
 	if found_extras.has(marker_id):
 		return
 	found_extras.append(marker_id)
+	if result != null:
+		result.add_extra(marker_id, reward)
+		result.mark_taken(marker_id)
 	if hud != null:
 		var who := str(Db.hero_def(hero.hero_id).get("name", hero.hero_id)) if hero != null else ""
 		hud.toast("Found: %s extra" % who)
+
+
+# --- finds, kills and drops ------------------------------------------------------------------
+
+## A Pickup was touched: record it on the result and toast it.
+func collect_pickup(p: Pickup) -> void:
+	if result == null or p == null:
+		return
+	if p.kind == "folklore":
+		result.add_folklore(p.page)
+		_toast("Found a folklore page")
+	else:
+		result.add_find(p.kind, p.amount)
+		if p.kind == "heart_container" and hero != null:
+			hero.vitals.max_quarters += Profile.CONTAINER_QUARTERS
+			hero.vitals.heal(Profile.CONTAINER_QUARTERS)
+		_toast(find_text(p.kind, p.amount))
+	if p.marker_id != "":
+		result.mark_taken(p.marker_id)
+		if p.secret:
+			result.add_secret(p.marker_id)
+
+
+## A chest was opened: remembered so a resumed level keeps it open.
+func chest_opened(c: Chest) -> void:
+	if result == null or c == null:
+		return
+	result.mark_taken(c.marker_id)
+	if c.secret:
+		result.add_secret(c.marker_id)
+
+
+## "+3 gold", "+1 wood", "Heart piece!".
+static func find_text(kind: String, n: int) -> String:
+	match kind:
+		"heart_piece":
+			return "Heart piece!"
+		"heart_container":
+			return "Heart container!"
+		"metal_scraps":
+			return "+%d metal scraps" % n
+		"spirit_dust":
+			return "+%d spirit dust" % n
+	return "+%d %s" % [n, kind]
+
+
+func _toast(text: String) -> void:
+	if hud != null:
+		hud.toast(text)
+
+
+func _on_hero_hurt(quarters: int) -> void:
+	if result != null:
+		result.damage_taken_q += maxi(0, quarters)
+
+
+## Kill counted (bestiary and XP), then its drops spill where it fell.
+func _on_enemy_died(e: Enemy) -> void:
+	if result == null or not is_instance_valid(e):
+		return
+	var def := Db.enemy(e.kind)
+	result.add_kill(e.kind, int(def.get("xp", 1)))
+	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(e.global_position))
+
+
+## A beaten nest: XP, a kill, and its fixed loot.
+func _on_nest_changed(on: bool, nest: SpiritNest) -> void:
+	if not on or result == null or not is_instance_valid(nest):
+		return
+	var def := Db.enemy("spirit_nest")
+	result.add_kill("spirit_nest", int(def.get("xp", LevelResult.NEST_XP)))
+	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(nest.global_position))
+
+
+## Pickups for `finds` ({kind: n}) on a small ring around `at`, in the level's Objects.
+func _spill(finds: Dictionary, at: Vector3) -> void:
+	if world == null or finds.is_empty():
+		return
+	var objects := world.get_node("Objects")
+	var i := 0
+	for k in finds:
+		var p := Pickup.new()
+		p.setup(str(k), int(finds[k]))
+		p.name = "drop_%s" % str(k)
+		objects.add_child(p, true)
+		var a := TAU * float(i) / float(finds.size())
+		p.global_position = at + Vector3(cos(a), 0.0, sin(a)) * (DROP_SPREAD if finds.size() > 1 else 0.0)
+		i += 1
+
+
+## The floor under `p` (fliers drop their loot to the ground), else `p` itself.
+func _ground_below(p: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return p
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 12.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position if not hit.is_empty() else p
 
 
 func _add_ui() -> void:
@@ -347,6 +458,8 @@ func _begin_death() -> void:
 	if _dying or cleared:
 		return
 	_dying = true
+	if result != null:
+		result.deaths += 1
 	_death_t = 0.0
 	_death_fading_in = false
 	hero.input = null  # no control during the fade; restored on respawn
@@ -392,6 +505,9 @@ func _on_exit(body: Node3D) -> void:
 	if body != hero or cleared:
 		return
 	cleared = true
+	if result != null:
+		result.outcome = "clear"
+		result.time = elapsed
 	for obj in world.get_node("Objects").get_children():
 		if obj is LevelExit:
 			(obj as LevelExit).finish()
@@ -423,12 +539,33 @@ func _show_clear_panel() -> void:
 	v.add_child(UiKit.label(layout.name, 28, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UiKit.label("Time  %s" % format_time(elapsed), 26, UiKit.MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER))
-	var replay := UiKit.button("Replay", UiKit.ACCENT, 28)
+	if result != null and (result.gold > 0 or not result.mats.is_empty()):
+		v.add_child(UiKit.label(_finds_line(), 24, UiKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var cont := UiKit.button("Continue", UiKit.ACCENT, 28)
+	cont.focus_mode = Control.FOCUS_ALL
+	cont.pressed.connect(_continue)
+	v.add_child(cont)
+	var replay := UiKit.button("Replay", UiKit.PANEL_LIGHT, 24)
 	replay.focus_mode = Control.FOCUS_ALL
 	replay.pressed.connect(_restart_level)
 	v.add_child(replay)
 	_own(_clear_panel)
-	replay.grab_focus.call_deferred()
+	cont.grab_focus.call_deferred()
+
+
+## "Gold 34  Wood 2" for the clear panel.
+func _finds_line() -> String:
+	var parts: PackedStringArray = ["Gold %d" % result.gold]
+	for m in Wallet.MATERIALS:
+		var n := int(result.mats.get(m, 0))
+		if n > 0:
+			parts.append("%s %d" % [str(m).replace("_", " ").capitalize(), n])
+	return "  ".join(parts)
+
+
+## Clear panel "Continue": the result goes to the save, then back to the lobby.
+func _continue() -> void:
+	Game.finish_level(result)
 
 
 static func format_time(seconds: float) -> String:
@@ -466,6 +603,7 @@ func pause() -> void:
 	_pause_menu.checkpoint_pressed.connect(_restart_from_checkpoint)
 	_pause_menu.restart_pressed.connect(_restart_level)
 	_pause_menu.picker_pressed.connect(_back_to_picker)
+	_pause_menu.quit_pressed.connect(_quit_to_lobby)
 	add_child(_pause_menu)
 
 
@@ -480,6 +618,15 @@ func _close_pause() -> void:
 	if _pause_menu != null and is_instance_valid(_pause_menu):
 		_pause_menu.queue_free()
 	_pause_menu = null
+
+
+## Pause "Quit to lobby": keeps every find, but the level isn't cleared.
+func _quit_to_lobby() -> void:
+	_close_pause()
+	if result != null:
+		result.outcome = "quit"
+		result.time = elapsed
+	Game.finish_level(result)
 
 
 func _restart_from_checkpoint() -> void:

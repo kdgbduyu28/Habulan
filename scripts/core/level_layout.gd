@@ -10,7 +10,7 @@ const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 const MARKER_TYPES: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "camera_volume",
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
-	"seed_spot", "nest",
+	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
 ]
 
 var id: String = ""

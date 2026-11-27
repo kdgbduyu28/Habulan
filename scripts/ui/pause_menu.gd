@@ -8,6 +8,7 @@ signal resume_pressed
 signal checkpoint_pressed
 signal restart_pressed
 signal picker_pressed
+signal quit_pressed
 
 
 func _init() -> void:
@@ -39,10 +40,13 @@ func _ready() -> void:
 	var restart := UiKit.button("Restart level", UiKit.DANGER, 24)
 	restart.pressed.connect(func(): restart_pressed.emit())
 	v.add_child(restart)
+	var quit := UiKit.button("Quit to lobby", UiKit.PANEL_LIGHT, 24)
+	quit.pressed.connect(func(): quit_pressed.emit())
+	v.add_child(quit)
 	var picker := UiKit.button("Back to picker", UiKit.PANEL_LIGHT, 24)
 	picker.pressed.connect(func(): picker_pressed.emit())
 	v.add_child(picker)
-	for b: Button in [resume, checkpoint, restart, picker]:
+	for b: Button in [resume, checkpoint, restart, quit, picker]:
 		b.focus_mode = Control.FOCUS_ALL
 	resume.grab_focus.call_deferred()
 

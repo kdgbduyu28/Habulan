@@ -2,7 +2,9 @@ class_name LayoutValidator
 extends RefCounted
 ## Structural checks and reachability for a parsed LevelLayout. Pure: no nodes, no I/O.
 
-const MUST_BE_WALKABLE: PackedStringArray = ["start", "checkpoint", "enemy", "block", "exit"]
+const MUST_BE_WALKABLE: PackedStringArray = [
+	"start", "checkpoint", "enemy", "block", "exit", "chest", "heart", "folklore",
+]
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
 ]

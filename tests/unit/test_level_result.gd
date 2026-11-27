@@ -1,0 +1,124 @@
+extends GutTest
+## LevelResult.apply: clear XP, quitting keeps finds, extras pay once, dev rooms, heart pieces.
+
+
+func _run(level_id: String, outcome: String, hero := "totoy") -> LevelResult:
+	var r := LevelResult.make(level_id, hero)
+	r.outcome = outcome
+	r.time = 120.0
+	return r
+
+
+func test_first_clear_xp_and_cleared() -> void:
+	var s := SaveGame.new()
+	var r := _run("1-1", "clear")
+	r.add_kill("forest_imp", 1)
+	r.add_kill("forest_imp", 1)
+	var sum := r.apply(s)
+	assert_true(s.cleared.has("1-1"))
+	assert_true(bool(sum.first_clear))
+	assert_eq(int(sum.xp), 42, "40 first clear + 2 imps")
+	assert_eq(s.profile.xp, 42)
+	assert_eq(int(s.bestiary.forest_imp), 2, "kills reach the bestiary")
+	assert_eq(int(s.level_stats["1-1"].attempts), 1)
+	assert_eq(int(s.level_stats["1-1"].clears), 1)
+	assert_almost_eq(float(s.level_stats["1-1"].best_time), 120.0, 0.001)
+
+
+func test_replay_clear_xp_10() -> void:
+	var s := SaveGame.new()
+	_run("1-1", "clear").apply(s)
+	var sum := _run("1-1", "clear").apply(s)
+	assert_false(bool(sum.first_clear))
+	assert_eq(int(sum.xp), 10)
+	assert_eq(s.profile.xp, 50)
+	assert_eq(int(s.level_stats["1-1"].clears), 2)
+
+
+func test_quit_keeps_finds_not_clear() -> void:
+	var s := SaveGame.new()
+	s.quests["r_wood"] = {"accepted": true, "progress": 0, "done": false, "claimed": false}
+	var r := _run("1-2", "quit", "nene")
+	r.add_find("gold", 34)
+	r.add_find("wood", 3)
+	r.add_find("spirit_dust", 1)
+	r.add_extra("extra_nene", {"gold": 10})
+	r.add_secret("hunters_cache")
+	r.add_kill("shadow_bat", 1)
+	var sum := r.apply(s)
+	assert_false(s.cleared.has("1-2"), "quitting never clears the level")
+	assert_false(bool(sum.first_clear))
+	assert_eq(s.wallet.gold, 44, "gold found + the extra's reward")
+	assert_eq(s.wallet.amount("wood"), 3)
+	assert_eq(s.wallet.amount("spirit_dust"), 1)
+	assert_true(s.extras.has("1-2:extra_nene"), "the extra is kept")
+	assert_true(s.secrets.has("1-2:hunters_cache"), "the secret is kept")
+	assert_eq(int(sum.xp), 25 + 15 + 1, "extra + secret + kill, no clear XP")
+	assert_eq(int(s.level_stats["1-2"].attempts), 1)
+	assert_eq(int(s.level_stats["1-2"].clears), 0)
+	assert_false(s.level_stats["1-2"].has("best_time"), "no best time without a clear")
+	assert_true(s.quests.has("r_wood"), "quest state is left in place")
+
+
+func test_extra_counted_once() -> void:
+	var s := SaveGame.new()
+	var a := _run("1-1", "quit")
+	a.add_extra("extra_totoy", {"gold": 20, "heart_piece": true})
+	assert_false(a.add_extra("extra_totoy"), "one run records it once")
+	assert_eq(int(a.apply(s).xp), 25)
+	assert_eq(s.wallet.gold, 20)
+	assert_eq(s.profile.heart_pieces, 1)
+	var b := _run("1-1", "quit")
+	b.add_extra("extra_totoy", {"gold": 20, "heart_piece": true})
+	assert_eq(int(b.apply(s).xp), 0, "found before: no XP")
+	assert_eq(s.wallet.gold, 20, "and no reward a second time")
+	assert_eq(s.profile.heart_pieces, 1)
+
+
+func test_dev_room_never_cleared() -> void:
+	var s := SaveGame.new()
+	for id in Db.DEV_LEVELS:
+		var r := _run(id, "clear")
+		r.add_find("gold", 5)
+		var sum := r.apply(s)
+		assert_false(s.cleared.has(id), "%s is never World 1 progress" % id)
+		assert_false(bool(sum.first_clear))
+		assert_eq(int(s.level_stats[id].clears), 1, "%s still records stats" % id)
+	assert_eq(s.wallet.gold, 15, "finds still count")
+	assert_true(s.cleared.is_empty())
+
+
+func test_heart_pieces_to_container() -> void:
+	var s := SaveGame.new()
+	s.profile.heart_pieces = 3
+	var r := _run("1-4", "quit")
+	r.add_contents({"heart_piece": true, "gold": 0, "wood": 2})
+	r.add_find("heart_container")
+	r.apply(s)
+	assert_eq(s.profile.heart_pieces, 0)
+	assert_eq(s.profile.max_quarters, 20, "12 + the 4th piece's container + a container")
+	assert_eq(s.wallet.amount("wood"), 2)
+
+
+func test_round_trip_and_drops() -> void:
+	var r := _run("dev-room", "in_progress", "teks")
+	r.add_find("gold", 9)
+	r.add_extra("x", {"wood": 1})
+	r.add_kill("forest_imp", 1)
+	r.mark_taken("chest_a")
+	var back := LevelResult.from_dict(JSON.parse_string(JSON.stringify(r.to_dict())))
+	assert_eq(back.hero_id, "teks")
+	assert_eq(back.gold, 9)
+	assert_eq(Array(back.extras), ["x"])
+	assert_eq(int(back.kills.forest_imp), 1)
+	assert_true(back.taken.has("chest_a"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 20:
+		var d := LevelResult.roll_drops(Db.enemy("root_husk_elite"), rng)
+		assert_between(int(d.gold), 15, 20)
+		assert_eq(int(d.metal_scraps), 1, "chance 1.0 always drops")
+	var nest := LevelResult.roll_drops(Db.enemy("spirit_nest"), rng)
+	assert_eq(int(nest.gold), 25)
+	assert_eq(int(nest.spirit_dust), 3)
+	assert_eq(int(nest.heart_piece), 1)

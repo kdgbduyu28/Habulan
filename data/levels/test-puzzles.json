@@ -31,6 +31,7 @@
 		{"id": "torch", "type": "torch", "lit": true, "at": [8, 7]},
 		{"id": "hid", "type": "hidden", "cells": [[7, 5], [8, 5]], "h": 0, "at": [7, 5]},
 		{"id": "extra_nene", "type": "extra", "hero": "nene", "at": [12, 5]},
+		{"id": "chest", "type": "chest", "at": [2, 3], "contents": {"gold": 30, "wood": 2, "heart_piece": true}},
 		{"id": "seed", "type": "seed_spot", "top": 2, "dir": "n", "at": [1, 7]},
 		{"id": "sw_high", "type": "switch", "at": [10, 6]},
 		{"id": "gate_high", "type": "gate", "at": [12, 7]},
