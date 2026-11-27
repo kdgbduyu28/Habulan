@@ -1,12 +1,14 @@
 class_name Focus
 extends RefCounted
 ## Boy Teks's focus meter, paid for spells. Regenerates REGEN per second with no delay and
-## refills at checkpoints and on respawn. Pure logic; never goes below 0 or above MAX.
+## refills at checkpoints and on respawn. Pure logic; never goes below 0 or above max_value.
 
+## Default maximum; the Loadout sets `max_value` (level bonus, Teks focus upgrade).
 const MAX := 100.0
 const REGEN := 2.0
 
-var value := 100.0
+var max_value := MAX
+var value := MAX
 
 
 func can_spend(c: float) -> bool:
@@ -23,8 +25,8 @@ func spend(c: float) -> bool:
 
 func tick(delta: float) -> void:
 	if delta > 0.0:
-		value = minf(MAX, value + REGEN * delta)
+		value = minf(max_value, value + REGEN * delta)
 
 
 func refill() -> void:
-	value = MAX
+	value = max_value

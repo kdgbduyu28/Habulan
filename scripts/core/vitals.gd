@@ -2,6 +2,7 @@ class_name Vitals
 extends RefCounted
 ## Player hearts (counted in quarters: 1 heart = 4 quarters) and stamina. Pure logic, no nodes.
 
+## Default stamina maximum; the Loadout sets `stamina_max` per level.
 const STAMINA_MAX := 100.0
 const REGEN := 40.0
 const REGEN_DELAY := 0.8
@@ -9,7 +10,8 @@ const REGEN_DELAY := 0.8
 var max_quarters := 12
 var quarters := 12
 var taken_mult := 1.0
-var stamina := 100.0
+var stamina_max := STAMINA_MAX
+var stamina := STAMINA_MAX
 ## Boy Teks only: Hero.setup creates it for the "teks" kit; null for the other heroes.
 var focus: Focus = null
 
@@ -44,7 +46,7 @@ func heal(q: int) -> void:
 ## Restores full hearts and full stamina (and full focus when the hero has it).
 func refill() -> void:
 	quarters = max_quarters
-	stamina = STAMINA_MAX
+	stamina = stamina_max
 	_since_spend = REGEN_DELAY
 	if focus != null:
 		focus.refill()
@@ -69,10 +71,10 @@ func spend(cost: float) -> bool:
 	return true
 
 
-## Only the part of delta past REGEN_DELAY regenerates, capped at STAMINA_MAX.
+## Only the part of delta past REGEN_DELAY regenerates, capped at stamina_max.
 func tick(delta: float) -> void:
 	var before := _since_spend
 	_since_spend += delta
 	var regen_time := _since_spend - maxf(before, REGEN_DELAY)
 	if regen_time > 0.0:
-		stamina = minf(STAMINA_MAX, stamina + regen_time * REGEN)
+		stamina = minf(stamina_max, stamina + regen_time * REGEN)

@@ -148,7 +148,7 @@ func _spawn_hero(hero_id: String) -> void:
 	hero.rotation.y = yaw
 	hero.facing = yaw
 	_own(hero)
-	hero.setup(hero_id, layout)
+	hero.setup(hero_id, layout, _loadout_for(hero_id))
 	hero.input = input
 	hero.last_safe = pos
 	hero.died.connect(_begin_death)
@@ -160,6 +160,17 @@ func _spawn_hero(hero_id: String) -> void:
 	lock_on = LockOn.new()
 	_own(lock_on)
 	lock_on.setup(hero, follow_cam)
+
+
+## Game.profile_loadout(hero_id) when the Game autoload is there; null otherwise (the Hero
+## then uses Loadout.default).
+func _loadout_for(hero_id: String) -> Loadout:
+	var g := get_node_or_null("/root/Game")
+	if g != null and g.has_method("profile_loadout"):
+		var lo: Variant = g.call("profile_loadout", hero_id)
+		if lo is Loadout:
+			return lo
+	return null
 
 
 func _spawn_enemies() -> void:

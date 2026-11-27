@@ -193,13 +193,13 @@ static func _closed(poly: PackedVector2Array) -> PackedVector2Array:
 
 
 func _draw_stamina(v: Vitals) -> void:
-	if _camera == null or v.stamina >= Vitals.STAMINA_MAX:
+	if _camera == null or v.stamina >= v.stamina_max:
 		return
 	var wp := _hero.global_position + CHEST
 	if _camera.is_position_behind(wp):
 		return
 	var c := _camera.unproject_position(wp) + Vector2(40, 0)
-	var f := clampf(v.stamina / Vitals.STAMINA_MAX, 0.0, 1.0)
+	var f := clampf(v.stamina / maxf(1.0, v.stamina_max), 0.0, 1.0)
 	_canvas.draw_arc(c, 14.0, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 6.0)
 	_canvas.draw_arc(c, 14.0, -PI / 2.0, -PI / 2.0 + TAU * f, 32, Color("#7fd16a"), 4.0)
 
@@ -213,7 +213,7 @@ func _draw_focus(v: Vitals) -> void:
 		return
 	var c := _camera.unproject_position(wp) + Vector2(40, 24)
 	var r := Rect2(c - Vector2(22, 3), Vector2(44, 6))
-	var f := clampf(v.focus.value / Focus.MAX, 0.0, 1.0)
+	var f := clampf(v.focus.value / maxf(1.0, v.focus.max_value), 0.0, 1.0)
 	_canvas.draw_rect(r.grow(2), Color(0, 0, 0, 0.6))
 	_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)),
 			Color.WHITE if focus_flashing() else FOCUS_COLOR)

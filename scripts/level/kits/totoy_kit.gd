@@ -218,7 +218,7 @@ func heavy() -> void:
 func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := false) -> void:
 	_busy_t = time
 	var info := HitInfo.new()
-	info.damage = dmg
+	info.damage = out_damage(dmg)
 	info.stagger = stagger
 	info.knock = _forward() * KNOCK
 	info.from_pos = hero.global_position
@@ -298,7 +298,7 @@ func skill() -> void:
 	lid.max_range = stat("lid_range", 10.0)
 	lid.out_time = stat("lid_return_time", 0.9)
 	lid.info = HitInfo.new()
-	lid.info.damage = int(stat("lid_damage", 12.0))
+	lid.info.damage = out_damage(int(stat("lid_damage", 12.0)))
 	lid.info.stagger = int(stat("lid_stagger", 10.0))
 	lid.info.team = "hero"
 	lid.info.source = "lid"

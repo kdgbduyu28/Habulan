@@ -95,6 +95,15 @@ func stat(key: String, default: float) -> float:
 	return float(stats.get(key, default))
 
 
+## Outgoing enemy damage: `base` times the hero's damage_mult (player level), rounded, at
+## least 1 when the base is above 0. 0 or less passes through (gust, puzzle taps).
+func out_damage(base: int) -> int:
+	if base <= 0:
+		return base
+	var m := hero.damage_mult if hero != null else 1.0
+	return maxi(1, roundi(float(base) * m))
+
+
 func light() -> void:
 	pass
 

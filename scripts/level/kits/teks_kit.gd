@@ -228,7 +228,7 @@ func _throw(count: int, pose: String) -> void:
 		var info := HitInfo.new()
 		info.team = "hero"
 		info.source = "card"
-		info.damage = int(stat("card_damage", 7.0))
+		info.damage = out_damage(int(stat("card_damage", 7.0)))
 		info.stagger = int(stat("card_stagger", 5.0))
 		var p := _projectile("Card", info, d, stat("card_speed", 20.0), stat("card_range", 4.0))
 		p.shared_hit = volley_hit
@@ -448,7 +448,7 @@ func _fire_spark(d: Vector3) -> bool:
 	info.team = "hero"
 	info.source = "spell"
 	info.element = "spark"
-	info.damage = int(stat("spark_damage", 14.0))
+	info.damage = out_damage(int(stat("spark_damage", 14.0)))
 	info.stagger = int(stat("spark_stagger", 10.0))
 	var p := _projectile("Spark", info, d, stat("spark_speed", 16.0), stat("spark_range", 10.0))
 	var mi := MeshInstance3D.new()

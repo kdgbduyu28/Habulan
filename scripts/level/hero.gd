@@ -39,6 +39,10 @@ const MASK_INTERACT := 32
 
 var hero_id: String = ""
 var vitals: Vitals = Vitals.new()
+## What this hero brought into the level (set by setup()).
+var loadout: Loadout = null
+## Outgoing damage multiplier from the player level (HeroKit.out_damage applies it).
+var damage_mult := 1.0
 ## HeroKit (Task 11). Untyped so this file parses before it exists; always guard with `if kit:`.
 var kit: Node = null
 var input: HeroInput = null
@@ -116,14 +120,26 @@ static func _stand_shape() -> CollisionShape3D:
 	return cs
 
 
-func setup(id: String, lay: LevelLayout) -> void:
+## `loadout` (Game.profile_loadout) carries the level, upgrades and charms; null falls back to
+## Loadout.default(id), a fresh save's numbers.
+func setup(id: String, lay: LevelLayout, p_loadout: Loadout = null) -> void:
 	hero_id = id
 	layout = lay
+	loadout = p_loadout if p_loadout != null else Loadout.default(id)
 	var def: Dictionary = Db.hero_def(id)
 	_walk = float(def.get("speed_walk", 2.5))
 	_run = float(def.get("speed_run", 5.5))
-	vitals.taken_mult = float(def.get("damage_taken_mult", 1.0))
-	vitals.focus = Focus.new() if str(def.get("kit", "")) == "teks" else null
+	vitals.taken_mult = loadout.taken_mult
+	vitals.max_quarters = maxi(1, loadout.max_quarters)
+	vitals.quarters = vitals.max_quarters
+	vitals.stamina_max = loadout.stamina_max
+	vitals.stamina = vitals.stamina_max
+	damage_mult = loadout.damage_mult
+	vitals.focus = null
+	if str(def.get("kit", "")) == "teks":
+		vitals.focus = Focus.new()
+		vitals.focus.max_value = loadout.focus_max if loadout.focus_max > 0.0 else Focus.MAX
+		vitals.focus.value = vitals.focus.max_value
 	if figure:
 		figure.queue_free()
 	figure = Figure.new()
@@ -142,7 +158,7 @@ func _make_kit() -> Node:
 		kit.queue_free()
 	var def: Dictionary = Db.hero_def(hero_id)
 	var kind := str(def.get("kit", "totoy"))
-	var stats: Variant = def.get("kit_stats", {})
+	var stats: Variant = loadout.kit_stats if loadout != null else def.get("kit_stats", {})
 	var k: HeroKit = null
 	match kind:
 		"totoy":
@@ -154,7 +170,7 @@ func _make_kit() -> Node:
 		_:
 			push_warning("Hero '%s': unknown kit '%s', using Totoy's as a fallback." % [hero_id, kind])
 			k = TotoyKit.new()
-			stats = Db.hero_def("totoy").get("kit_stats", {})
+			stats = Loadout.default("totoy").kit_stats
 	k.name = "Kit"
 	add_child(k)
 	k.setup(self, stats if stats is Dictionary else {})

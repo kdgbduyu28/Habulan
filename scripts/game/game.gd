@@ -61,10 +61,9 @@ func select_hero(id: String) -> void:
 		persist()
 
 
-## What `hero_id` brings into a level from the save (Task 3 builds the Loadout). Null until
-## then; the Level tolerates null.
-func profile_loadout(_hero_id: String) -> RefCounted:
-	return null
+## What `hero_id` brings into a level from the save: level, upgrades, charms, difficulty.
+func profile_loadout(hero_id: String) -> Loadout:
+	return Loadout.build(save, hero_id) if save != null else Loadout.default(hero_id)
 
 
 # --- levels --------------------------------------------------------------------------

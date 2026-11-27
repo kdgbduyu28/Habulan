@@ -214,7 +214,7 @@ func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
 	_busy_t = time
 	_last_move = pose
 	var info := HitInfo.new()
-	info.damage = dmg
+	info.damage = out_damage(dmg)
 	info.stagger = stagger
 	info.knock = _forward() * KNOCK
 	info.from_pos = hero.global_position
@@ -245,7 +245,7 @@ func _spin_hit() -> void:
 		if not hb.owner_node.has_method("take_hit"):
 			continue
 		var info := HitInfo.new()
-		info.damage = int(stat("spin_damage", 10.0))
+		info.damage = out_damage(int(stat("spin_damage", 10.0)))
 		info.stagger = int(stat("spin_stagger", 30.0))
 		info.team = "hero"
 		info.source = "melee"
@@ -331,7 +331,7 @@ func _fire(dir: Vector3) -> bool:
 	info.team = "hero"
 	info.source = "shot"
 	info.element = kind
-	info.damage = int(stat(kind + "_damage", 8.0 if kind == "pebble" else 2.0))
+	info.damage = out_damage(int(stat(kind + "_damage", 8.0 if kind == "pebble" else 2.0)))
 	info.stagger = int(stat(kind + "_stagger", 0.0))
 	if kind == "resin":
 		info.slow = stat("resin_slow", 0.4)

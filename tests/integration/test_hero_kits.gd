@@ -382,3 +382,27 @@ func test_fan_cards_share_one_hit_set() -> void:
 	kit.light()
 	var single_a: Dictionary = kit.last_cards[0].shared_hit
 	assert_false(is_same(single_a, shared), "a light-chain card has its own set")
+
+
+func test_loadout_reaches_kit_stats() -> void:
+	await _load("totoy")
+	assert_almost_eq(level.hero.kit.stat("light_damage", 0.0), 10.0, 0.0001, "Loadout.default with no Game save changes")
+	var s := SaveGame.new()
+	s.wallet.add("gold", 1000)
+	s.wallet.add("wood", 20)
+	s.wallet.add("metal_scraps", 20)
+	assert_true(Upgrades.buy(s, "arnis_grip"))
+	s.profile.add_xp(60 + 100)
+	level.hero.setup("totoy", level.layout, Loadout.build(s, "totoy"))
+	await wait_physics_frames(1)
+	var kit := level.hero.kit as HeroKit
+	assert_true(kit is TotoyKit)
+	assert_almost_eq(kit.stat("light_damage", 0.0), 12.0, 0.0001, "the grip reaches the kit")
+	assert_almost_eq(level.hero.vitals.stamina_max, 110.0, 0.0001, "level 3: +10 stamina")
+	assert_eq(level.hero.vitals.stamina, 110.0)
+	assert_almost_eq(level.hero.damage_mult, 1.06, 0.0001)
+	assert_eq(kit.out_damage(12), 13, "12 x 1.06 = 12.72, rounded")
+	assert_eq(kit.out_damage(1), 1)
+	assert_eq(kit.out_damage(0), 0, "zero-damage hits stay zero")
+	level.hero.damage_mult = 0.01
+	assert_eq(kit.out_damage(5), 1, "a real hit never rounds down to 0")
