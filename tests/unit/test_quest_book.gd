@@ -130,8 +130,12 @@ func test_dev_room_results_ignored_for_level_goals() -> void:
 	r.level_id = "dev-room"
 	assert_true(QuestBook.accept(s, "r_imps"))
 	r.add_kill("forest_imp", 1)
-	_finish(s, r)
-	assert_eq(int(QuestBook.state(s, "r_imps").progress), 1, "kills in dev rooms still count")
+	r.add_find("wood", 5)
+	assert_true(QuestBook.accept(s, "r_wood"))
+	assert_eq(_finish(s, r), [])
+	assert_eq(int(QuestBook.state(s, "r_imps").progress), 0, "dev-room kills count toward no quest")
+	assert_eq(int(QuestBook.state(s, "r_wood").progress), 0, "nor dev-room finds")
+	assert_eq(int(s.bestiary.forest_imp), 1, "the bestiary still records the kill")
 
 
 func test_buy_upgrade_event() -> void:

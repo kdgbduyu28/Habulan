@@ -122,3 +122,35 @@ func test_round_trip_and_drops() -> void:
 	assert_eq(int(nest.gold), 25)
 	assert_eq(int(nest.spirit_dust), 3)
 	assert_eq(int(nest.heart_piece), 1)
+
+
+func test_heart_container_once() -> void:
+	var s := SaveGame.new()
+	var r := _run("1-B", "clear")
+	r.add_find("heart_container")
+	r.add_opened("boss_heart")
+	assert_false(Campaign.is_taken(s, "1-B", "boss_heart"))
+	r.apply(s)
+	assert_eq(s.profile.max_quarters, 16)
+	assert_true(s.opened.has("1-B/boss_heart"))
+	assert_true(Campaign.is_taken(s, "1-B", "boss_heart"), "the replay builds without it")
+	assert_false(Campaign.is_taken(s, "1-A", "boss_heart"), "keys are per level")
+	var q := _run("dev-puzzles", "quit")
+	q.add_opened("chest")
+	q.apply(s)
+	assert_true(Campaign.is_taken(s, "dev-puzzles", "chest"), "dev rooms record opened chests too")
+	var back := LevelResult.from_dict(r.to_dict())
+	assert_eq(Array(back.opened), ["boss_heart"])
+
+
+func test_preview_includes_new_extra_rewards() -> void:
+	var s := SaveGame.new()
+	var r := _run("1-1", "clear")
+	r.add_find("gold", 5)
+	r.add_extra("extra_totoy", {"gold": 20, "wood": 2})
+	var p := r.preview_finds(s)
+	assert_eq(int(p.gold), 25)
+	assert_eq(int(p.mats.wood), 2)
+	s.extras["1-1:extra_totoy"] = true
+	assert_eq(int(r.preview_finds(s).gold), 5, "an extra found before pays nothing")
+

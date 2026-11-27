@@ -3,6 +3,7 @@ extends GutTest
 ## hidden platform, hero-only extra, seed vine.
 
 var level: Level
+var _real_save: SaveGame = null
 
 
 func before_each() -> void:
@@ -13,6 +14,16 @@ func before_each() -> void:
 
 func after_each() -> void:
 	get_tree().paused = false
+	if _real_save != null:
+		Game.save = _real_save
+		_real_save = null
+
+
+## A fresh Game.save for a test that applies results (after_each puts the old one back).
+func _fresh_game_save() -> SaveGame:
+	_real_save = Game.save
+	Game.save = SaveGame.new()
+	return Game.save
 
 
 func _obj(id: String) -> Node:
@@ -220,7 +231,8 @@ func test_reopening_a_closing_gate_does_not_re_emit() -> void:
 
 func _level_pickups() -> Array:
 	return get_tree().get_nodes_in_group("pickup").filter(
-			func(n: Node) -> bool: return level.is_ancestor_of(n) and not (n as Pickup).is_taken())
+			func(n: Node) -> bool: return level.is_ancestor_of(n) and not (n as Pickup).is_taken() \
+					and (n as Pickup).marker_id == "")
 
 
 func test_chest_spills_and_pickups_collect() -> void:
@@ -259,4 +271,42 @@ func test_enemy_drop_goes_to_result() -> void:
 	await wait_seconds(1.0)
 	assert_between(level.result.gold, 15, 20)
 	assert_eq(int(level.result.mats.get("metal_scraps", 0)), 1)
+
+
+func test_chest_opened_once_across_replays() -> void:
+	var save := _fresh_game_save()
+	level.load_level("test-puzzles", "totoy")
+	await wait_physics_frames(2)
+	(_obj("chest") as Chest).interact(level.hero)
+	await wait_seconds(0.5)
+	_put_hero(2, 3)
+	await wait_seconds(1.0)
+	assert_eq(level.result.gold, 30)
+	Game.apply_result(level.result)
+	assert_true(Campaign.is_taken(save, "test-puzzles", "chest"))
+	var gold := save.wallet.gold
+	await _reload("totoy")
+	var chest := _obj("chest") as Chest
+	assert_true(chest.is_open(), "built already open")
+	assert_false(chest.is_in_group("interactable"))
+	chest.interact(level.hero)
+	await wait_seconds(0.6)
+	assert_eq(_level_pickups().size(), 0, "an opened chest is empty on a replay")
+	assert_eq(level.result.gold, 0)
+	assert_eq(save.wallet.gold, gold)
+
+
+func test_heart_container_once() -> void:
+	var save := _fresh_game_save()
+	await _reload("totoy")
+	assert_true(level.world.has_node("Objects/heart"), "the heart container is there at first")
+	_put_hero(14, 1)
+	await wait_seconds(0.5)
+	assert_eq(level.result.containers, 1)
+	assert_eq(level.hero.vitals.max_quarters, 16)
+	Game.apply_result(level.result)
+	assert_eq(save.profile.max_quarters, 16)
+	await _reload("totoy")
+	assert_false(level.world.has_node("Objects/heart"), "taken: left out of the replay")
+	assert_eq(level.hero.vitals.max_quarters, 16, "the save's hearts carry over")
 

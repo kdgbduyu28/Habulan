@@ -95,6 +95,19 @@ func open() -> void:
 		spill()
 
 
+## A chest opened on an earlier run: lid up, empty, not interactable, no spill.
+func set_emptied() -> void:
+	_open = true
+	hidden = false
+	_reveal_t = 0.0
+	contents = {}
+	remove_from_group("interactable")
+	remove_from_group("hidden")
+	_set_shown(true)
+	monitorable = false
+	_lid_pivot.rotation_degrees.x = -105.0
+
+
 ## The contents as Pickups on a ring around the chest, in its parent (the level's Objects).
 func spill() -> void:
 	var parent := get_parent()

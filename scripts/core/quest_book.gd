@@ -7,7 +7,7 @@ extends RefCounted
 ## journal -> progress -> done -> claim in the journal (return to Ermitanyo) -> reward.
 ## Goals: clear_level {level}, clear_as {level, hero, no_damage?}, find_extras {count},
 ## defeat {kind, count}, collect {kind, count} (gathered in levels, not spent) and
-## buy_upgrade {count}. Dev rooms never count toward level goals.
+## buy_upgrade {count}. Dev-room results never count toward any quest.
 
 
 static func def(id: String) -> Dictionary:
@@ -119,7 +119,8 @@ static func _progress_to(save: SaveGame, id: String, value: int) -> bool:
 static func record(save: SaveGame, result: LevelResult) -> Array:
 	refresh(save)
 	var done: Array = []
-	var dev := Db.DEV_LEVELS.has(result.level_id)
+	if Db.DEV_LEVELS.has(result.level_id):
+		return done  # dev rooms never count toward any quest
 	var clear := result.outcome == "clear"
 	for qid in Db.quests():
 		var id := str(qid)
@@ -130,10 +131,10 @@ static func record(save: SaveGame, result: LevelResult) -> Array:
 		var hit := false
 		match str(g.get("type", "")):
 			"clear_level":
-				if clear and not dev and result.level_id == str(g.get("level", "")):
+				if clear and result.level_id == str(g.get("level", "")):
 					hit = _progress_to(save, id, 1)
 			"clear_as":
-				if clear and not dev and result.level_id == str(g.get("level", "")) \
+				if clear and result.level_id == str(g.get("level", "")) \
 						and result.hero_id == str(g.get("hero", "")) \
 						and (not bool(g.get("no_damage", false)) or result.damage_taken_q == 0):
 					hit = _progress_to(save, id, 1)

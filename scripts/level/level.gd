@@ -69,6 +69,7 @@ func load_level(id: String, hero_id: String) -> void:
 	for e in LayoutValidator.validate(layout):
 		push_error("Level '%s': %s" % [id, e])
 	world = LevelBuilder.build(layout)
+	_skip_used_markers(world, _save())
 	_own(world)
 	LevelBuilder.bake_nav(world)
 	_add_lighting()
@@ -78,6 +79,30 @@ func load_level(id: String, hero_id: String) -> void:
 	_wire_puzzles()
 	_add_ui()
 	_loaded = true
+
+
+## The Game autoload's save, or null (no autoload).
+func _save() -> SaveGame:
+	var g := get_node_or_null("/root/Game")
+	if g == null:
+		return null
+	var s: Variant = g.get("save")
+	return s if s is SaveGame else null
+
+
+## One-time markers used up on an earlier run (Campaign.is_taken): chests are built open and
+## empty, heart containers and folklore pages are left out.
+func _skip_used_markers(root: Node3D, save: SaveGame) -> void:
+	if save == null or layout == null:
+		return
+	var objects := root.get_node("Objects")
+	for obj in objects.get_children():
+		if obj is Chest and Campaign.is_taken(save, layout.id, (obj as Chest).marker_id):
+			(obj as Chest).set_emptied()
+		elif obj is Pickup and (obj as Pickup).marker_id != "" \
+				and Campaign.is_taken(save, layout.id, (obj as Pickup).marker_id):
+			objects.remove_child(obj)
+			obj.queue_free()
 
 
 func _own(n: Node) -> void:
@@ -278,6 +303,7 @@ func collect_pickup(p: Pickup) -> void:
 		_toast(find_text(p.kind, p.amount))
 	if p.marker_id != "":
 		result.mark_taken(p.marker_id)
+		result.add_opened(p.marker_id)
 		if p.secret:
 			result.add_secret(p.marker_id)
 
@@ -287,6 +313,7 @@ func chest_opened(c: Chest) -> void:
 	if result == null or c == null:
 		return
 	result.mark_taken(c.marker_id)
+	result.add_opened(c.marker_id)
 	if c.secret:
 		result.add_secret(c.marker_id)
 
@@ -434,7 +461,10 @@ func _handle_input_actions() -> void:
 
 
 func _fall_out() -> void:
+	var before := hero.vitals.quarters
 	hero.vitals.lose(FALL_QUARTERS)
+	if result != null:
+		result.damage_taken_q += before - hero.vitals.quarters  # a fall breaks a no-damage trial
 	hero.global_position = hero.last_safe + Vector3.UP * SPAWN_LIFT
 	hero.last_ground_y = hero.last_safe.y
 	hero.velocity = Vector3.ZERO
@@ -539,7 +569,8 @@ func _show_clear_panel() -> void:
 	v.add_child(UiKit.label(layout.name, 28, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UiKit.label("Time  %s" % format_time(elapsed), 26, UiKit.MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER))
-	if result != null and (result.gold > 0 or not result.mats.is_empty()):
+	var preview := result.preview_finds(_save()) if result != null else {}
+	if not preview.is_empty() and (int(preview.gold) > 0 or not (preview.mats as Dictionary).is_empty()):
 		v.add_child(UiKit.label(_finds_line(), 24, UiKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	var cont := UiKit.button("Continue", UiKit.ACCENT, 28)
 	cont.focus_mode = Control.FOCUS_ALL
@@ -555,9 +586,10 @@ func _show_clear_panel() -> void:
 
 ## "Gold 34  Wood 2" for the clear panel.
 func _finds_line() -> String:
-	var parts: PackedStringArray = ["Gold %d" % result.gold]
+	var f := result.preview_finds(_save())
+	var parts: PackedStringArray = ["Gold %d" % int(f.gold)]
 	for m in Wallet.MATERIALS:
-		var n := int(result.mats.get(m, 0))
+		var n := int((f.mats as Dictionary).get(m, 0))
 		if n > 0:
 			parts.append("%s %d" % [str(m).replace("_", " ").capitalize(), n])
 	return "  ".join(parts)
@@ -565,7 +597,11 @@ func _finds_line() -> String:
 
 ## Clear panel "Continue": the result goes to the save, then back to the lobby.
 func _continue() -> void:
-	Game.finish_level(result)
+	if result == null:
+		return  # already applied (a double press)
+	var r := result
+	result = null
+	Game.finish_level(r)
 
 
 static func format_time(seconds: float) -> String:
@@ -641,10 +677,13 @@ func _close_pause() -> void:
 ## Pause "Quit to lobby": keeps every find, but the level isn't cleared.
 func _quit_to_lobby() -> void:
 	_close_pause()
-	if result != null:
-		result.outcome = "quit"
-		result.time = elapsed
-	Game.finish_level(result)
+	if result == null:
+		return  # already applied (a double press)
+	var r := result
+	result = null
+	r.outcome = "quit"
+	r.time = elapsed
+	Game.finish_level(r)
 
 
 func _restart_from_checkpoint() -> void:

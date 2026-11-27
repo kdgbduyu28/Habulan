@@ -42,6 +42,9 @@ var kills := {}
 var consumables_used := {}
 ## Marker ids already collected (chests, pickups, extras), so a resumed level skips them.
 var taken := PackedStringArray()
+## One-time markers used up this run (opened chests, taken heart / folklore markers); apply()
+## writes them to save.opened so a replay doesn't give them again.
+var opened := PackedStringArray()
 
 
 static func make(p_level_id: String, p_hero_id: String) -> LevelResult:
@@ -81,6 +84,34 @@ static func roll_drops(def: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 			if n > 0:
 				out[str(k)] = int(out.get(str(k), 0)) + n
 	return out
+
+
+## The save.opened key of a one-time marker: "<level>/<marker>".
+static func opened_key(p_level_id: String, marker_id: String) -> String:
+	return "%s/%s" % [p_level_id, marker_id]
+
+
+func add_opened(marker_id: String) -> void:
+	if marker_id != "" and not opened.has(marker_id):
+		opened.append(marker_id)
+
+
+## Gold and materials this run will pay at apply(): the finds plus the rewards of extras
+## `save` hasn't seen yet. {"gold": n, "mats": {kind: n}} (the clear panel's line).
+func preview_finds(save: SaveGame) -> Dictionary:
+	var g := gold
+	var m := mats.duplicate()
+	for id in extras:
+		if save != null and save.extras.has(marker_key(level_id, id)):
+			continue
+		var reward: Variant = extra_rewards.get(id, {})
+		if reward is Dictionary:
+			var r := LevelResult.new()
+			r.add_contents(reward)
+			g += r.gold
+			for k in r.mats:
+				m[k] = int(m.get(k, 0)) + int(r.mats[k])
+	return {"gold": g, "mats": m}
 
 
 ## Adds a find: "gold", a material, "heart_piece" or "heart_container".
@@ -185,6 +216,8 @@ func apply(save: SaveGame) -> Dictionary:
 			gain += SECRET_XP
 	for page in folklore:
 		save.folklore[page] = true
+	for id in opened:
+		save.opened[opened_key(level_id, id)] = true
 	for k in kills:
 		save.bestiary[k] = int(save.bestiary.get(k, 0)) + int(kills[k])
 	var first := false
@@ -231,7 +264,7 @@ func to_dict() -> Dictionary:
 		"extra_rewards": extra_rewards.duplicate(true), "secrets": Array(secrets),
 		"folklore": Array(folklore), "heart_pieces": heart_pieces, "containers": containers,
 		"kills": kills.duplicate(), "consumables_used": consumables_used.duplicate(),
-		"taken": Array(taken),
+		"taken": Array(taken), "opened": Array(opened),
 	}
 
 
@@ -252,6 +285,7 @@ static func from_dict(d: Dictionary) -> LevelResult:
 	r.secrets = _strings(d.get("secrets", []))
 	r.folklore = _strings(d.get("folklore", []))
 	r.taken = _strings(d.get("taken", []))
+	r.opened = _strings(d.get("opened", []))
 	var er: Variant = d.get("extra_rewards", {})
 	if er is Dictionary:
 		r.extra_rewards = (er as Dictionary).duplicate(true)

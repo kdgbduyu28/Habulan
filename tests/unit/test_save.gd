@@ -40,6 +40,7 @@ func test_round_trip_every_field() -> void:
 	s.bestiary = {"forest_imp": 12}
 	s.folklore = {"page_aswang": true}
 	s.seen = {"intro": true}
+	s.opened = {"1-2/chest_cache": true, "dev-puzzles/chest": true}
 	s.settings["cam_sens"] = 1.5
 	s.settings["difficulty"] = "story"
 	s.resume = {"level_id": "dev-room", "hero_id": "nene", "checkpoint_id": "cp1", "quarters": 7}
@@ -67,6 +68,7 @@ func test_round_trip_every_field() -> void:
 	assert_eq(int(r.bestiary.forest_imp), 12)
 	assert_eq(r.folklore, {"page_aswang": true})
 	assert_eq(r.seen, {"intro": true})
+	assert_eq(r.opened, {"1-2/chest_cache": true, "dev-puzzles/chest": true})
 	assert_almost_eq(float(r.settings.cam_sens), 1.5, 0.0001)
 	assert_eq(str(r.settings.difficulty), "story")
 	assert_eq(str(r.resume.checkpoint_id), "cp1")

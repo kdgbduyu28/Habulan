@@ -89,6 +89,13 @@ static func card(save: SaveGame, id: String) -> Dictionary:
 	}
 
 
+## True when a one-time marker of `level_id` (a chest, heart container or folklore page) was
+## used up on an earlier run (save.opened). The Level builds it open / leaves it out; the
+## Task 9 resume reuses this.
+static func is_taken(save: SaveGame, level_id: String, marker_id: String) -> bool:
+	return save != null and save.opened.has(LevelResult.opened_key(level_id, marker_id))
+
+
 ## The dev room ids (the "Dev rooms" strip under World 1).
 static func dev_rooms() -> Array:
 	return Array(Db.DEV_LEVELS)

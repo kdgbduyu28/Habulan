@@ -22,7 +22,8 @@ var last_summary: Dictionary = {}
 var level_from_cli := false
 ## Set by go_picker(): main shows the dev picker even after a CLI level.
 var want_picker := false
-## True under GUT (`-s addons/gut/gut_cmdln.gd`): tests get a fresh in-memory save, and
+## True under GUT (any command-line arg naming gut: gut_cmdln.gd, the editor runner): tests
+## get a fresh in-memory save, and
 ## persist() never touches the player's real save file.
 var under_test := false
 
@@ -31,8 +32,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.randomize()
 	for a in OS.get_cmdline_args():
-		if a.contains("gut_cmdln"):
-			under_test = true
+		if a.to_lower().contains("gut"):
+			under_test = true  # gut_cmdln.gd, or the editor's GUT runner scene
 	save = SaveGame.new() if under_test else SaveGame.load_from(SAVE_PATH)
 	selected_hero = save.selected_hero
 	QuestBook.refresh(save)
@@ -105,7 +106,7 @@ func apply_result(r: LevelResult) -> Dictionary:
 
 
 ## One line for the lobby toast, e.g. "Level clear  +50 XP  +34 gold  Level up!".
-static func summary_text(summary: Dictionary) -> String:
+func summary_text(summary: Dictionary) -> String:
 	if summary.is_empty():
 		return ""
 	var parts: PackedStringArray = []

@@ -61,6 +61,15 @@ func test_fall_out_costs_one_heart_and_returns_to_safe_ground() -> void:
 	assert_lt(level.hero.global_position.distance_to(safe), 0.6)
 
 
+func test_fall_out_counts_as_damage() -> void:
+	assert_eq(level.result.damage_taken_q, 0)
+	var safe := level.layout.world_pos(3.0, 6.0)
+	level.hero.last_safe = safe
+	level.hero.global_position = Vector3(safe.x, level.layout.kill_y - 1.0, safe.z)
+	await wait_physics_frames(2)
+	assert_eq(level.result.damage_taken_q, 4, "a fall breaks a no-damage trial")
+
+
 func test_checkpoint_sets_respawn() -> void:
 	var cp := level.world.get_node("Objects/cp1") as Checkpoint
 	cp.reached.emit(level.hero)

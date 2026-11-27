@@ -14,7 +14,7 @@ const SETTINGS_DEFAULTS := {
 const KNOWN_KEYS: PackedStringArray = [
 	"version", "profile", "wallet", "upgrades", "charms", "consumables", "quick",
 	"selected_hero", "cleared", "extras", "secrets", "quests", "level_stats", "bestiary",
-	"folklore", "seen", "settings", "resume",
+	"folklore", "seen", "settings", "resume", "opened",
 ]
 
 var profile := Profile.new()
@@ -33,6 +33,10 @@ var cleared := {}
 ## "<level>:<marker>" -> true for each hero extra / secret found.
 var extras := {}
 var secrets := {}
+## "<level>/<marker>" -> true for one-time markers already used up: opened chests, taken heart
+## containers and folklore pages. Their levels build them open / leave them out (any level,
+## dev rooms included). See Campaign.is_taken.
+var opened := {}
 ## Quest id -> {accepted, progress, done, claimed}.
 var quests := {}
 ## Level id -> playtest numbers (attempts, clears, best_time, deaths, heroes, ...).
@@ -61,6 +65,7 @@ func to_dict() -> Dictionary:
 		"quests": quests.duplicate(true), "level_stats": level_stats.duplicate(true),
 		"bestiary": bestiary.duplicate(true), "folklore": folklore.duplicate(true),
 		"seen": seen.duplicate(true), "settings": settings.duplicate(true),
+		"opened": opened.duplicate(true),
 		"resume": resume.duplicate(true),
 	}, true)
 	return d
@@ -100,6 +105,7 @@ static func from_dict(d: Dictionary) -> SaveGame:
 	for k in b:
 		s.bestiary[str(k)] = maxi(0, int(b[k]))
 	s.folklore = _flags(_dict(d, "folklore"))
+	s.opened = _flags(_dict(d, "opened"))
 	s.seen = _flags(_dict(d, "seen"))
 	var st := _dict(d, "settings")
 	for k in st:
