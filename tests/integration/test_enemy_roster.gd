@@ -61,8 +61,12 @@ func test_elite_scaled_and_two_tells() -> void:
 func test_elite_second_swing_lands_after_hero_invulnerability() -> void:
 	await _load("totoy", ["elite"])
 	var e := _enemy("elite")
-	e.target = null  # swings along its own -Z axis
-	var stand := e.global_position + Vector3(0.0, 0.05, -2.0)
+	e.target = null
+	# The fixture puts the elite one cell from the north wall: turn it to swing south (+Z) so
+	# the hero stands on open floor instead of on the wall's edge.
+	e._facing = PI
+	e.rotation.y = PI
+	var stand := e.global_position + Vector3(0.0, 0.05, 2.0)
 	level.hero.global_position = stand
 	await wait_physics_frames(2)
 	var times: Array = []
