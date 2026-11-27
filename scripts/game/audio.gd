@@ -42,6 +42,16 @@ func _ready() -> void:
 		add_child(m)
 
 
+## On quit, stop every player and drop the streams so no playback outlives the engine
+## (otherwise Godot reports leaked Ogg playbacks and "resources still in use" at exit).
+func _exit_tree() -> void:
+	for p in _voices + [_music_a, _music_b]:
+		if p != null:
+			(p as AudioStreamPlayer).stop()
+			(p as AudioStreamPlayer).stream = null
+	_cache.clear()
+
+
 func apply_settings(settings: Dictionary) -> void:
 	sfx_on = bool(settings.get("sfx", true))
 	var was := music_on
@@ -82,7 +92,9 @@ func music(track: String) -> void:
 	if track == _track:
 		return
 	_track = track
-	if not music_on:
+	# Headless runs (smoke, CI, tests) have no audio output, and a looping stream still
+	# playing at quit is reported as leaked resources.
+	if not music_on or DisplayServer.get_name() == "headless":
 		return
 	var s := _stream(MUSIC_DIR + str(MUSIC_MAP.get(track, track)) + ".ogg")
 	if s == null:

@@ -189,9 +189,13 @@ func _build_trees() -> void:
 	for i in TREE_COUNT:
 		var a := TAU * float(i) / float(TREE_COUNT) + 0.2 * sin(float(i) * 2.3)
 		var r := FLOOR_RADIUS + 0.8 + 1.2 * absf(sin(float(i) * 1.7))
+		var at := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		# Leave the camera's side of the ring open: a tree there puts the camera inside it.
+		if Vector2(at.x, at.z).distance_to(Vector2(CAMERA_POS.x, CAMERA_POS.z)) < 4.5:
+			continue
 		var tree := Node3D.new()
 		tree.name = "Tree%d" % i
-		tree.position = Vector3(cos(a) * r, 0.0, sin(a) * r)
+		tree.position = at
 		var h := 1.0 + 0.4 * absf(cos(float(i) * 3.1))
 		var trunk := MeshInstance3D.new()
 		var tm := CylinderMesh.new()
