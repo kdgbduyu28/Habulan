@@ -19,7 +19,7 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 - ~~LockOn.toggle has no null-hero guard.~~ Done. Targeting has no tests for invisible targets, the out-of-cone edge, or cycling past dead targets.
 - ~~Totoy: `_lid` null check should use is_instance_valid; the lid returns to a dead hero; heavy() works while guarding.~~ Done. Still open: the guard pose isn't reapplied after a move.
 - ~~Enemy hitbox stays live about 2 ticks past the attack; re-stagger restarts the timer.~~ Done.
-- No touch pause button (Plan 3 HUD); the dev picker (Plan 2 Task 12) is reachable only through the pause menu. The heart quarter-fill proportions are uneven.
+- ~~No touch pause button (Plan 3 HUD); the dev picker (Plan 2 Task 12) is reachable only through the pause menu. The heart quarter-fill proportions are uneven.~~ Done in Plan 3 Task 10 (64 px touch pause top right; hearts fill by area). The dev picker is gone: main boots the lobby and the dev rooms are on the world map.
 - ~~hero.gd is about 600 lines. Split ledge/ladder/push into helpers in Plan 2.~~ Done in Plan 2 Task 1 (`hero_traversal.gd`).
 
 ## Plan 2 (heroes, puzzles, enemies): new deferred minors
@@ -37,3 +37,8 @@ Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run 
 - ~~LockOn `_scan_new_lockables` connects `windup_started` only for nodes in "lockable" at scan time.~~ Done (also connects "enemies").
 - ~~The elite husk's second swing lands inside the hero's invulnerability.~~ Done (second windup is now 0.7 s).
 - Test timing margins to watch on the first run: test_held_cast_through_dodge_does_not_recast, test_nene_held_aim_through_dodge_no_tap_shot, test_imp_paths_around_wall, test_wisp_sinks_during_recover.
+
+## Plan 3 parked (2026-11-27)
+- The Aswang's `loot: {heart_container: 1}` drops a marker-less Pickup, so it isn't one-time through `save.opened`. When Plan 4 adds the boss, give it a `heart` marker or record an `opened` key for the drop.
+- A chest counts as opened when it opens; leaving before collecting its spill loses that loot on replays.
+- Plan 3 Tasks 7–12 (written, not run): the `shake` setting is stored but nothing shakes the camera yet. The boss "silhouette" on closed worlds is a dark 2D shape, not a 3D primitive. A chest's spill that isn't picked up before the app is killed is lost on resume (the chest resumes open and empty). Ward salt also absorbs hits while Teks's own ward is up (the salt is spent first). Story difficulty slows enemy wind-ups only (not the nest's pulse or the hero's kit). The lobby's 3D pick raycast and the new HUD/compass/quick chips need a visual check on a phone.

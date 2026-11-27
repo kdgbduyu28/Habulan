@@ -26,6 +26,7 @@ PATTERN="SCRIPT ERROR|Parse Error|Compile Error|^ERROR:"
 # scene path | extra user args
 SCENES=(
   "res://scenes/main.tscn|"
+  "res://scenes/lobby3d.tscn|"
   "res://scenes/level.tscn|--level=dev-room --hero=totoy"
   "res://scenes/level.tscn|--level=dev-room --hero=nene"
   "res://scenes/level.tscn|--level=dev-room --hero=teks"

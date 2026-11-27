@@ -11,6 +11,8 @@ const MUTED := Color("#b8a891")
 const DANGER := Color("#d9534f")
 const OK := Color("#5fc46a")
 const TOUCH := 56
+## Portrait colours of the campfire NPCs (dialogue lines name them as `portrait`).
+const NPC_COLORS := {"ermitanyo": Color("#7d6b4f"), "tao": Color("#3c4a6b")}
 
 
 static var _font: Font
@@ -115,7 +117,10 @@ static func hbox(sep := 10) -> HBoxContainer:
 static func portrait(id: String, size := 64) -> Control:
 	var col := Color("#777777")
 	var initial := id.substr(0, 1).to_upper()
-	if Db.heroes().has(id):
+	if NPC_COLORS.has(id):
+		col = NPC_COLORS[id]
+		initial = id.substr(0, 1).to_upper()
+	elif Db.heroes().has(id):
 		col = Db.hex_color(Db.hero_def(id).get("color", "#777777"))
 		initial = str(Db.hero_def(id).get("name", id)).substr(0, 1)
 	elif Db.enemies().has(id):

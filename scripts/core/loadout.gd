@@ -65,6 +65,6 @@ static func build(save: SaveGame, id: String) -> Loadout:
 	return lo
 
 
-## The loadout of a fresh save (level 1, nothing bought): tests, the CLI and the dev picker.
+## The loadout of a fresh save (level 1, nothing bought): tests and the CLI.
 static func default(id: String) -> Loadout:
 	return build(SaveGame.new(), id)

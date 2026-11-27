@@ -7,6 +7,12 @@ and Ermitanyo's quests; there are no timers, energy or ads. World 1 has four sta
 
 Built with **Godot 4.7.2** (Compatibility renderer) for Android and the web.
 
+> **Version 0.2.0-alpha.3 (branch `habulan-3d`):** the 3D third-person rewrite. The game boots
+> into a campfire lobby (pick a hero, Ermitanyo's journal, Tao's upgrades, equipment,
+> settings with control remapping), then a world map; World 1's levels arrive in Plan 4, so
+> the dev rooms are playable from the map's "Dev rooms" strip. Mid-level checkpoints autosave
+> and the next launch offers to resume. The text below still describes the live 2D v0.1.0.
+
 - Design: [docs/superpowers/specs/2026-11-23-habulan-run-and-gun-design.md](docs/superpowers/specs/2026-11-23-habulan-run-and-gun-design.md)
 - World 1 plan: [docs/superpowers/plans/2026-11-23-habulan-world-1.md](docs/superpowers/plans/2026-11-23-habulan-world-1.md)
 - Asset credits: [CREDITS.md](CREDITS.md)

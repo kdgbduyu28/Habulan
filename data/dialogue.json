@@ -2,135 +2,242 @@
  "intro": [
   {
    "speaker": "Ermitanyo",
-   "text": "Ah, a visitor. Come, anak, sit by my fire."
+   "portrait": "ermitanyo",
+   "text": "Come closer to the fire, children. The night is cold in this part of the forest."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "The Haunted Forest has grown dark. The Aswang Queen rules it now."
+   "portrait": "ermitanyo",
+   "text": "I am Ermitanyo. I have kept this fire burning for longer than I can count."
+  },
+  {
+   "speaker": "Totoy",
+   "portrait": "totoy",
+   "text": "Something chased us off the old footpath. Something with red eyes."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "Her halimaw prowl the trails and take our villagers."
+   "portrait": "ermitanyo",
+   "text": "The Aswang has woken, and her creatures walk the trails again."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "But children with brave hearts can still turn the tide."
-  },
-  {
-   "speaker": "Ermitanyo",
-   "text": "Totoy, Nene, Boy Teks: your street games are stronger than you know."
-  },
-  {
-   "speaker": "Ermitanyo",
-   "text": "Take my quests. I will watch over you."
+   "portrait": "ermitanyo",
+   "text": "You three are braver than you think. Rest here, and when you are ready, I will show you the way."
   }
  ],
  "pre_boss": [
   {
    "speaker": "Ermitanyo",
-   "text": "Careful, anak. Her lair is just ahead."
+   "portrait": "ermitanyo",
+   "text": "Stop a moment, anak. Past that door the Aswang waits."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "The Aswang Queen hates light and loves the dark."
+   "portrait": "ermitanyo",
+   "text": "Watch her shoulders. She always gathers herself before she lunges."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "Stay moving, keep your shield up, and strike when she opens up."
-  },
-  {
-   "speaker": "Ermitanyo",
-   "text": "Hold on to your courage. Go."
+   "portrait": "ermitanyo",
+   "text": "Keep moving, keep your eyes open, and strike when she falters. Go now."
   }
  ],
  "after_boss": [
   {
    "speaker": "Ermitanyo",
-   "text": "You did it. The forest breathes again."
+   "portrait": "ermitanyo",
+   "text": "She is gone. Listen: the crickets are singing again."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "The Queen is gone, and the trails are free."
+   "portrait": "ermitanyo",
+   "text": "The forest will remember what you did tonight."
   },
   {
    "speaker": "Ermitanyo",
-   "text": "But darker places lie beyond these trees, anak."
+   "portrait": "ermitanyo",
+   "text": "Come back to the fire and rest. Other roads are already calling."
+  }
+ ],
+ "tao_greet": [
+  {
+   "speaker": "Misteryosong Tao",
+   "portrait": "tao",
+   "text": "Ah, customers. Sit, sit. Everything on this cart is honest work, no tricks."
   },
   {
-   "speaker": "Ermitanyo",
-   "text": "Rest well. The road will call you soon."
+   "speaker": "Misteryosong Tao",
+   "portrait": "tao",
+   "text": "Bring me gold and whatever the forest gives you, and I will make your tools stronger."
   }
  ],
- "quest_m1": [
+ "quest_m1_given": [
   {
    "speaker": "Ermitanyo",
-   "text": "Start at the Forest Trail. Easy steps, anak."
+   "portrait": "ermitanyo",
+   "text": "Start with the old footpath. Find where the imps gather, and come back to me."
   }
  ],
- "quest_m2": [
+ "quest_m1_claimed": [
   {
    "speaker": "Ermitanyo",
-   "text": "The Spooky Grove is quiet. Too quiet."
+   "portrait": "ermitanyo",
+   "text": "You found the path and came back whole. Good."
   }
  ],
- "quest_m3": [
+ "quest_m2_given": [
   {
    "speaker": "Ermitanyo",
-   "text": "A witch lives in that hut. Bring bawang, just in case."
+   "portrait": "ermitanyo",
+   "text": "The river has taken the bridge. Find a way across and mend it."
   }
  ],
- "quest_m4": [
+ "quest_m2_claimed": [
   {
    "speaker": "Ermitanyo",
-   "text": "The Shadow Woods hide many eyes. Trust your own."
+   "portrait": "ermitanyo",
+   "text": "The bridge holds again. The villagers will thank you."
   }
  ],
- "quest_m5": [
+ "quest_m3_given": [
   {
    "speaker": "Ermitanyo",
-   "text": "Now face her, the Aswang Queen. End this."
+   "portrait": "ermitanyo",
+   "text": "Three spirit lanterns stand in the clearing. Light them all."
   }
  ],
- "quest_s_villagers": [
+ "quest_m3_claimed": [
   {
    "speaker": "Ermitanyo",
-   "text": "Many villagers are lost. Free ten, and I will thank you."
+   "portrait": "ermitanyo",
+   "text": "Three lanterns burning. I could see them from here."
   }
  ],
- "quest_s_bats": [
+ "quest_m4_given": [
   {
    "speaker": "Ermitanyo",
-   "text": "The bats are a nuisance. Clear fifty from the sky."
+   "portrait": "ermitanyo",
+   "text": "The hamlet hides the shrine key. Mind the spirit nest there."
   }
  ],
- "quest_s_totoy": [
+ "quest_m4_claimed": [
   {
    "speaker": "Ermitanyo",
-   "text": "Totoy, test your tsinelas and pot-lid shield on the Trail."
+   "portrait": "ermitanyo",
+   "text": "The key! Hold it tight, the shrine is next."
   }
  ],
- "quest_s_nene": [
+ "quest_m5_given": [
   {
    "speaker": "Ermitanyo",
-   "text": "Nene, your slingshot is sharp. Show the Grove."
+   "portrait": "ermitanyo",
+   "text": "The cursed shrine twists on itself. Find the boss door."
   }
  ],
- "quest_s_teks": [
+ "quest_m5_claimed": [
   {
    "speaker": "Ermitanyo",
-   "text": "Boy Teks, let your cards and tops fly in the Hut."
+   "portrait": "ermitanyo",
+   "text": "You found the door. Rest before you open it."
   }
  ],
- "quest_s_star_13": [
+ "quest_m6_given": [
   {
    "speaker": "Ermitanyo",
-   "text": "Earn every star in the Witch's Hut. A perfect run."
+   "portrait": "ermitanyo",
+   "text": "This is the night, anak. Face the Aswang and bring back the light."
   }
  ],
- "quest_s_world1": [
+ "quest_m6_claimed": [
   {
    "speaker": "Ermitanyo",
-   "text": "Gather fifteen stars in this forest. A great prize awaits."
+   "portrait": "ermitanyo",
+   "text": "It is over. You have my thanks, all three of you."
+  }
+ ],
+ "quest_r_imps_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The imps keep raiding the trail. Chase off fifteen of them."
+  }
+ ],
+ "quest_r_imps_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Fifteen imps! The trail is quiet tonight."
+  }
+ ],
+ "quest_r_wood_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "My fire is hungry. Bring me twenty pieces of wood from your travels."
+  }
+ ],
+ "quest_r_wood_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Ah, that will keep the fire going for weeks. Take this."
+  }
+ ],
+ "quest_r_extras_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Each of you has a knack for finding things. Bring me three keepsakes."
+  }
+ ],
+ "quest_r_extras_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Fine keepsakes. Here, a charm the wind once gave me."
+  }
+ ],
+ "quest_t_totoy_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Totoy, cross the old footpath without a single scratch. Trust your lid."
+  }
+ ],
+ "quest_t_totoy_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Not a scratch. That lid of yours is a wall, Totoy."
+  }
+ ],
+ "quest_t_nene_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Nene, cross the broken bridge untouched. Strike them before they reach you."
+  }
+ ],
+ "quest_t_nene_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Untouched! Your aim is sharper than my old eyes."
+  }
+ ],
+ "quest_t_teks_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Teks, walk the lantern clearing unseen and unharmed. Use your tricks."
+  }
+ ],
+ "quest_t_teks_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Unseen and unharmed. Your tricks are real magic, Teks."
   }
  ]
 }

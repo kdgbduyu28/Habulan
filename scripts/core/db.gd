@@ -4,7 +4,7 @@ extends RefCounted
 ## Dictionary keyed by id.
 
 const DATA := "res://data/"
-## The three playable heroes, in lobby / picker order.
+## The three playable heroes, in lobby order.
 const HERO_IDS: PackedStringArray = ["totoy", "nene", "teks"]
 ## Dev rooms: playable, they record stats, and never count as World 1 progress.
 const DEV_LEVELS: PackedStringArray = ["dev-room", "dev-puzzles", "dev-enemies"]
