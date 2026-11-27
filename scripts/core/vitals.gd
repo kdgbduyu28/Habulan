@@ -17,9 +17,11 @@ var focus: Focus = null
 var _since_spend := REGEN_DELAY
 
 
-## Hero damage: scaled by taken_mult, rounded up, at least 1 quarter. Returns the quarters
+## Hero damage: scaled by taken_mult, rounded up, at least 1 quarter (0 or less deals 0). Returns the quarters
 ## actually taken (fewer if health was lower than the hit).
 func damage(q: int) -> int:
+	if q <= 0:
+		return 0
 	var amount := maxi(1, ceili(q * taken_mult))
 	var taken := mini(amount, quarters)
 	quarters = maxi(0, quarters - taken)
@@ -28,10 +30,14 @@ func damage(q: int) -> int:
 
 ## Removes exactly q quarters, ignoring taken_mult (e.g. falling out of the world).
 func lose(q: int) -> void:
+	if q <= 0:
+		return
 	quarters = maxi(0, quarters - q)
 
 
 func heal(q: int) -> void:
+	if q <= 0:
+		return
 	quarters = mini(max_quarters, quarters + q)
 
 
@@ -54,6 +60,8 @@ func can_spend(cost: float) -> bool:
 
 ## Takes cost stamina and resets the regen timer. Returns false, with no change, when short.
 func spend(cost: float) -> bool:
+	if cost < 0.0:
+		return false
 	if not can_spend(cost):
 		return false
 	stamina -= cost

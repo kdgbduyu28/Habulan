@@ -5,20 +5,20 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 ## Expect during the first run (Task 15)
 - Kept-for-Plan-3 tests (test_data hero/powerups, test_rules, test_loot, test_save hero parts) read the old 2D hero data shape and will fail until Plan 3 rewrites the lobby and economy.
 - Visual checks: toon brightness (light divided by PI), outline cracks on box pieces, camera sign conventions, ramp winding.
-- Add a Hitbox integration test (fire, one hit per hurtbox, an already-overlapping target).
+- ~~Add a Hitbox integration test (fire, one hit per hurtbox, an already-overlapping target).~~ Done (`tests/integration/test_hitbox.gd`).
 
 ## Deferred minors (fix when convenient)
 - ~~Lid throw ignores walls and can hit imps behind them.~~ Done in Plan 2 Task 3 (the lid raycasts the world on both legs). Props don't crouch with the figure. The corridor camera_volume covers 1 cell. The spring arm uses a ray, not a sphere.
 - ~~Crawl lids (top 1.1 m) are ledge-climbable. Add them to group `no_ledge`.~~ Done in Plan 2 Task 1.
-- Crawl exit pops the camera pitch, which can be stale if the crawl started while locked on.
+- ~~Crawl exit pops the camera pitch, which can be stale if the crawl started while locked on.~~ Done (pitch captured on crawl entry).
 - ~~Ladder grab `dot > 0.7` still passes an exact 45° diagonal; raise it to 0.75.~~ Done in Plan 2 Task 1.
-- On hybrid touch laptops, mouse input stays suppressed after a touch until a key is pressed.
+- ~~On hybrid touch laptops, mouse input stays suppressed after a touch until a key is pressed.~~ Done (a non-emulated mouse event clears touch mode).
 - Validator: a ladder as the source doesn't allow a step to top+1 or below base; ladder-to-ladder uses raw h when base ≠ 0; a marker outside the grid reports two errors.
 - The ladder mesh ignores `dir` (fine while every ladder faces north). Pushable blocks only enter `floor` cells.
-- Vitals: `damage(0)` deals 1, and there are no guards against negative values.
-- LockOn.toggle has no null-hero guard. Targeting has no tests for invisible targets, the out-of-cone edge, or cycling past dead targets.
-- Totoy: `_lid` null check should use is_instance_valid; the guard pose isn't reapplied after a move; the lid returns to a dead hero; heavy() works while guarding.
-- Enemy hitbox stays live about 2 ticks past the attack; re-stagger restarts the timer.
+- ~~Vitals: `damage(0)` deals 1, and there are no guards against negative values.~~ Done.
+- ~~LockOn.toggle has no null-hero guard.~~ Done. Targeting has no tests for invisible targets, the out-of-cone edge, or cycling past dead targets.
+- ~~Totoy: `_lid` null check should use is_instance_valid; the lid returns to a dead hero; heavy() works while guarding.~~ Done. Still open: the guard pose isn't reapplied after a move.
+- ~~Enemy hitbox stays live about 2 ticks past the attack; re-stagger restarts the timer.~~ Done.
 - No touch pause button (Plan 3 HUD); the dev picker (Plan 2 Task 12) is reachable only through the pause menu. The heart quarter-fill proportions are uneven.
 - ~~hero.gd is about 600 lines. Split ledge/ladder/push into helpers in Plan 2.~~ Done in Plan 2 Task 1 (`hero_traversal.gd`).
 
@@ -26,7 +26,7 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run yet (Task 13).
 - The solver's range check is Euclidean and ignores walls and closed gates, while projectiles and the lid stop at them in play. dev-puzzles keeps line of sight by hand; a line-of-sight check would make "solvable" exact.
 - The navmesh is baked from Geometry only: gates, barriers, blocks and the spirit nest are not carved out, so chasers can path into a closed gate and slide along it.
-- Teks's card fan sends every card as its own Projectile, so a point-blank fan can land several cards on one enemy.
+- ~~Teks's card fan sends every card as its own Projectile, so a point-blank fan can land several cards on one enemy.~~ Done (cards of one fan share a hit set).
 - Gust hits every enemy-side Hurtbox in its cone, so it also triggers switches (source "spell") and lights nothing.
 - Checkpoints refill Teks's focus but not hearts (respawn refills both).
 - A light block pushed into a corner in dev-puzzles room 2 stays stuck until death or "Restart level".
@@ -34,6 +34,6 @@ Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run 
 - New scripts have no `.uid` files yet; the Task 13 import makes them.
 
 ## Plan 2 parked (2026-11-26)
-- LockOn `_scan_new_lockables` connects `windup_started` only for nodes in "lockable" at scan time, so a wisp hidden then never auto-locks on touch after it is lit.
-- The elite husk's second swing lands ~0.75 s after the first, inside the hero's 0.8 s invulnerability, so the combo is mostly cosmetic. Tune in the first play.
+- ~~LockOn `_scan_new_lockables` connects `windup_started` only for nodes in "lockable" at scan time.~~ Done (also connects "enemies").
+- ~~The elite husk's second swing lands inside the hero's invulnerability.~~ Done (second windup is now 0.7 s).
 - Test timing margins to watch on the first run: test_held_cast_through_dodge_does_not_recast, test_nene_held_aim_through_dodge_no_tap_shot, test_imp_paths_around_wall, test_wisp_sinks_during_recover.

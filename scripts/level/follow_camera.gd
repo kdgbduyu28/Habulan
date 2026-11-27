@@ -95,6 +95,8 @@ func _physics_process(delta: float) -> void:
 		_focus = _focus.lerp(goal, 1.0 - exp(-FOLLOW_RATE * delta))
 	global_position = _focus
 
+	if crawling and not _was_crawling:
+		_pitch_before_crawl = pitch  # captured on entry, whether or not a lock-on drives it
 	var locked := _locked_target()
 	if locked != null:
 		var want := CameraRig.lock_yaw(target.global_position, locked.global_position)
@@ -106,8 +108,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		_free_look(delta)
 		if crawling:
-			if not _was_crawling:
-				_pitch_before_crawl = pitch
 			pitch = lerpf(pitch, CRAWL_PITCH, 1.0 - exp(-CRAWL_RATE * delta))
 		elif _was_crawling:
 			pitch = _pitch_before_crawl

@@ -106,3 +106,26 @@ func test_spend_resets_regen_timer() -> void:
 	v.spend(0.0)
 	v.tick(0.5)
 	assert_almost_eq(v.stamina, 50.0, 0.001)
+
+
+func test_damage_zero_or_negative_deals_nothing() -> void:
+	var v := Vitals.new()
+	assert_eq(v.damage(0), 0)
+	assert_eq(v.damage(-3), 0)
+	assert_eq(v.quarters, 12)
+
+
+func test_negative_lose_and_heal_are_ignored() -> void:
+	var v := Vitals.new()
+	v.quarters = 6
+	v.lose(-4)
+	assert_eq(v.quarters, 6)
+	v.heal(-4)
+	assert_eq(v.quarters, 6)
+
+
+func test_negative_spend_refused() -> void:
+	var v := Vitals.new()
+	v.stamina = 50.0
+	assert_false(v.spend(-10.0))
+	assert_almost_eq(v.stamina, 50.0, 0.001)

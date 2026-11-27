@@ -104,11 +104,11 @@ func button_labels() -> Dictionary:
 
 ## True while the thrown lid is out (the HUD greys its chip).
 func lid_out() -> bool:
-	return _lid != null
+	return is_instance_valid(_lid)
 
 
 func is_guarding() -> bool:
-	return _want_guard and _lid == null and _break_t <= 0.0
+	return _want_guard and not is_instance_valid(_lid) and _break_t <= 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -204,6 +204,8 @@ func light() -> void:
 
 
 func heavy() -> void:
+	if is_guarding():
+		return
 	if _defer("heavy"):
 		return
 	if not hero.vitals.spend(stat("heavy_cost", 20.0)):
@@ -238,7 +240,7 @@ func guard(on: bool, fresh_press := true) -> void:
 	_want_guard = on
 	if on and fresh_press:
 		_guard_age = 0.0
-	if on and _lid == null:
+	if on and not is_instance_valid(_lid):
 		_play_guard_pose(true)
 	elif not on:
 		_play_guard_pose(false)
@@ -276,7 +278,7 @@ func dodge() -> bool:
 
 
 func skill() -> void:
-	if _lid != null or hero == null or busy():
+	if is_instance_valid(_lid) or hero == null or busy():
 		return
 	var level := hero.get_parent()
 	if level == null:
@@ -351,7 +353,9 @@ class Lid extends Node3D:
 		_shape.radius = RADIUS
 
 	func _physics_process(delta: float) -> void:
-		if hero == null or not is_instance_valid(hero):
+		if hero == null or not is_instance_valid(hero) or hero.state == Hero.State.DEAD:
+			# No hand to fly back to: just free (the kit restores its held lid via `returned`).
+			returned.emit()
 			queue_free()
 			return
 		var hand := hero.global_position + Vector3(0.0, 0.8, 0.0)

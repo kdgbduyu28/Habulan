@@ -145,6 +145,10 @@ func _input(event: InputEvent) -> void:
 		_on_drag(d.index, d.position, d.relative)
 	elif event is InputEventKey or event is InputEventJoypadButton:
 		_set_touch_active(false)
+	elif (event is InputEventMouseMotion or event is InputEventMouseButton) \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		# A real mouse (hybrid laptop): touch-emulated mouse events carry DEVICE_ID_EMULATION.
+		_set_touch_active(false)
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
 		_set_touch_active(false)
 
