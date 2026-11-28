@@ -63,6 +63,8 @@ var ward_time := 0.0
 
 var layout: LevelLayout = null
 var figure: Figure = null
+## The signature props on the figure (HeroProps.attach): e.g. {"stick", "lid"} for Totoy.
+var props: Dictionary = {}
 var traversal := HeroTraversal.new()
 
 var _walk := 2.5
@@ -144,15 +146,32 @@ func setup(id: String, lay: LevelLayout, p_loadout: Loadout = null) -> void:
 		vitals.focus = Focus.new()
 		vitals.focus.max_value = loadout.focus_max if loadout.focus_max > 0.0 else Focus.MAX
 		vitals.focus.value = vitals.focus.max_value
-	if figure:
+	_build_figure(id, def)
+	kit = _make_kit()
+	last_safe = global_position if is_inside_tree() else position
+	last_ground_y = last_safe.y
+
+
+## Swaps to hero `id` mid-level (same layout): a new figure, props and kit.
+func set_hero(id: String, p_loadout: Loadout = null) -> void:
+	setup(id, layout, p_loadout)
+
+
+## Replaces the figure with hero `id`'s KayKit look (data/looks.json, the hero id) and its
+## signature props. The old figure leaves the tree at once, taking its model, AnimationPlayer
+## and props with it. No look falls back to the placeholder in the hero's colour.
+func _build_figure(id: String, def: Dictionary) -> void:
+	if figure != null and is_instance_valid(figure):
+		if figure.get_parent() == self:
+			remove_child(figure)
 		figure.queue_free()
 	figure = Figure.new()
 	figure.name = "Figure"
 	add_child(figure)
-	figure.setup(Color(str(def.get("color", "#c8372d"))), STAND_HEIGHT)
-	kit = _make_kit()
-	last_safe = global_position if is_inside_tree() else position
-	last_ground_y = last_safe.y
+	figure.setup_model(id, STAND_HEIGHT, Color(str(def.get("color", "#c8372d"))))
+	props = HeroProps.attach(figure, id)
+	if _crawling:
+		figure.set_crouch(true)
 
 
 ## Builds the HeroKit named by heroes.json `kit`. An unknown kit falls back to Totoy's kit
@@ -249,6 +268,8 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 			var who: Object = (info as HitInfo).attacker
 			if who != null and is_instance_valid(who) and who.has_method("on_timed_block"):
 				who.call("on_timed_block")
+		if (res == "timed" or res == "block") and figure != null:
+			figure.play("block_hit")
 		if res == "timed":
 			Audio.sfx("timed_block", 1.4)
 			Audio.sfx("timed_ring", 1.6)
@@ -358,6 +379,18 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		last_ground_y = global_position.y
 	traversal.update_safe(delta)
+	_animate()
+
+
+## The figure's looping state from HeroAnim, unless a one-shot owns it (hurt, dodge, death and
+## the kits' actions; Figure.locomote waits for those to finish).
+func _animate() -> void:
+	if figure == null or not is_instance_valid(figure):
+		return
+	match state:
+		State.DEAD, State.HURT, State.DODGE:
+			return
+	figure.locomote(HeroAnim.state_for(self))
 
 
 func is_crawling() -> bool:
@@ -388,6 +421,7 @@ func _enter(s: State) -> void:
 	_kill_tween()
 	if s != State.IDLE and s != State.MOVE and s != State.AIR and s != State.ACT:
 		_release_kit_holds()
+	var was := state
 	state = s
 	match s:
 		State.HURT:
@@ -397,6 +431,23 @@ func _enter(s: State) -> void:
 			_iframes = DODGE_IFRAMES
 		State.DEAD:
 			velocity = Vector3.ZERO
+	_animate_enter(s, was)
+
+
+## One-shot clips for the states Hero enters itself, fitted to their timers.
+func _animate_enter(s: State, was: State) -> void:
+	if figure == null or not is_instance_valid(figure):
+		return
+	match s:
+		State.HURT:
+			figure.play_over("hurt", HURT_TIME)
+		State.DODGE:
+			figure.play_over("dodge", DODGE_TIME)
+		State.DEAD:
+			figure.play("death")
+		State.IDLE:
+			if was == State.DEAD:
+				figure.play("idle")  # revived: the death pose lets go
 
 
 ## Gravity and slide only (HURT, DODGE, DEAD). `zero_h` >= 0 zeroes horizontal velocity.

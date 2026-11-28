@@ -1,7 +1,8 @@
 class_name TotoyKit
 extends HeroKit
 ## Totoy: arnis stick (3-hit chain, overhead heavy), trash-can lid (guard, timed-block counter,
-## shield bash) and lid throw (skill). Placeholder meshes + tween poses until Plan 5.
+## shield bash) and lid throw (skill). The stick and lid are HeroProps on the figure's hands;
+## each action plays its Figure clip fitted to the action time.
 
 const HIT_START := 0.35  ## fraction of a move's time before its hitbox opens
 const HIT_LENGTH := 0.4  ## fraction of a move's time the hitbox stays open
@@ -25,9 +26,8 @@ var _fire_in := -1.0
 var _fire_info: HitInfo = null
 var _fire_len := 0.0
 
-var _stick_pivot: Node3D = null
+## The lid in Totoy's left hand (HeroProps "lid"): hidden while the thrown lid flies.
 var _lid_held: Node3D = null
-var _tween: Tween = null
 
 
 func setup(p_hero: Hero, p_stats: Dictionary) -> void:
@@ -46,27 +46,10 @@ func setup(p_hero: Hero, p_stats: Dictionary) -> void:
 
 
 func _build_props() -> void:
-	if hero == null or hero.figure == null:
+	if hero == null:
 		return
-	var fig := hero.figure
-	# Stick: thin box on the right arm (+X), pivoting at the shoulder.
-	_stick_pivot = Node3D.new()
-	_stick_pivot.name = "StickPivot"
-	_stick_pivot.position = Vector3(0.38, 0.55, 0.0)
-	var stick := MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(0.06, 0.06, 0.8)
-	stick.mesh = sm
-	stick.material_override = Toon.material(Color("#7a5230"))
-	stick.position = Vector3(0.0, 0.0, -0.4)
-	_stick_pivot.add_child(stick)
-	fig.add_child(_stick_pivot)
-	# Lid: disc on the left arm (-X), facing forward.
-	_lid_held = Node3D.new()
-	_lid_held.name = "LidHeld"
-	_lid_held.position = Vector3(-0.38, 0.5, -0.1)
-	_lid_held.add_child(_make_lid_mesh())
-	fig.add_child(_lid_held)
+	var p: Variant = hero.props.get("lid")
+	_lid_held = p as Node3D if p is Node3D else null
 
 
 static func _make_lid_mesh() -> MeshInstance3D:
@@ -147,10 +130,6 @@ func _cancel_action() -> void:
 	_fire_info = null
 	if _hitbox != null:
 		_hitbox.cancel()
-	if _tween != null:
-		_tween.kill()
-		_tween = null
-	_rest_pose()
 
 
 func _run_buffer() -> void:
@@ -244,10 +223,7 @@ func guard(on: bool, fresh_press := true) -> void:
 	_want_guard = on
 	if on and fresh_press:
 		_guard_age = 0.0
-	if on and not is_instance_valid(_lid):
-		_play_guard_pose(true)
-	elif not on:
-		_play_guard_pose(false)
+	# The block pose is HeroAnim's "block" while is_guarding().
 
 
 func on_hit(info: HitInfo) -> String:
@@ -312,8 +288,7 @@ func skill() -> void:
 	lid.global_position = start
 	_lid = lid
 	Audio.sfx("lid_throw")
-	_break_guard_pose()
-	if _lid_held != null:
+	if _lid_held != null and is_instance_valid(_lid_held):
 		_lid_held.visible = false
 	_busy_t = 0.25
 	_play_pose("throw", 0.25)
@@ -321,11 +296,10 @@ func skill() -> void:
 
 func _on_lid_returned() -> void:
 	_lid = null
-	if _lid_held != null:
+	if _lid_held != null and is_instance_valid(_lid_held):
 		_lid_held.visible = true
 	if _want_guard:
 		_guard_age = NO_GUARD_AGE
-		_play_guard_pose(true)
 	if hero != null and is_instance_valid(hero):
 		hero.emit_signal("lid_returned")
 
@@ -426,64 +400,18 @@ class Lid extends Node3D:
 				Feedback.hero_hit(who, i, global_position)
 
 
-# --- placeholder poses ----------------------------------------------------------------------
+# --- animation ------------------------------------------------------------------------------
 
 
-func _rest_pose() -> void:
-	if _stick_pivot != null:
-		_stick_pivot.rotation_degrees = Vector3(-20.0, 0.0, 0.0)
-	if _lid_held != null:
-		_lid_held.position = Vector3(-0.38, 0.5, -0.1)
-		_lid_held.rotation_degrees = Vector3.ZERO
-
-
-func _break_guard_pose() -> void:
-	_play_guard_pose(false)
-
-
-func _play_guard_pose(on: bool) -> void:
-	if _lid_held == null or busy():
-		return
-	_lid_held.position = Vector3(0.0, 0.55, -0.45) if on else Vector3(-0.38, 0.5, -0.1)
-
-
-func _new_tween() -> Tween:
-	if _tween != null:
-		_tween.kill()
-	_tween = create_tween()
-	return _tween
-
-
+## Plays the figure clip for a move, stretched over the move's `time`: heavy -> attack_heavy,
+## throw -> throw, every other swing (chain, sweep, counter, bash) -> attack_light.
 func _play_pose(pose: String, time: float) -> void:
-	if _stick_pivot == null:
+	if hero == null or hero.figure == null:
 		return
-	_rest_pose()
-	var tw := _new_tween()
+	var st := "attack_light"
 	match pose:
-		"light1", "counter":
-			_stick_pivot.rotation_degrees = Vector3(0.0, 70.0, 0.0)
-			tw.tween_property(_stick_pivot, "rotation_degrees", Vector3(0.0, -70.0, 0.0), time * 0.6)
-		"light2":
-			_stick_pivot.rotation_degrees = Vector3(0.0, -70.0, 0.0)
-			tw.tween_property(_stick_pivot, "rotation_degrees", Vector3(0.0, 70.0, 0.0), time * 0.6)
-		"sweep":
-			_stick_pivot.rotation_degrees = Vector3(30.0, 70.0, 0.0)
-			tw.tween_property(_stick_pivot, "rotation_degrees", Vector3(30.0, -80.0, 0.0), time * 0.6)
 		"heavy":
-			_stick_pivot.rotation_degrees = Vector3(70.0, 0.0, 0.0)
-			tw.tween_property(_stick_pivot, "rotation_degrees", Vector3(-70.0, 0.0, 0.0), time * 0.5)
-		"bash":
-			if _lid_held != null:
-				_lid_held.position = Vector3(0.0, 0.55, -0.45)
-				tw.tween_property(_lid_held, "position:z", -0.9, time * 0.4)
-				tw.tween_property(_lid_held, "position:z", -0.45, time * 0.4)
+			st = "attack_heavy"
 		"throw":
-			_stick_pivot.rotation_degrees = Vector3(-20.0, 0.0, 0.0)
-			tw.tween_interval(time)
-	tw.tween_callback(_pose_done)
-
-
-func _pose_done() -> void:
-	_rest_pose()
-	if is_guarding():
-		_play_guard_pose(true)
+			st = "throw"
+	hero.figure.play_over(st, time)

@@ -11,6 +11,8 @@ extends HeroKit
 ##     cone out to `gust_range` m (damage 0, knock `gust_knock`; light blocks get pushed);
 ##   ward (on press): a translucent purple sphere for `ward_time` s; hits are blocked, free.
 ## Skill: next spell. Too little focus: nothing is cast, nothing is spent, `focus_short` fires.
+## The cap and card fan are HeroProps (the purple cape is his look's tint); each throw and cast
+## plays its Figure clip (HeroAnim shows cast_hold while a spark is aimed).
 
 signal focus_short(spell: String)
 signal spell_changed(spell: String)
@@ -42,39 +44,11 @@ var _rearmed := false
 var _ward_t := 0.0
 
 var _ward: MeshInstance3D = null
-var _cards_prop: Node3D = null
-var _tween: Tween = null
 
 
 func setup(p_hero: Hero, p_stats: Dictionary) -> void:
 	super.setup(p_hero, p_stats)
-	_build_props()
 	_build_ward()
-
-
-## A fan of three cards in the right hand, a purple cape slab on the back and a red cap brim.
-func _build_props() -> void:
-	if hero == null or hero.figure == null:
-		return
-	var fig := hero.figure
-	_cards_prop = Node3D.new()
-	_cards_prop.name = "CardFan"
-	_cards_prop.position = Vector3(0.38, 0.5, -0.18)
-	for i in 3:
-		var card := LevelBuilder.box_mesh(Vector3(0.11, 0.16, 0.012), Vector3(0.03 * (i - 1), 0.04, 0.0), Color("#f2efe6"))
-		card.rotation = Vector3(0, 0, deg_to_rad(-20.0 * (i - 1)))
-		_cards_prop.add_child(card)
-	fig.add_child(_cards_prop)
-	fig.add_child(LevelBuilder.box_mesh(Vector3(0.46, 0.62, 0.04), Vector3(0, 0.42, 0.28), PURPLE.darkened(0.2)))
-	var brim := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.3
-	cm.bottom_radius = 0.3
-	cm.height = 0.03
-	brim.mesh = cm
-	brim.position = Vector3(0, 0.7 + Figure.HEAD_RADIUS - 0.08 + 0.14, -0.06)
-	brim.material_override = Toon.material(Color("#c8372d"))
-	fig.add_child(brim)
 
 
 func _build_ward() -> void:
@@ -93,11 +67,6 @@ func _build_ward() -> void:
 	_ward.position = Vector3(0, 0.6, 0)
 	_ward.visible = false
 	add_child(_ward)
-
-
-func _exit_tree() -> void:
-	if _tween != null:
-		_tween.kill()
 
 
 # --- state ----------------------------------------------------------------------------------
@@ -159,10 +128,6 @@ func _interrupted() -> bool:
 func _cancel_action() -> void:
 	_busy_t = 0.0
 	_buffer = ""
-	if _tween != null:
-		_tween.kill()
-		_tween = null
-	_rest_pose()
 
 
 func _run_buffer() -> void:
@@ -339,7 +304,7 @@ func cast_spell(spell: String) -> bool:
 		_:
 			return false
 	spell_cast.emit(spell)
-	_play_pose("cast", 0.2)
+	_play_pose("cast", 0.45)
 	Audio.sfx("spell", float(SPELL_PITCH.get(spell, 1.0)))
 	return true
 
@@ -468,7 +433,7 @@ func _fire_spark(d: Vector3) -> bool:
 	p.global_position = from
 	last_spark = p
 	spell_cast.emit("spark")
-	_play_pose("cast", 0.2)
+	_play_pose("cast", 0.45)
 	Audio.sfx("spell", float(SPELL_PITCH.get("spark", 1.0)))
 	return true
 
@@ -480,27 +445,18 @@ func on_hit(info: HitInfo) -> String:
 	return "none"
 
 
-# --- placeholder poses ------------------------------------------------------------------------
+# --- animation --------------------------------------------------------------------------------
 
 
-func _rest_pose() -> void:
-	if _cards_prop != null:
-		_cards_prop.position = Vector3(0.38, 0.5, -0.18)
-		_cards_prop.rotation = Vector3.ZERO
-
-
+## Plays the figure clip for an action, stretched over `time`: the light chain's cards ->
+## attack_light (a flick), the heavy fan -> throw, a spell -> cast.
 func _play_pose(pose: String, time: float) -> void:
-	if hero == null or hero.figure == null or _cards_prop == null:
+	if hero == null or hero.figure == null:
 		return
-	if _tween != null:
-		_tween.kill()
-	_rest_pose()
-	_tween = create_tween()
+	var st := "attack_light"
 	match pose:
+		"fan":
+			st = "throw"
 		"cast":
-			_tween.tween_property(_cards_prop, "position:y", 0.8, time * 0.5)
-			_tween.tween_property(_cards_prop, "position:y", 0.5, time * 0.5)
-		_:
-			_tween.tween_property(_cards_prop, "position:z", -0.5, time * 0.4)
-			_tween.tween_property(_cards_prop, "position:z", -0.18, time * 0.4)
-	_tween.tween_callback(_rest_pose)
+			st = "cast"
+	hero.figure.play_over(st, time)

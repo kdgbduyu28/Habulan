@@ -4,6 +4,8 @@ extends HeroKit
 ## slingshot. Guard/Aim tapped (< TAP_TIME) fires a quick shot at the lock target or straight
 ## ahead; held, it enters aim mode (the Hero walks at half speed and faces the camera) and Light
 ## fires the current ammo instead of jabbing. Skill cycles the ammo. Nene can't block.
+## The slingshot and pouch are HeroProps; each move plays its Figure clip (HeroAnim shows the
+## aim pose while aiming).
 
 signal ammo_changed(ammo: String)
 
@@ -38,8 +40,6 @@ var _fire_len := 0.0
 var _spin_in := -1.0
 var _spin_shape := SphereShape3D.new()
 
-var _sling: Node3D = null
-var _tween: Tween = null
 
 
 func setup(p_hero: Hero, p_stats: Dictionary) -> void:
@@ -55,30 +55,6 @@ func setup(p_hero: Hero, p_stats: Dictionary) -> void:
 	_hitbox.add_child(shape)
 	_hitbox.position = Vector3(0.0, 0.8, -1.0)
 	add_child(_hitbox)
-	_build_props()
-
-
-## Y-shaped slingshot from three thin boxes in the right hand, a red pouch on the hip.
-func _build_props() -> void:
-	if hero == null or hero.figure == null:
-		return
-	var fig := hero.figure
-	_sling = Node3D.new()
-	_sling.name = "Slingshot"
-	_sling.position = Vector3(0.36, 0.45, -0.15)
-	var wood := Color("#7a5230")
-	_sling.add_child(LevelBuilder.box_mesh(Vector3(0.04, 0.22, 0.04), Vector3(0, 0.0, 0), wood))
-	for side: float in [-1.0, 1.0]:
-		var prong := LevelBuilder.box_mesh(Vector3(0.035, 0.16, 0.035), Vector3(0.04 * side, 0.16, 0), wood)
-		prong.rotation = Vector3(0, 0, deg_to_rad(-25.0 * side))
-		_sling.add_child(prong)
-	fig.add_child(_sling)
-	fig.add_child(LevelBuilder.box_mesh(Vector3(0.14, 0.14, 0.1), Vector3(-0.27, 0.22, 0.02), Color("#b03030")))
-
-
-func _exit_tree() -> void:
-	if _tween != null:
-		_tween.kill()
 
 
 # --- state ----------------------------------------------------------------------------------
@@ -148,10 +124,6 @@ func _cancel_action() -> void:
 	_spin_in = -1.0
 	if _hitbox != null:
 		_hitbox.cancel()
-	if _tween != null:
-		_tween.kill()
-		_tween = null
-	_rest_pose()
 
 
 func _run_buffer() -> void:
@@ -362,35 +334,22 @@ func _fire(dir: Vector3) -> bool:
 	last_shot = p
 	_shot_cd = stat("shot_cooldown", 0.35)
 	Audio.sfx("shot")
-	_play_pose("shot", 0.15)
+	_play_pose("shot", stat("shot_cooldown", 0.35))
 	return true
 
 
-# --- placeholder poses ------------------------------------------------------------------------
+# --- animation --------------------------------------------------------------------------------
 
 
-func _rest_pose() -> void:
-	if _sling != null:
-		_sling.position = Vector3(0.36, 0.45, -0.15)
-	if hero != null and hero.figure != null:
-		hero.figure.rotation = Vector3.ZERO
-
-
+## Plays the figure clip for a move, stretched over `time`: the jabs and the kick ->
+## attack_light, the spin kick -> attack_heavy, a shot -> shoot.
 func _play_pose(pose: String, time: float) -> void:
 	if hero == null or hero.figure == null:
 		return
-	if _tween != null:
-		_tween.kill()
-	_rest_pose()
-	_tween = create_tween()
+	var st := "attack_light"
 	match pose:
-		"jab1", "jab2", "shot":
-			if _sling != null:
-				_tween.tween_property(_sling, "position:z", -0.45, time * 0.4)
-				_tween.tween_property(_sling, "position:z", -0.15, time * 0.4)
-		"kick":
-			_tween.tween_property(hero.figure, "rotation:x", deg_to_rad(-15.0), time * 0.4)
-			_tween.tween_property(hero.figure, "rotation:x", 0.0, time * 0.4)
 		"spin":
-			_tween.tween_property(hero.figure, "rotation:y", TAU, time * 0.8)
-	_tween.tween_callback(_rest_pose)
+			st = "attack_heavy"
+		"shot":
+			st = "shoot"
+	hero.figure.play_over(st, time)
