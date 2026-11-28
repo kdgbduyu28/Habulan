@@ -142,3 +142,38 @@ func test_1_3_validates() -> void:
 
 func test_1_3_builds() -> void:
 	await _builds("1-3")
+
+
+# --- 1-4 Abandoned Hamlet ----------------------------------------------------------------------
+
+func test_1_4_validates() -> void:
+	var l := _validates("1-4", OUTDOOR, Vector2i(3, 5), {"forest_imp": 1})
+	assert_gt(l.markers_of("hut").size(), 2, "huts")
+	var quests := {"lola_ines": "s_lost_charm", "mang_tonyo": "s_hunter_trap", "aling_rosa": "s_keepsake"}
+	var tao := 0
+	for m in l.markers_of("npc"):
+		var npc := m as Dictionary
+		if bool(npc.get("tao_stall", false)):
+			tao += 1
+		var who := str(npc.get("npc_id", ""))
+		if quests.has(who):
+			assert_true((npc.get("offers", []) as Array).has(quests[who]), "%s offers %s" % [who, quests[who]])
+			assert_true((npc.get("claims", []) as Array).has(quests[who]), "%s pays %s" % [who, quests[who]])
+			assert_true(Db.dialogue().has(str(npc.get("dialogue", ""))), "%s has lines" % who)
+			quests.erase(who)
+	assert_eq(quests.size(), 0, "all three villagers are here")
+	assert_eq(tao, 1, "a Tao stall")
+	assert_eq(str(l.markers_of("quest_item")[0].get("item", "")), "lost_charm")
+	assert_eq(l.markers_of("trap").size(), 3, "three snares")
+	var chest := l.marker("keepsake_chest")
+	assert_eq(str(chest.get("item", "")), "keepsake")
+	assert_true(bool(chest.get("hidden", false)), "the keepsake chest is hidden")
+	assert_eq(l.markers_of("nest").size(), 1, "the spirit nest arena")
+	assert_true(l.links.has(["nest", "key_gate"]), "the nest's death opens the way to the key")
+	assert_eq(str(l.marker("key").get("item", "")), "shrine_key")
+	assert_eq(str(l.marker("sw_short").get("sets_flag", "")), "shortcut_1_4")
+	assert_eq(str(l.marker("gate_short").get("flag", "")), "shortcut_1_4", "the flag gate near the start")
+
+
+func test_1_4_builds() -> void:
+	await _builds("1-4")
