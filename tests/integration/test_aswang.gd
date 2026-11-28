@@ -232,3 +232,19 @@ func test_stagger_during_douse_still_summons() -> void:
 	assert_eq(a.state(), "summon_doubles", "poise-immune while summoning")
 	assert_eq(a.living_doubles().size(), 2, "the P2 doubles come")
 	assert_eq(a.handled_phase, 2)
+
+
+func test_nene_survives_three_dives() -> void:
+	await _load("nene")
+	var a := _boss()
+	var hero := level.hero
+	assert_eq(hero.vitals.quarters, Profile.START_QUARTERS, "full: 3 hearts")
+	assert_eq(a.dive_hit().damage_q, 2, "the real body's dive")
+	for i in 3:
+		hero._invuln_t = 0.0
+		hero.take_hit(a.dive_hit())
+	assert_false(hero.vitals.is_dead(), "three dives from full leave Nene standing")
+	assert_eq(hero.vitals.quarters, Profile.START_QUARTERS - 9, "3 quarters a dive (2 x 1.25, rounded up)")
+	hero._invuln_t = 0.0
+	hero.take_hit(a.dive_hit())
+	assert_true(hero.vitals.is_dead(), "the fourth one kills")

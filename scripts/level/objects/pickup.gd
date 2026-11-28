@@ -109,13 +109,14 @@ func _physics_process(delta: float) -> void:
 		global_position = global_position.move_toward(hero.global_position, MAGNET_SPEED * delta)
 
 
-## Records it on the running Level and removes it. Safe to call twice.
-func collect() -> void:
+## Records it on the running Level and removes it. Safe to call twice. `quiet` (the Level
+## banking what is left at the end of a run) skips the sound and toast.
+func collect(quiet := false) -> void:
 	if _taken:
 		return
 	_taken = true
 	visible = false
 	var level := get_tree().get_first_node_in_group("level") if is_inside_tree() else null
 	if level != null and level.has_method("collect_pickup"):
-		level.call("collect_pickup", self)
+		level.call("collect_pickup", self, quiet)
 	queue_free()

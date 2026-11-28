@@ -173,6 +173,24 @@ func test_bridge_counts_as_walkable() -> void:
 	assert_true(_has_error(errs, "'far' at [9, 9] is outside the grid"))
 
 
+func test_hut_on_floor_rejected() -> void:
+	var on_wall := _level(["#####", "#...#", "#####"], [_start(), _exit(3),
+			{"id": "h", "type": "hut", "at": [2, 0]}])
+	assert_eq(LayoutValidator.validate(on_wall), PackedStringArray(), "a hut on a wall cell is fine")
+	var on_floor := _level(["#####", "#...#", "#####"], [_start(), _exit(3),
+			{"id": "h", "type": "hut", "at": [2, 1]}])
+	var errs := LayoutValidator.validate(on_floor)
+	assert_eq(errs.size(), 1, ", ".join(errs))
+	assert_true(_has_error(errs, "hut 'h' covers walkable cell [2, 1]"))
+	# A size-2 hut covers four cells: each non-wall one is reported.
+	var big := _level(["######", "#....#", "######"], [_start(), _exit(4),
+			{"id": "big", "type": "hut", "size": 2, "at": [2, 0]}])
+	var big_errs := LayoutValidator.validate(big)
+	assert_true(_has_error(big_errs, "hut 'big' covers walkable cell [2, 1]"))
+	assert_true(_has_error(big_errs, "hut 'big' covers walkable cell [3, 1]"))
+	assert_false(_has_error(big_errs, "[2, 0]"), "the wall cells are fine")
+
+
 # --- Plan 4 fix round: key items, encounters, source cells, boss rewards ------------------------
 
 

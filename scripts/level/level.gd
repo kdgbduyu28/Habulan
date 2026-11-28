@@ -67,6 +67,8 @@ var _swallow_click := false
 ## The banked clear's summary (Continue shows it in the lobby), and whether Continue ran.
 var _clear_summary: Dictionary = {}
 var _left := false
+## While true (banking spills), finds make no sound and no toast.
+var _quiet := false
 
 
 func _ready() -> void:
@@ -475,16 +477,24 @@ func collect_extra(marker_id: String, reward: Dictionary = {}) -> void:
 
 # --- finds, kills and drops ------------------------------------------------------------------
 
-## A Pickup was touched: record it on the result and toast it.
-func collect_pickup(p: Pickup) -> void:
+## A Pickup was touched: record it on the result and toast it (`quiet`: neither sound nor toast).
+func collect_pickup(p: Pickup, quiet := false) -> void:
 	if result == null or p == null:
 		return
-	if p.kind == "gold":
-		Audio.sfx("coin")
-	elif p.kind == "folklore":
-		Audio.sfx("page")
-	else:
-		Audio.sfx("pickup")
+	var was_quiet := _quiet
+	_quiet = quiet or _quiet
+	_collect_pickup(p)
+	_quiet = was_quiet
+
+
+func _collect_pickup(p: Pickup) -> void:
+	if not _quiet:
+		if p.kind == "gold":
+			Audio.sfx("coin")
+		elif p.kind == "folklore":
+			Audio.sfx("page")
+		else:
+			Audio.sfx("pickup")
 	if p.kind == "folklore":
 		result.add_folklore(p.page)
 		_toast("Found a folklore page")
@@ -722,7 +732,7 @@ static func find_text(kind: String, n: int) -> String:
 
 
 func _toast(text: String) -> void:
-	if hud != null:
+	if hud != null and not _quiet:
 		hud.toast(text)
 
 
@@ -779,6 +789,34 @@ func _on_nest_changed(on: bool, nest: SpiritNest) -> void:
 	var def := Db.enemy("spirit_nest")
 	result.add_kill("spirit_nest", int(def.get("xp", LevelResult.NEST_XP)))
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(nest.global_position))
+
+
+## Every spilled Pickup (a chest's contents or an enemy's drop: no marker) still lying in the
+## level goes to the result now, quietly, so a run that ends (clear, quit, death respawn) never
+## loses an opened chest's loot. Returns how many were banked.
+func bank_spills() -> int:
+	if world == null or result == null or not is_instance_valid(world):
+		return 0
+	var n := 0
+	for obj in world.get_node("Objects").get_children():
+		var p := obj as Pickup
+		if p != null and p.marker_id == "" and not p.is_taken():
+			p.collect(true)
+			n += 1
+	return n
+
+
+## Ends the run's result: the spills banked, the outcome and time set. Returns it (null when it
+## was already taken: a double press).
+func take_result(outcome: String) -> LevelResult:
+	if result == null:
+		return null
+	bank_spills()
+	var r := result
+	result = null
+	r.outcome = outcome
+	r.time = elapsed
+	return r
 
 
 ## Pickups for `finds` ({kind: n}) on a small ring around `at`, in the level's Objects.
@@ -1222,6 +1260,7 @@ func _tick_death(delta: float) -> void:
 
 ## Back on its feet at the respawn point with full hearts. Enemies keep their state.
 func _respawn_hero() -> void:
+	bank_spills()  # loot left lying when the hero fell is kept
 	hero.input = input
 	hero.revive(respawn.origin + Vector3.UP * SPAWN_LIFT)
 	_reset_encounters()
@@ -1244,6 +1283,7 @@ func _on_exit(body: Node3D) -> void:
 	if body != hero or cleared:
 		return
 	cleared = true
+	bank_spills()
 	if result != null:
 		result.outcome = "clear"
 		result.time = elapsed
@@ -1345,12 +1385,9 @@ func _replay() -> void:
 
 ## Applies this run's result once (Game.apply_result) so no find is lost on a restart.
 func _bank_run(outcome: String) -> void:
-	if result == null:
-		return
-	result.outcome = outcome
-	result.time = elapsed
-	Game.apply_result(result)
-	result = null
+	var r := take_result(outcome)
+	if r != null:
+		Game.apply_result(r)
 
 
 # --- pause -----------------------------------------------------------------------------------
@@ -1403,12 +1440,9 @@ func _close_pause() -> void:
 ## Pause "Quit to lobby": keeps every find, but the level isn't cleared.
 func _quit_to_lobby() -> void:
 	_close_pause()
-	if result == null:
+	var r := take_result("quit")
+	if r == null:
 		return  # already applied (a double press)
-	var r := result
-	result = null
-	r.outcome = "quit"
-	r.time = elapsed
 	Game.finish_level(r)
 
 

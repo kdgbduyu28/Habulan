@@ -3,7 +3,7 @@ extends Enemy
 ## The Aswang, World 1's boss (brain "boss_aswang", decisions in AswangBrain). It flies HOVER
 ## m up and circles the arena edge (`stalk`); a big red flash and "SCREECH" label is the tell
 ## and locks the dive target (`screech`); the `dive` is a straight line at DIVE_SPEED with a
-## damage_q 4 hitbox (Totoy blocks it, and a timed block staggers it); then it lands at ground
+## damage_q 2 hitbox (Totoy blocks it, and a timed block staggers it); then it lands at ground
 ## height for the `recover` window so every hero's melee reaches it.
 ##
 ## Entering P2 douses every spirit_lantern_post in the arena (they can be re-lit) and summons 2
@@ -233,7 +233,7 @@ func on_timed_block() -> void:
 ## The dive's HitInfo (the dive hitbox fires it; tests deliver it directly).
 func dive_hit() -> HitInfo:
 	var info := HitInfo.new()
-	info.damage_q = int(_def.get("damage_q", 4))
+	info.damage_q = int(_def.get("damage_q", 2))
 	info.damage = 0
 	info.knock = (dive_target - global_position).normalized() * 5.0 if dive_target != global_position else Vector3.ZERO
 	info.from_pos = global_position

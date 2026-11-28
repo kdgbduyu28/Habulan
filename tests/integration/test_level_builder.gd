@@ -178,9 +178,11 @@ func test_forest_walls_use_multimesh() -> void:
 	assert_has(names, "decor_log")
 	var walls := 0
 	var cliffs := 0
+	var huts := LevelBuilder.hut_cells(l)
 	for r in l.depth:
 		for c in l.width:
-			if l.cell_at(c, r).get("piece", "") == "wall":
+			# A wall cell under a hut draws ground, not trees (Polish Task 3).
+			if l.cell_at(c, r).get("piece", "") == "wall" and not huts.has(Vector2i(c, r)):
 				walls += 1
 				if LevelBuilder.is_cliff(l, c, r):
 					cliffs += 1
@@ -202,6 +204,34 @@ func test_forest_walls_use_multimesh() -> void:
 	assert_not_null(root.get_node_or_null("Decor/hut1"), "hut decor on a wall cell")
 	assert_null(root.get_node_or_null("Objects/rock1"), "decor is not a puzzle object")
 	assert_eq(LayoutValidator.validate(l).size(), 0, "decor markers on walls are fine")
+
+
+func test_hut_has_collision() -> void:
+	var l := _forest()
+	assert_true(LevelBuilder.hut_cells(l).has(Vector2i(9, 6)), "hut1 covers its wall cell")
+	var root := _build(l)
+	var body := root.get_node_or_null("Decor/hut1/HutBody") as StaticBody3D
+	assert_not_null(body, "a hut is solid")
+	assert_eq(body.collision_layer, LevelBuilder.LAYER_WORLD | LevelBuilder.LAYER_CAMERA_BLOCK,
+			"on the world and camera_block layers")
+	assert_eq(body.collision_mask, 0)
+	assert_true(body.is_in_group("no_ledge"), "not a ledge to climb")
+	var cs := body.get_child(0) as CollisionShape3D
+	assert_not_null(cs)
+	var box := cs.shape as BoxShape3D
+	assert_almost_eq(box.size.x, l.cell * 0.9, 0.001, "over its footprint")
+	assert_almost_eq(box.size.z, l.cell * 0.9, 0.001)
+	assert_almost_eq(cs.position.y, LevelBuilder.HUT_HEIGHT * 0.5, 0.001, "standing on the ground")
+	# Every World 1 hut stands on wall cells.
+	var hamlet := LevelLayout.parse(Db.level("1-4"))
+	var cells := LevelBuilder.hut_cells(hamlet)
+	assert_gt(cells.size(), 6, "the 1-4 huts")
+	for c in cells:
+		assert_eq(str(hamlet.cell_at(c.x, c.y).get("piece", "")), "wall", "1-4 hut cell %s is a wall" % str(c))
+	# A size-2 hut is solid over both of its cells.
+	var big := LevelBuilder.make_hut_body(l.cell * 2.0 * 0.9)
+	assert_almost_eq(((big.get_child(0) as CollisionShape3D).shape as BoxShape3D).size.x, l.cell * 1.8, 0.001)
+	big.free()
 
 
 func test_forest_theme_is_deterministic() -> void:

@@ -471,6 +471,8 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if traversal.try_ladder(wish):
 		return
 	var holding: bool = inp.held.get("interact", false)
+	if holding and wish.length() < 0.3 and interact_target is PushableBlock:
+		(interact_target as PushableBlock).hold_tick(delta)  # held still: the reset
 	if holding and traversal.try_push(wish):
 		return
 	if not holding and _ledge_cd <= 0.0 and inp.move.length() > 0.3 and traversal.wants_ledge():

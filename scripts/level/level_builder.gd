@@ -17,6 +17,8 @@ const BODY_NAMES: Dictionary = {
 }
 ## Forest floor: each top corner moves up or down by up to this much (seeded, visual only).
 const FLOOR_JITTER: float = 0.06
+## A hut's collision box: the walls and the roof (it blocks the hero and the camera).
+const HUT_HEIGHT: float = 3.4
 const LANTERN_FLAME := Color("#ffb347")
 const LANTERN_UNLIT := Color("#3a3a3a")
 const SPIRIT_LIGHT := Color("#9fe8ff")
@@ -98,6 +100,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 	# be jittered; collision stays the flat per-cell boxes.
 	var floor_tools: Dictionary = {}
 	var water: WaterZone = null
+	var huts := hut_cells(l)
 	for piece in BODY_NAMES:
 		var body := StaticBody3D.new()
 		body.name = BODY_NAMES[piece]
@@ -117,7 +120,14 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 			var body: StaticBody3D = bodies.get(piece) as StaticBody3D
 			match piece:
 				"wall":
-					if themed:
+					if huts.has(Vector2i(col, row)):
+						# A hut stands here (a wall cell): ground under it, no trees through its roof.
+						var ground := {"piece": "floor", "h": 0, "dir": ""}
+						if themed:
+							_add_themed_floor(l, floor_tools, groups, col, row, ground, 0, centre, size)
+						else:
+							_add_floor_like(groups, "floor", 0, centre, size)
+					elif themed:
 						_add_themed_wall(l, groups, col, row, centre, size)
 					else:
 						_group_add(groups, "wall", "wall_h0", Transform3D(Basis.IDENTITY, centre))
@@ -185,6 +195,19 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 			geometry.add_child(body)
 		else:
 			body.free()
+
+
+## Every cell a `hut` marker covers ({Vector2i: true}): `size` 1 or 2 cells square from its `at`.
+## The validator requires them to be wall cells; the builder draws ground there instead of trees.
+static func hut_cells(l: LevelLayout) -> Dictionary:
+	var out: Dictionary = {}
+	for m in l.markers_of("hut"):
+		var at := _marker_cell(m)
+		var sz := clampi(int((m as Dictionary).get("size", 1)), 1, 2)
+		for dr in sz:
+			for dc in sz:
+				out[at + Vector2i(dc, dr)] = true
+	return out
 
 
 ## A seeded generator for one cell's scatter (same level seed and cell -> same numbers).
@@ -501,6 +524,7 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			roof.position = Vector3(0, 2.8, 0)
 			roof.material_override = Toon.material(Color("#3d2b1f"))
 			n.add_child(roof)
+			n.add_child(make_hut_body(fp))
 			decor.add_child(n)
 		"shrine_stone":
 			var n := Node3D.new()
@@ -511,6 +535,22 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			glow.material_override = Toon.material(SPIRIT_LIGHT, false, SPIRIT_LIGHT)
 			n.add_child(glow)
 			decor.add_child(n)
+
+
+## A hut's solid box over its footprint `fp` (m), on the world and camera_block layers.
+static func make_hut_body(fp: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "HutBody"
+	body.collision_layer = BODY_LAYERS
+	body.collision_mask = 0
+	body.add_to_group("no_ledge")
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(fp, HUT_HEIGHT, fp)
+	cs.shape = box
+	cs.position = Vector3(0, HUT_HEIGHT * 0.5, 0)
+	body.add_child(cs)
+	return body
 
 
 static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 0) -> Node3D:

@@ -433,3 +433,53 @@ func test_padlocked_gate_ignores_links() -> void:
 	await wait_physics_frames(3)
 	assert_true(gate.is_locked())
 	assert_false(gate.is_open(), "stays shut while padlocked, whatever its sources say")
+
+
+# --- Polish Task 3: the stuck-block reset -----------------------------------------------------
+
+
+## A light block on (5, 2) of test-puzzles, pushed once east to (6, 2).
+func _pushed_block() -> PushableBlock:
+	await wait_physics_frames(2)
+	var m := {"id": "blk_reset", "type": "block", "weight": "light", "at": [5, 2]}
+	var home := level.layout.world_pos(5.0, 2.0, 0.0)
+	var b := LevelBuilder._make_object(level.layout, m, home, 0) as PushableBlock
+	b.name = "blk_reset"
+	b.position = home
+	level.world.get_node("Objects").add_child(b)
+	await wait_physics_frames(2)
+	assert_eq(b.prompt(), "Push", "no reset before the first push")
+	assert_true(b.try_push(Vector3i(1, 0, 0), false, level.layout))
+	await wait_seconds(PushableBlock.PUSH_TIME + 0.1)
+	return b
+
+
+func test_block_hold_reset() -> void:
+	var b: PushableBlock = await _pushed_block()
+	var home := level.layout.world_pos(5.0, 2.0, 0.0)
+	assert_almost_eq(b.position.x, level.layout.world_pos(6.0, 2.0, 0.0).x, 0.01, "pushed one cell")
+	assert_eq(b.prompt(), "Hold: reset block", "the prompt offers the reset after a push")
+	assert_false(b.hold_tick(0.5))
+	assert_false(b.hold_tick(0.5), "1.0 s is not enough")
+	assert_true(b.hold_tick(0.6), "1.5 s of holding starts the reset")
+	await wait_seconds(PushableBlock.FADE_TIME * 2.0 + 0.2)
+	assert_almost_eq(b.position.distance_to(home), 0.0, 0.01, "back on its home cell")
+	assert_false(b.pushed)
+	assert_eq(b.prompt(), "Push")
+	var mesh: MeshInstance3D = null
+	for c in b.get_children():
+		if c is MeshInstance3D:
+			mesh = c
+	assert_almost_eq(mesh.scale.x, 1.0, 0.001, "faded back in")
+
+
+func test_block_reset_refuses_when_home_blocked() -> void:
+	var b: PushableBlock = await _pushed_block()
+	var pushed_at := b.position
+	_put_hero(5, 2)  # stand on the home cell
+	await wait_physics_frames(3)
+	for i in 4:
+		assert_false(b.hold_tick(0.5), "refused while the home cell is occupied")
+	await wait_seconds(PushableBlock.FADE_TIME * 2.0 + 0.1)
+	assert_almost_eq(b.position.distance_to(pushed_at), 0.0, 0.01, "it stays put")
+	assert_true(b.pushed)

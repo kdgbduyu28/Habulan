@@ -166,3 +166,30 @@ func test_clearing_1_4_grants_shrine_key() -> void:
 	assert_true(s.upgrades.has("shrine_key"), "clearing 1-4 always leaves the shrine key owned")
 	_run("1-4", "clear").apply(s)
 	assert_true(s.upgrades.has("shrine_key"), "a replay keeps it")
+
+
+# --- Polish Task 3: spilled loot is banked when a run ends ---------------------------------------
+
+
+func test_uncollected_spill_banked_on_quit() -> void:
+	var level := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("dev-room", "totoy")
+	await wait_physics_frames(2)
+	var far := level.hero.global_position + Vector3(40, 0, 0)  # out of the pickup magnet's reach
+	level._spill({"gold": 7, "wood": 2}, far)
+	var spilled: Array = []
+	for obj in level.world.get_node("Objects").get_children():
+		if obj is Pickup and (obj as Pickup).marker_id == "":
+			spilled.append(obj)
+	assert_eq(spilled.size(), 2, "the chest's loot lies on the floor")
+	var gold_before := level.result.gold
+	var r := level.take_result("quit")
+	assert_not_null(r)
+	assert_eq(r.outcome, "quit")
+	assert_eq(r.gold, gold_before + 7, "the gold left lying is banked")
+	assert_eq(int(r.mats.get("wood", 0)), 2, "and the materials")
+	for p in spilled:
+		assert_true((p as Pickup).is_taken(), "collected into the result")
+	assert_null(level.result, "taken once")
+	assert_null(level.take_result("quit"), "a double press takes nothing")

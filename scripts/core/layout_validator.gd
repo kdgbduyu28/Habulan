@@ -31,6 +31,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 			if not l.is_walkable(at.x, at.y):
 				out.append("%s '%s' at [%d, %d] is not on a walkable cell"
 						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
+	_check_huts(l, out)
 	_check_encounters(l, out)
 	_check_source_cells(l, out)
 	_check_boss_rewards(l, out)
@@ -107,6 +108,26 @@ static func _check_main_path(l: LevelLayout, exits: Array, out: PackedStringArra
 			for id in heroes:
 				if not (((heroes[id] as Dictionary).solved as Dictionary).reached as Dictionary).has(c):
 					out.append("encounter '%s' enemy '%s' can't be reached by %s" % [eid, str(x), id])
+
+
+## A hut is solid (LevelBuilder gives it collision), so every cell it covers must be a wall cell.
+static func _check_huts(l: LevelLayout, out: PackedStringArray) -> void:
+	for m in l.markers_of("hut"):
+		var at := _cell_of(m)
+		if at.x < 0 or not _in_grid(l, at):
+			continue  # already reported by the parser
+		var hid := str((m as Dictionary).get("id", ""))
+		var sz := clampi(int((m as Dictionary).get("size", 1)), 1, 2)
+		for dr in sz:
+			for dc in sz:
+				var c := at + Vector2i(dc, dr)
+				if str(l.cell_at(c.x, c.y).get("piece", "")) != "wall":
+					out.append("hut '%s' covers walkable cell [%d, %d]" % [hid, c.x, c.y])
+
+
+## Whether `c` lies inside the grid's width and depth.
+static func _in_grid(l: LevelLayout, c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < l.width and c.y < l.depth
 
 
 ## A lever or spirit lantern post stands on a walkable or wall cell (never void or water).
