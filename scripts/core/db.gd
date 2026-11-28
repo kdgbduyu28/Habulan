@@ -86,6 +86,18 @@ static func dialogue() -> Dictionary:
 	return _table("dialogue")
 
 
+## Character looks (data/looks.json): id -> {model, hide: [mesh names], tint: {mesh name: hex},
+## idle?}. `model` is a file stem in assets/models/kaykit/adventurers/.
+static func looks() -> Dictionary:
+	return _table("looks")
+
+
+## One look, or {} when unknown.
+static func look(id: String) -> Dictionary:
+	var d: Variant = looks().get(id, {})
+	return d if d is Dictionary else {}
+
+
 static func enemy(id: String) -> Dictionary:
 	return enemies().get(id, {})
 
