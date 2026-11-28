@@ -22,6 +22,29 @@ const HUT_HEIGHT: float = 3.4
 const LANTERN_FLAME := Color("#ffb347")
 const LANTERN_UNLIT := Color("#3a3a3a")
 const SPIRIT_LIGHT := Color("#9fe8ff")
+## KayKit pieces (assets/models/kaykit/): forest pines (green night tint), dead trees 1 in 5.
+const PINES: PackedStringArray = [
+	"halloween/tree_pine_yellow_large.gltf", "halloween/tree_pine_yellow_medium.gltf",
+	"halloween/tree_pine_yellow_small.gltf",
+]
+const DEAD_TREES: PackedStringArray = [
+	"halloween/tree_dead_large.gltf", "halloween/tree_dead_medium.gltf", "halloween/tree_dead_small.gltf",
+]
+const PINE_TINT := Color("#3c6b47")
+const DEAD_TINT := Color("#8a8a9a")
+## A KayKit tree is scaled so it stands this tall (times the cell's seeded size), as the old
+## trunk + canopy did.
+const TREE_HEIGHT := 3.4
+const SHRINE_WALL := "dungeon/wall.gltf.glb"
+const SHRINE_FLOOR := "dungeon/floor_tile_large.gltf.glb"
+const HUT_WALL := Color("#7a5a3a")
+const HUT_ROOF := Color("#8a7a4a")
+const HUT_OVERHANG := 0.2
+const SHRINE_LIT := Color("#ffcf6a")
+
+## The MultiMesh group keys of the last build_geometry (tests read them; headless runs drop
+## MultiMesh transforms, so the builder's own groups are what is checked).
+static var last_groups: Dictionary = {}
 
 
 static func build(l: LevelLayout) -> Node3D:
@@ -181,7 +204,9 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 						water = WaterZone.new()
 						geometry.add_child(water)
 					water.add_cell(centre, fh, size)
+	last_groups = {}
 	for name in groups:
+		last_groups[name] = (groups[name].transforms as Array).size()
 		geometry.add_child(_multimesh_instance(str(name), groups[name], size))
 	for key in floor_tools:
 		var mi := MeshInstance3D.new()
@@ -241,6 +266,13 @@ static func _add_themed_floor(l: LevelLayout, tools: Dictionary, groups: Diction
 			centre + Vector3(-half, float(fh) - Kit.FLOOR_THICKNESS, -half),
 			centre + Vector3(half, float(fh), half), dy)
 	_add_pillar(groups, fh, centre, size)
+	if l.theme == "shrine":
+		# Dungeon floor tiles over the shrine's ground, just above its jitter.
+		var tile := Kit.model_mesh(SHRINE_FLOOR)
+		if tile != null:
+			var k := size / maxf(tile.get_aabb().size.x, 0.01)
+			_group_add_mesh(groups, "shrine_floor", tile,
+					Transform3D(Basis.IDENTITY.scaled(Vector3(k, k, k)), centre + Vector3(0, float(fh) + FLOOR_JITTER + 0.01, 0)))
 
 
 ## A forest wall cell: 2-3 cone trees (seeded), or a rock face where it borders floors of
@@ -249,13 +281,69 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 		centre: Vector3, size: float) -> void:
 	if l.theme == "shrine":
 		_group_add(groups, "stone_wall", "stone_wall", Transform3D(Basis.IDENTITY, centre))
+		_add_shrine_wall_faces(l, groups, col, row, centre, size)
 		return
 	if is_cliff(l, col, row):
 		_group_add(groups, "rock_face", "rock_face", Transform3D(Basis.IDENTITY, centre))
 		return
+	var pines := pine_transforms(l, col, row)
+	if pines.is_empty():
+		for t in tree_transforms(l, col, row):
+			_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
+			_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
+		return
+	for p in pines:
+		var rel := str((p as Array)[0])
+		_group_add_mesh(groups, rel.get_file().get_basename(), _tree_mesh(rel), (p as Array)[1])
+
+
+static func _tree_mesh(rel: String) -> Mesh:
+	return Kit.model_mesh(rel, "", DEAD_TINT if rel.contains("dead") else PINE_TINT)
+
+
+## [[model rel, Transform3D], ...] for wall cell (col, row): the same seeded spots, turns and
+## sizes as tree_transforms, each tree a KayKit pine (or a dead tree, 1 in 5) scaled to
+## TREE_HEIGHT x its size. [] when the models are missing (the cone trees stand in).
+static func pine_transforms(l: LevelLayout, col: int, row: int) -> Array:
+	var out: Array = []
+	var i := 0
 	for t in tree_transforms(l, col, row):
-		_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
-		_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
+		var trunk: Transform3D = (t as Array)[0]
+		var sc := trunk.basis.get_scale().x
+		var base := trunk.origin - Vector3(0, Kit.TREE_TRUNK_H * 0.5 * sc, 0)
+		var pick := scatter_rng(l, col, row, 50 + i)
+		i += 1
+		var list := DEAD_TREES if pick.randf() < 0.2 else PINES
+		var rel := list[pick.randi_range(0, list.size() - 1)]
+		var mesh := _tree_mesh(rel)
+		if mesh == null:
+			return []
+		var k := TREE_HEIGHT * sc / maxf(Kit.model_height(mesh), 0.01)
+		var basis := trunk.basis.orthonormalized().scaled(Vector3(k, k, k))
+		out.append([rel, Transform3D(basis, base)])
+	return out
+
+
+## KayKit dungeon wall panels on the faces of a shrine wall cell that border walkable cells,
+## just inside the stone block (the block stays for its top and collision is unchanged).
+static func _add_shrine_wall_faces(l: LevelLayout, groups: Dictionary, col: int, row: int,
+		centre: Vector3, size: float) -> void:
+	var wall := Kit.model_mesh(SHRINE_WALL)
+	if wall == null:
+		return
+	var ab := wall.get_aabb()
+	var kx := size / maxf(ab.size.x, 0.01)
+	var ky := Kit.WALL_HEIGHT / maxf(ab.size.y, 0.01)
+	var kz := 0.5 / maxf(ab.size.z, 0.01)
+	var half := size * 0.5
+	for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+		var dv: Vector2i = d
+		if not l.is_walkable(col + dv.x, row + dv.y):
+			continue
+		var out := Vector3(float(dv.x), 0.0, float(dv.y))
+		# The panel's thin axis is Z: turn it to face `out`.
+		var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(Vector3(kx, ky, kz))
+		_group_add_mesh(groups, "shrine_wall", wall, Transform3D(basis, centre + out * (half - 0.24)))
 
 
 ## True when the walkable cells around wall (col, row) (8 neighbours) stand at two or more
@@ -360,18 +448,30 @@ static func _group_add(groups: Dictionary, piece: String, key: String, t: Transf
 	(groups[key].transforms as Array).append(t)
 
 
+## A group drawing a KayKit `mesh` (its own toon surfaces, no override).
+static func _group_add_mesh(groups: Dictionary, key: String, mesh: Mesh, t: Transform3D) -> void:
+	if mesh == null:
+		return
+	if not groups.has(key):
+		groups[key] = {"piece": key, "mesh": mesh, "transforms": []}
+	(groups[key].transforms as Array).append(t)
+
+
 static func _multimesh_instance(key: String, group: Dictionary, size: float) -> MultiMeshInstance3D:
 	var piece: String = group.piece
 	var transforms: Array = group.transforms
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = Kit.mesh(piece, size)
+	var model: Variant = group.get("mesh")
+	mm.mesh = model if model is Mesh else Kit.mesh(piece, size)
 	mm.instance_count = transforms.size()
 	for i in transforms.size():
 		mm.set_instance_transform(i, transforms[i])
 	var inst := MultiMeshInstance3D.new()
 	inst.name = key
 	inst.multimesh = mm
+	if model is Mesh:
+		return inst  # KayKit surfaces carry their own toon materials
 	var colour_piece: String = "floor" if piece == "pillar" else piece
 	inst.material_override = Kit.water_material() if piece == "water" else Toon.material(Kit.color(colour_piece))
 	if piece == "water":
@@ -481,6 +581,7 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, dec
 			objects.add_child(obj)
 	if decor != null:
 		for key in decor_groups:
+			last_groups[key] = (decor_groups[key].transforms as Array).size()
 			decor.add_child(_multimesh_instance(str(key), decor_groups[key], l.cell))
 
 
@@ -502,17 +603,31 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			n.name = str(m.id)
 			n.position = pos
 			var lit := bool(m.get("lit", true))
-			n.add_child(_box_mesh(Vector3(0.1, 1.4, 0.1), Vector3(0, 0.7, 0), Color("#3e2f22")))
 			var flame := LANTERN_FLAME if lit else LANTERN_UNLIT
-			var cage := _box_mesh(Vector3(0.3, 0.35, 0.3), Vector3(0, 1.55, 0), flame)
-			cage.material_override = Toon.material(flame, true, flame if lit else Color.BLACK)
+			var model := Kit.model_mesh("halloween/lantern_standing.gltf")
+			var glow_y := 1.55
+			if model != null:
+				# The KayKit standing lantern, 1.2 m, with the flame glowing inside it.
+				var k := 1.2 / maxf(Kit.model_height(model), 0.01)
+				var mi := MeshInstance3D.new()
+				mi.name = "Model"
+				mi.mesh = model
+				mi.scale = Vector3.ONE * k
+				n.add_child(mi)
+				glow_y = 0.62
+			else:
+				n.add_child(_box_mesh(Vector3(0.1, 1.4, 0.1), Vector3(0, 0.7, 0), Color("#3e2f22")))
+			var cage := _box_mesh(Vector3(0.2, 0.24, 0.2) if model != null else Vector3(0.3, 0.35, 0.3),
+					Vector3(0, glow_y, 0), flame)
+			cage.name = "Flame"
+			cage.material_override = Toon.material(flame, model == null, flame if lit else Color.BLACK)
 			n.add_child(cage)
 			if lit:
 				var light := OmniLight3D.new()
 				light.light_color = LANTERN_FLAME
 				light.omni_range = 4.0
 				light.light_energy = 0.9
-				light.position = Vector3(0, 1.6, 0)
+				light.position = Vector3(0, glow_y + 0.05, 0)
 				n.add_child(light)
 			decor.add_child(n)
 		"hut":
@@ -522,17 +637,39 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			n.name = str(m.id)
 			n.position = pos + Vector3(float(sz - 1) * l.cell * 0.5, 0.0, float(sz - 1) * l.cell * 0.5)
 			n.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
-			n.add_child(_box_mesh(Vector3(fp, 2.2, fp), Vector3(0, 1.1, 0), Color("#5a4630")))
-			n.add_child(_box_mesh(Vector3(0.7, 1.3, 0.05), Vector3(0, 0.65, fp * 0.5 + 0.01), Color("#1b1410")))
-			var roof := MeshInstance3D.new()
-			var pm := PrismMesh.new()
-			pm.size = Vector3(fp * 1.15, 1.2, fp * 1.15)
-			roof.mesh = pm
-			roof.position = Vector3(0, 2.8, 0)
-			roof.material_override = Toon.material(Color("#3d2b1f"))
-			n.add_child(roof)
+			var walls := _box_mesh(Vector3(fp, 2.2, fp), Vector3(0, 1.1, 0), HUT_WALL)
+			walls.name = "Walls"
+			n.add_child(walls)
+			# Plank seams: thin darker bands round the walls.
+			for k in 3:
+				n.add_child(_box_mesh(Vector3(fp + 0.02, 0.04, fp + 0.02), Vector3(0, 0.55 + 0.55 * k, 0), HUT_WALL.darkened(0.3)))
+			var door := _box_mesh(Vector3(0.7, 1.3, 0.02), Vector3(0, 0.65, fp * 0.5 + 0.02), Color("#1b1410"))
+			door.name = "Door"
+			n.add_child(door)
+			n.add_child(make_hut_roof(fp))
 			n.add_child(make_hut_body(fp))
 			decor.add_child(n)
+		"fence":
+			var broken := bool(m.get("broken", false)) or rng.randf() < 0.3
+			var rel := "halloween/fence_broken.gltf" if broken else "halloween/fence.gltf"
+			var fm := Kit.model_mesh(rel)
+			if fm == null:
+				_group_add(groups, "decor_log", "decor_log",
+						Transform3D(Basis(Vector3.UP, _dir_yaw(m)) * Basis(Vector3(0, 0, 1), PI / 2.0), pos + Vector3(0, 0.22, 0)))
+				return
+			var k := l.cell / maxf(fm.get_aabb().size.x, 0.01)
+			_group_add_mesh(groups, "fence_" + rel.get_file().get_basename(), fm,
+					Transform3D(Basis(Vector3.UP, _dir_yaw(m)).scaled(Vector3(k, k, k)), pos))
+		"grave":
+			var rel := "halloween/grave_A.gltf" if rng.randf() < 0.5 else "halloween/gravestone.gltf"
+			var gm := Kit.model_mesh(rel)
+			if gm == null:
+				_group_add(groups, "decor_rock", "decor_rock", Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.15, 0)))
+				return
+			var k := 0.5 * float(m.get("scale", 1.0))
+			var yaw := _dir_yaw(m) + rng.randf_range(-0.2, 0.2)
+			_group_add_mesh(groups, "grave_" + rel.get_file().get_basename(), gm,
+					Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), pos))
 		"shrine_stone":
 			var n := Node3D.new()
 			n.name = str(m.id)
@@ -542,6 +679,31 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			glow.material_override = Toon.material(SPIRIT_LIGHT, false, SPIRIT_LIGHT)
 			n.add_child(glow)
 			decor.add_child(n)
+
+
+## The yaw for a decor marker's `dir` (n/e/s/w) or `facing` (degrees).
+static func _dir_yaw(m: Dictionary) -> float:
+	var d := str(m.get("dir", ""))
+	if d != "":
+		return float(RAMP_YAW.get(d, 0.0))
+	return deg_to_rad(float(m.get("facing", 0.0)))
+
+
+## A hut's nipa roof: a 4-sided thatch pyramid overhanging the walls by HUT_OVERHANG.
+static func make_hut_roof(fp: float) -> MeshInstance3D:
+	var roof := MeshInstance3D.new()
+	roof.name = "Roof"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = (fp * 0.5 + HUT_OVERHANG) * sqrt(2.0)
+	cm.height = 1.3
+	cm.radial_segments = 4
+	cm.rings = 1
+	roof.mesh = cm
+	roof.rotation.y = PI / 4.0  # square to the walls
+	roof.position = Vector3(0, 2.2 + 0.65, 0)
+	roof.material_override = Toon.material(HUT_ROOF)
+	return roof
 
 
 ## A hut's solid box over its footprint `fp` (m), on the world and camera_block layers.
@@ -654,7 +816,8 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 		"checkpoint":
 			var cp := Checkpoint.new()
 			cp.marker_id = str(m.id)
-			_area_shell(cp, size, Color("#e0a526"))
+			var shrine := cp.build_visual()
+			_area_shell(cp, size, Color("#e0a526"), not shrine)
 			return cp
 		"exit":
 			var ex := LevelExit.new()
@@ -678,7 +841,7 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 
 
 ## Area3D shell on the interact layer, with a small visible marker mesh.
-static func _area_shell(area: Area3D, size: float, colour: Color) -> void:
+static func _area_shell(area: Area3D, size: float, colour: Color, with_marker := true) -> void:
 	area.collision_layer = LAYER_INTERACT
 	area.collision_mask = MASK_HERO
 	var cs := CollisionShape3D.new()
@@ -687,7 +850,8 @@ static func _area_shell(area: Area3D, size: float, colour: Color) -> void:
 	cs.shape = box
 	cs.position = Vector3(0, 1.0, 0)
 	area.add_child(cs)
-	area.add_child(_box_mesh(Vector3(0.3, 1.2, 0.3), Vector3(0, 0.6, 0), colour))
+	if with_marker:
+		area.add_child(_box_mesh(Vector3(0.3, 1.2, 0.3), Vector3(0, 0.6, 0), colour))
 
 
 ## Hurtbox (team "enemy", so hero hitboxes and shots reach it) with a box shape, for puzzle

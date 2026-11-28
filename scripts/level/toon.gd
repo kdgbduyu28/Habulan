@@ -33,10 +33,10 @@ static func material(color: Color, outline := true, emission := Color.BLACK) -> 
 
 ## A toon material that samples `tex` (a KayKit palette texture) times `tint`. Cached per
 ## (texture, tint, outline). A null texture gives the flat `material(tint, outline)`.
-static func textured(tex: Texture2D, tint := Color.WHITE, outline := true) -> ShaderMaterial:
+static func textured(tex: Texture2D, tint := Color.WHITE, outline := true, emission := Color.BLACK) -> ShaderMaterial:
 	if tex == null:
-		return material(tint, outline)
-	var key := "tex:%d|%s|%s" % [tex.get_instance_id(), tint.to_html(true), str(outline)]
+		return material(tint, outline, emission)
+	var key := "tex:%d|%s|%s|%s" % [tex.get_instance_id(), tint.to_html(true), str(outline), emission.to_html(true)]
 	if _cache.has(key):
 		return _cache[key]
 	var m := ShaderMaterial.new()
@@ -44,6 +44,7 @@ static func textured(tex: Texture2D, tint := Color.WHITE, outline := true) -> Sh
 	m.set_shader_parameter("albedo", tint)
 	m.set_shader_parameter("albedo_tex", tex)
 	m.set_shader_parameter("use_tex", true)
+	m.set_shader_parameter("emission", emission)
 	if outline:
 		m.next_pass = outline_material()
 	_cache[key] = m

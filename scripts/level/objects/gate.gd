@@ -18,6 +18,7 @@ const MASK_OCCUPANTS := 2 | 4  # hero and enemy bodies
 const MASK_WORLD := 1  # PushableBlocks live on the world layer
 ## A bridge-style gate sinks this far below its cell while closed.
 const BRIDGE_SINK := 0.8
+const BARS_MODEL := "dungeon/wall_gated.gltf.glb"
 
 var marker_id := ""
 var mode := "all"
@@ -79,8 +80,27 @@ func setup(m: Dictionary, size: float) -> void:
 		cs.shape = box
 		cs.position = Vector3(0, HEIGHT * 0.5, 0)
 		add_child(cs)
-		add_child(LevelBuilder.box_mesh(Vector3(size * 0.98, HEIGHT, size * 0.98), Vector3(0, HEIGHT * 0.5, 0), COLOR))
+		_add_bars(size)
 	_probe.size = Vector3(size * 0.98, HEIGHT - 0.4, size * 0.98)
+
+
+## A wall gate's look: KayKit gated-wall panels on its four sides (bars from any approach), or
+## the placeholder block when the model is missing. They move with the gate.
+func _add_bars(size: float) -> void:
+	var panel := Kit.model_mesh(BARS_MODEL)
+	if panel == null:
+		add_child(LevelBuilder.box_mesh(Vector3(size * 0.98, HEIGHT, size * 0.98), Vector3(0, HEIGHT * 0.5, 0), COLOR))
+		return
+	var ab := panel.get_aabb()
+	var scale_v := Vector3(size * 0.98 / maxf(ab.size.x, 0.01), HEIGHT / maxf(ab.size.y, 0.01), 0.4 / maxf(ab.size.z, 0.01))
+	for i in 4:
+		var yaw := PI * 0.5 * float(i)
+		var out := Vector3(sin(yaw), 0.0, cos(yaw))
+		var mi := MeshInstance3D.new()
+		mi.name = "Bars%d" % i
+		mi.mesh = panel
+		mi.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale_v), out * (size * 0.5 - 0.2))
+		add_child(mi)
 
 
 ## The builder sets `position` (the cell's floor top) before the gate enters the tree.

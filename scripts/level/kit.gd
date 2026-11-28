@@ -35,6 +35,54 @@ const COLORS: Dictionary = {
 
 static var _meshes: Dictionary = {}
 static var _shapes: Dictionary = {}
+static var _models: Dictionary = {}
+
+const MODEL_DIR := "res://assets/models/kaykit/"
+## The forest night tint multiplied into the KayKit palettes (World 1's moonlit look).
+const NIGHT_TINT := Color("#c8d0e0")
+
+
+## A mesh from a KayKit glTF scene, `rel` under assets/models/kaykit/ (e.g.
+## "halloween/fence.gltf", "dungeon/wall.gltf.glb"): the MeshInstance3D named `mesh_node`, or the
+## first one. Its surfaces get Toon.textured(palette texture, `tint`). The node's own transform
+## is not applied (callers place the mesh). Cached per (rel, mesh_node, tint); an unknown path or
+## node returns null with no error, and callers fall back to their placeholder mesh.
+static func model_mesh(rel: String, mesh_node := "", tint := NIGHT_TINT) -> Mesh:
+	var key := "%s|%s|%s" % [rel, mesh_node, tint.to_html(true)]
+	if _models.has(key):
+		return _models[key]
+	var path := MODEL_DIR + rel
+	var out: Mesh = null
+	if ResourceLoader.exists(path):
+		var packed := load(path) as PackedScene
+		if packed != null:
+			var inst := packed.instantiate()
+			var found: MeshInstance3D = null
+			for n in inst.find_children("*", "MeshInstance3D", true, false):
+				if mesh_node == "" or str(n.name) == mesh_node:
+					found = n as MeshInstance3D
+					break
+			if inst is MeshInstance3D and found == null and (mesh_node == "" or str(inst.name) == mesh_node):
+				found = inst as MeshInstance3D
+			var m: ArrayMesh = null
+			if found != null and found.mesh is ArrayMesh:
+				m = found.mesh.duplicate() as ArrayMesh
+			if m != null:
+				for i in m.get_surface_count():
+					var src := found.get_active_material(i)
+					var tex: Texture2D = null
+					if src is BaseMaterial3D:
+						tex = (src as BaseMaterial3D).albedo_texture
+					m.surface_set_material(i, Toon.textured(tex, tint))
+				out = m
+			inst.free()
+	_models[key] = out
+	return out
+
+
+## The local AABB height of a model mesh (0 for null): callers scale KayKit pieces to fit.
+static func model_height(m: Mesh) -> float:
+	return m.get_aabb().size.y if m != null else 0.0
 
 
 static func color(piece: String) -> Color:

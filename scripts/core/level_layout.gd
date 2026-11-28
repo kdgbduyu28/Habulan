@@ -11,13 +11,13 @@ const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl", "bridge
 ## (the forest look with stone walls and a roof).
 const THEMES: PackedStringArray = ["dev", "forest", "shrine"]
 ## Decoration markers: built by LevelBuilder, ignored by the validator (beyond being in the grid).
-const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone"]
+const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave"]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 const MARKER_TYPES: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "camera_volume",
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
-	"lantern", "hut", "rock", "log", "shrine_stone",
+	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave",
 	"npc", "quest_item", "trap", "secret",
 	"spirit_lantern_post", "key_item", "lever", "encounter",
 ]

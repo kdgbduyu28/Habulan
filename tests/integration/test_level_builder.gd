@@ -181,12 +181,15 @@ func test_forest_walls_use_multimesh() -> void:
 	var l := _forest()
 	var root := _build(l)
 	var mmis := _scatter_mmis(root)
-	assert_lte(mmis.size(), 6, "trees and rocks are batched per mesh type")
+	assert_lte(mmis.size(), 9, "trees and rocks are batched per mesh type")
 	var names: Array = []
+	var trees := 0
 	for n in mmis:
 		names.append(str(n.name))
-	assert_has(names, "tree_canopy")
-	assert_has(names, "tree_trunk")
+		if str(n.name).begins_with("tree_pine") or str(n.name).begins_with("tree_dead"):
+			trees += (n as MultiMeshInstance3D).multimesh.instance_count
+	assert_true(names.any(func(x: String) -> bool: return x.begins_with("tree_pine")), "KayKit pines")
+	assert_does_not_have(names, "tree_canopy", "no placeholder cones")
 	assert_has(names, "rock_face", "walls between floors of two heights read as rock")
 	assert_has(names, "decor_rock")
 	assert_has(names, "decor_log")
@@ -200,10 +203,9 @@ func test_forest_walls_use_multimesh() -> void:
 				walls += 1
 				if LevelBuilder.is_cliff(l, c, r):
 					cliffs += 1
-	var canopy := root.get_node("Geometry/tree_canopy") as MultiMeshInstance3D
 	var rocks := root.get_node("Geometry/rock_face") as MultiMeshInstance3D
 	assert_eq(rocks.multimesh.instance_count, cliffs)
-	assert_between(canopy.multimesh.instance_count, (walls - cliffs) * 2, (walls - cliffs) * 3, "2-3 trees per wall cell")
+	assert_between(trees, (walls - cliffs) * 2, (walls - cliffs) * 3, "2-3 trees per wall cell")
 	# No per-tree nodes: Geometry holds only batched meshes, bodies, areas and a few planes.
 	var meshes := 0
 	for n in root.get_node("Geometry").get_children():
@@ -249,24 +251,33 @@ func test_hut_has_collision() -> void:
 
 
 func test_forest_theme_is_deterministic() -> void:
-	var a := _build(_forest())
-	var b := _build(_forest())
-	var ma := (a.get_node("Geometry/tree_canopy") as MultiMeshInstance3D).multimesh
-	var mb := (b.get_node("Geometry/tree_canopy") as MultiMeshInstance3D).multimesh
-	assert_eq(ma.instance_count, mb.instance_count)
+	# The builder's own transforms (headless MultiMeshes drop theirs).
+	var la := _forest()
+	var lb := _forest()
+	var lc := _forest(999)
 	var same := true
-	for i in ma.instance_count:
-		if not ma.get_instance_transform(i).is_equal_approx(mb.get_instance_transform(i)):
-			same = false
+	var differs := false
+	for r in la.depth:
+		for c in la.width:
+			if la.cell_at(c, r).get("piece", "") != "wall":
+				continue
+			var ta := LevelBuilder.pine_transforms(la, c, r)
+			var tb := LevelBuilder.pine_transforms(lb, c, r)
+			var tc := LevelBuilder.pine_transforms(lc, c, r)
+			if ta.size() != tb.size():
+				same = false
+			else:
+				for i in ta.size():
+					if str(ta[i][0]) != str(tb[i][0]) or not (ta[i][1] as Transform3D).is_equal_approx(tb[i][1]):
+						same = false
+			if ta.size() != tc.size():
+				differs = true
+			else:
+				for i in ta.size():
+					if not (ta[i][1] as Transform3D).is_equal_approx(tc[i][1]):
+						differs = true
 	assert_true(same, "the same seed gives the same tree transforms")
 	var l := _forest()
 	assert_eq(LevelBuilder.corner_jitter(l, 3, 2, 0), LevelBuilder.corner_jitter(_forest(), 3, 2, 0), "floor jitter too")
 	assert_between(LevelBuilder.corner_jitter(l, 3, 2, 0), -LevelBuilder.FLOOR_JITTER, LevelBuilder.FLOOR_JITTER)
-	var c := _build(_forest(999))
-	var mc := (c.get_node("Geometry/tree_canopy") as MultiMeshInstance3D).multimesh
-	var differs := mc.instance_count != ma.instance_count
-	if not differs:
-		for i in ma.instance_count:
-			if not ma.get_instance_transform(i).is_equal_approx(mc.get_instance_transform(i)):
-				differs = true
 	assert_true(differs, "another seed scatters differently")

@@ -120,7 +120,11 @@
 		{"id": "arena_log", "type": "log", "at": [55, 18]},
 		{"id": "yard_lamp", "type": "lantern", "lit": true, "at": [59, 3]},
 		{"id": "yard_stone", "type": "shrine_stone", "at": [60, 2]},
-		{"id": "path_lamp", "type": "lantern", "lit": false, "at": [5, 4]}
+		{"id": "path_lamp", "type": "lantern", "lit": false, "at": [5, 4]},
+		{"id": "garden_fence_a", "type": "fence", "dir": "n", "at": [18, 34]},
+		{"id": "garden_fence_b", "type": "fence", "dir": "n", "at": [20, 34]},
+		{"id": "garden_fence_c", "type": "fence", "dir": "n", "broken": true, "at": [22, 34]},
+		{"id": "garden_fence_d", "type": "fence", "dir": "n", "at": [37, 34]}
 	],
 	"links": [["rope_nene", "gate_nene"], ["nest", "key_gate"], ["sw_short", "gate_short"]]
 }

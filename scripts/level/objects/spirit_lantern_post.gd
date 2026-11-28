@@ -15,6 +15,9 @@ const KINDLE_MOVE := 0.5
 const FLAME_COLOR := Color("#ffb347")
 const UNLIT_COLOR := Color("#3a3a3a")
 const WOOD := Color("#3e2f22")
+const POST_MODEL := "halloween/post_lantern.gltf"
+## How far (model units) the KayKit post's arm reaches toward +Z: where its lantern hangs.
+const POST_ARM := 1.0
 
 ## Read by Wisp: how far this light reaches.
 var light_radius := LIGHT_RADIUS
@@ -44,8 +47,20 @@ class KindleArea extends Area3D:
 func setup(m: Dictionary) -> void:
 	marker_id = str(m.get("id", ""))
 	add_to_group("spirit_lantern_post")
-	add_child(LevelBuilder.box_mesh(Vector3(0.18, POST_H, 0.18), Vector3(0, POST_H * 0.5, 0), WOOD))
-	add_child(LevelBuilder.box_mesh(Vector3(0.6, 0.08, 0.08), Vector3(0, POST_H - 0.05, 0), WOOD))
+	var post := Kit.model_mesh(POST_MODEL, "post_lantern")
+	if post != null:
+		# The KayKit lantern post; its arm reaches over the glowing cage, which hangs at the
+		# post's axis as before.
+		var k := (POST_H + 0.5) / maxf(Kit.model_height(post), 0.01)
+		var mi := MeshInstance3D.new()
+		mi.name = "Model"
+		mi.mesh = post
+		mi.scale = Vector3.ONE * k
+		mi.position = Vector3(0, 0, -POST_ARM * k)
+		add_child(mi)
+	else:
+		add_child(LevelBuilder.box_mesh(Vector3(0.18, POST_H, 0.18), Vector3(0, POST_H * 0.5, 0), WOOD))
+		add_child(LevelBuilder.box_mesh(Vector3(0.6, 0.08, 0.08), Vector3(0, POST_H - 0.05, 0), WOOD))
 	_cage = LevelBuilder.box_mesh(Vector3(0.42, 0.5, 0.42), Vector3(0, POST_H + 0.25, 0), UNLIT_COLOR)
 	add_child(_cage)
 	_flame = Torch.flame_mesh(0.16)

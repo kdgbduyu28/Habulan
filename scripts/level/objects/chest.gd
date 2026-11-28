@@ -13,6 +13,10 @@ const TRIM := Color("#e0a526")
 const LID_TIME := 0.35
 const SPILL_RADIUS := 0.9
 const SPILL_ARM := 0.3
+const MODEL := "dungeon/chest.glb"
+const MODEL_SCALE := 0.5
+## The KayKit lid node's hinge (model units).
+const LID_HINGE := Vector3(0.0, 0.5, -0.56)
 
 var marker_id := ""
 var contents: Dictionary = {}
@@ -45,13 +49,29 @@ func setup(m: Dictionary) -> void:
 	cs.shape = box
 	cs.position = Vector3(0, 0.4, 0)
 	add_child(cs)
-	add_child(LevelBuilder.box_mesh(Vector3(0.8, 0.45, 0.5), Vector3(0, 0.225, 0), COLOR))
 	_lid_pivot = Node3D.new()
 	_lid_pivot.name = "Lid"
-	_lid_pivot.position = Vector3(0, 0.45, -0.25)  # hinged at the back edge
-	add_child(_lid_pivot)
-	_lid_pivot.add_child(LevelBuilder.box_mesh(Vector3(0.84, 0.14, 0.54), Vector3(0, 0.07, 0.25), COLOR.darkened(0.15)))
-	_lid_pivot.add_child(LevelBuilder.box_mesh(Vector3(0.12, 0.16, 0.06), Vector3(0, 0.0, 0.52), TRIM))
+	var body_mesh := Kit.model_mesh(MODEL, "chest")
+	var lid_mesh := Kit.model_mesh(MODEL, "chest_lid")
+	if body_mesh != null and lid_mesh != null:
+		# KayKit dungeon chest at MODEL_SCALE: the lid is its own mesh, hinged at the back.
+		var body := MeshInstance3D.new()
+		body.name = "Model"
+		body.mesh = body_mesh
+		body.scale = Vector3.ONE * MODEL_SCALE
+		add_child(body)
+		_lid_pivot.position = LID_HINGE * MODEL_SCALE
+		add_child(_lid_pivot)
+		var lid := MeshInstance3D.new()
+		lid.mesh = lid_mesh
+		lid.scale = Vector3.ONE * MODEL_SCALE
+		_lid_pivot.add_child(lid)
+	else:
+		add_child(LevelBuilder.box_mesh(Vector3(0.8, 0.45, 0.5), Vector3(0, 0.225, 0), COLOR))
+		_lid_pivot.position = Vector3(0, 0.45, -0.25)  # hinged at the back edge
+		add_child(_lid_pivot)
+		_lid_pivot.add_child(LevelBuilder.box_mesh(Vector3(0.84, 0.14, 0.54), Vector3(0, 0.07, 0.25), COLOR.darkened(0.15)))
+		_lid_pivot.add_child(LevelBuilder.box_mesh(Vector3(0.12, 0.16, 0.06), Vector3(0, 0.0, 0.52), TRIM))
 	if hidden:
 		add_to_group("hidden")
 		_set_shown(false)

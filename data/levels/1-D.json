@@ -132,7 +132,12 @@
 		{"id": "gal_lamp_b", "type": "lantern", "lit": false, "at": [43, 26]},
 		{"id": "gal_stone", "type": "shrine_stone", "at": [43, 38]},
 		{"id": "door_lamp_a", "type": "lantern", "lit": true, "at": [39, 40]},
-		{"id": "door_lamp_b", "type": "lantern", "lit": true, "at": [41, 40]}
+		{"id": "door_lamp_b", "type": "lantern", "lit": true, "at": [41, 40]},
+		{"id": "approach_grave_a", "type": "grave", "facing": 180, "at": [20, 46]},
+		{"id": "approach_grave_b", "type": "grave", "facing": 180, "at": [27, 46]},
+		{"id": "approach_grave_c", "type": "grave", "facing": 90, "at": [20, 44]},
+		{"id": "approach_grave_d", "type": "grave", "facing": -90, "at": [27, 44]},
+		{"id": "approach_fence", "type": "fence", "dir": "n", "broken": true, "at": [24, 46]}
 	],
 	"links": [["sw_split", "gate_split"], ["root_lever", "root_gate"], ["root_plate", "root_gate"], ["gal_plate", "gal_gate"], ["gal_switch", "gal_gate"], ["gal_brazier", "gal_fire"], ["rope_nene", "gate_nene"]]
 }

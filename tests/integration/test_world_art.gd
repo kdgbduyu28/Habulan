@@ -1,0 +1,80 @@
+extends GutTest
+## Art pass Task 5: World 1 dressed with KayKit pieces (Kit.model_mesh). Builds layouts without
+## adding them to the tree; the roots are freed after each test.
+
+var _roots: Array[Node] = []
+
+
+func after_each() -> void:
+	for r in _roots:
+		if is_instance_valid(r):
+			r.free()
+	_roots.clear()
+
+
+func _build(id: String) -> Node3D:
+	var root := LevelBuilder.build(LevelLayout.parse(Db.level(id)))
+	_roots.append(root)
+	return root
+
+
+func test_model_mesh_loads_and_caches() -> void:
+	var m := Kit.model_mesh("halloween/tree_pine_yellow_large.gltf")
+	assert_not_null(m, "a KayKit mesh")
+	assert_same(Kit.model_mesh("halloween/tree_pine_yellow_large.gltf"), m, "cached")
+	assert_not_null(m.surface_get_material(0) as ShaderMaterial)
+	assert_eq((m.surface_get_material(0) as ShaderMaterial).shader, Toon.TOON_SHADER, "on the toon shader")
+	assert_null(Kit.model_mesh("halloween/no_such_piece.gltf"), "a bad path is null, no error")
+	assert_null(Kit.model_mesh("halloween/fence.gltf", "NoSuchNode"), "and so is a bad node")
+	assert_not_null(Kit.model_mesh("dungeon/chest.glb", "chest_lid"), "a named node")
+
+
+func test_forest_walls_use_pines() -> void:
+	_build("1-1")
+	var keys: Array = LevelBuilder.last_groups.keys()
+	var pines := 0
+	for k in keys:
+		if str(k).begins_with("tree_pine") or str(k).begins_with("tree_dead"):
+			pines += int(LevelBuilder.last_groups[k])
+	assert_gt(pines, 100, "the forest walls are KayKit trees")
+	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("tree_pine")), "pines")
+	assert_false(keys.has("tree_canopy"), "no placeholder cones left")
+	assert_false(keys.has("tree_trunk"))
+	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("fence_")), "the camp fences")
+
+
+func test_hut_visual_has_roof() -> void:
+	var root := _build("1-4")
+	var hut := root.get_node_or_null("Decor/hut_lola")
+	assert_not_null(hut)
+	var roof := hut.get_node_or_null("Roof") as MeshInstance3D
+	assert_not_null(roof, "a nipa roof")
+	assert_eq((roof.mesh as CylinderMesh).radial_segments, 4, "four-sided")
+	assert_not_null(hut.get_node_or_null("HutBody"), "collision unchanged")
+	assert_not_null(hut.get_node_or_null("Door"))
+
+
+func test_checkpoint_shrine_mesh() -> void:
+	var root := _build("1-1")
+	var cp := root.get_node("Objects/cp1") as Checkpoint
+	assert_not_null(cp.shrine(), "the checkpoint is a candle shrine")
+	assert_same(cp.shrine().mesh, Kit.model_mesh(Checkpoint.SHRINE))
+	assert_null(cp.shrine().material_override)
+	cp.activate()
+	var mat := cp.shrine().material_override as ShaderMaterial
+	assert_not_null(mat, "lit when reached")
+	assert_gt((mat.get_shader_parameter("emission") as Color).r, 0.1, "the candles glow")
+
+
+func test_shrine_theme_uses_dungeon_pieces() -> void:
+	_build("1-D")
+	var keys: Array = LevelBuilder.last_groups.keys()
+	assert_true(keys.has("shrine_wall"), "dungeon wall panels")
+	assert_true(keys.has("shrine_floor"), "dungeon floor tiles")
+	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("grave_")), "graves on the approach")
+
+
+func test_world1_validates() -> void:
+	for id in ["1-1", "1-2", "1-3", "1-4", "1-B", "1-D"]:
+		var errors := LayoutValidator.validate(LevelLayout.parse(Db.level(id)))
+		assert_eq(errors.size(), 0, "%s: %s" % [id, ", ".join(errors)])

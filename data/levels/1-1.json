@@ -119,7 +119,10 @@
 		{"id": "clear_rock_a", "type": "rock", "scale": 1.6, "at": [11, 22]},
 		{"id": "clear_rock_b", "type": "rock", "scale": 1.2, "at": [15, 28]},
 		{"id": "clear_log", "type": "log", "at": [8, 29]},
-		{"id": "exit_lamp", "type": "lantern", "lit": true, "at": [3, 25]}
+		{"id": "exit_lamp", "type": "lantern", "lit": true, "at": [3, 25]},
+		{"id": "camp_fence_a", "type": "fence", "dir": "n", "at": [3, 9]},
+		{"id": "camp_fence_b", "type": "fence", "dir": "n", "at": [5, 9]},
+		{"id": "camp_fence_c", "type": "fence", "dir": "n", "broken": true, "at": [8, 9]}
 	],
 	"links": [["plate_glade", "gate_glade"], ["rope_nene", "gate_nene"]]
 }

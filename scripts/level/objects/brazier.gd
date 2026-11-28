@@ -11,6 +11,7 @@ const FLAME := Color("#ff9a3c")
 const REACH := 1.2
 const BOWL_Y := 1.0
 const MASK_INTERACT := 32
+const MODEL := "dungeon/torch.gltf.glb"
 
 var marker_id := ""
 var lit := false
@@ -22,16 +23,28 @@ var _sensor: Area3D = null
 
 func setup(m: Dictionary) -> void:
 	marker_id = str(m.get("id", ""))
-	add_child(LevelBuilder.box_mesh(Vector3(0.2, BOWL_Y - 0.15, 0.2), Vector3(0, (BOWL_Y - 0.15) * 0.5, 0), COLOR))
-	var bowl := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.45
-	cm.bottom_radius = 0.25
-	cm.height = 0.3
-	bowl.mesh = cm
-	bowl.position = Vector3(0, BOWL_Y, 0)
-	bowl.material_override = Toon.material(COLOR)
-	add_child(bowl)
+	var model := Kit.model_mesh(MODEL)
+	if model != null:
+		# The KayKit dungeon torch stand, its cup at BOWL_Y.
+		var ab := model.get_aabb()
+		var k := (BOWL_Y + 0.1) / maxf(ab.size.y, 0.01)
+		var mi := MeshInstance3D.new()
+		mi.name = "Model"
+		mi.mesh = model
+		mi.scale = Vector3.ONE * k
+		mi.position = Vector3(0, -ab.position.y * k, 0)
+		add_child(mi)
+	else:
+		add_child(LevelBuilder.box_mesh(Vector3(0.2, BOWL_Y - 0.15, 0.2), Vector3(0, (BOWL_Y - 0.15) * 0.5, 0), COLOR))
+		var bowl := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.45
+		cm.bottom_radius = 0.25
+		cm.height = 0.3
+		bowl.mesh = cm
+		bowl.position = Vector3(0, BOWL_Y, 0)
+		bowl.material_override = Toon.material(COLOR)
+		add_child(bowl)
 	_flame = Torch.flame_mesh(0.3)
 	_flame.position = Vector3(0, BOWL_Y + 0.3, 0)
 	add_child(_flame)
