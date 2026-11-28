@@ -116,3 +116,29 @@ func test_1_2_validates() -> void:
 
 func test_1_2_builds() -> void:
 	await _builds("1-2")
+
+
+# --- 1-3 Lantern Clearing ----------------------------------------------------------------------
+
+func test_1_3_validates() -> void:
+	var l := _validates("1-3", OUTDOOR, Vector2i(3, 5),
+			{"root_husk": 3, "lantern_wisp": 2, "root_husk_elite": 1})
+	var posts := l.markers_of("spirit_lantern_post")
+	assert_eq(posts.size(), 3, "three spirit lantern posts")
+	var gate := l.marker("gate_exit")
+	assert_eq(str(gate.get("mode", "")), "all", "the exit gate needs all three")
+	var linked := 0
+	for link in l.links:
+		if str(link[1]) == "gate_exit":
+			linked += 1
+	assert_eq(linked, 3)
+	var elite := l.marker("elite_husk")
+	assert_true(bool(elite.get("elite", false)), "the elite big husk")
+	var falls := l.marker("hid_falls")
+	assert_eq(str(falls.get("style", "")), "waterfall")
+	assert_eq(str(l.marker("sec_waterfall_shrine").get("type", "")), "secret")
+	assert_eq(l.markers_of("trail").size(), 1, "the spirit-light trail toward the exit")
+
+
+func test_1_3_builds() -> void:
+	await _builds("1-3")
