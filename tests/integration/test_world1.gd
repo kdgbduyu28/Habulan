@@ -1,0 +1,89 @@
+extends GutTest
+## Plan 4 Tasks 7-12: the six World 1 layouts. Each `test_<id>_validates` asserts 0 validator
+## errors (extras required), the checkpoint count, a hero-only extra per hero, the enemies the
+## level must hold and the size limit. Each `test_<id>_builds` loads the level scene on a fresh
+## save (intro marked seen, since an intro pauses the tree).
+
+const OUTDOOR := Vector2i(64, 40)
+
+var level: Level
+var _real_save: SaveGame = null
+
+
+func after_each() -> void:
+	get_tree().paused = false
+	if _real_save != null:
+		Game.save = _real_save
+		_real_save = null
+
+
+## Shared checks. `enemies` is {kind: minimum count}.
+func _validates(id: String, size: Vector2i, cps: Vector2i, enemies: Dictionary) -> LevelLayout:
+	var l := LevelLayout.parse(Db.level(id))
+	assert_eq(l.id, id, "%s loads" % id)
+	assert_true(l.extras_required, "%s demands extras" % id)
+	var errors := LayoutValidator.validate(l)
+	assert_eq(errors.size(), 0, "%s validator errors: %s" % [id, ", ".join(errors)])
+	var n := l.markers_of("checkpoint").size()
+	assert_between(n, cps.x, cps.y, "%s has %d checkpoints" % [id, n])
+	for hero in Db.HERO_IDS:
+		var found := 0
+		for m in l.markers_of("extra"):
+			if str((m as Dictionary).get("hero", "")) == hero:
+				found += 1
+		assert_gt(found, 0, "%s has an extra for %s" % [id, hero])
+	var counts: Dictionary = {}
+	for m in l.markers_of("enemy"):
+		var k := str((m as Dictionary).get("kind", "forest_imp"))
+		counts[k] = int(counts.get(k, 0)) + 1
+	for k in enemies:
+		assert_true(int(counts.get(k, 0)) >= int(enemies[k]),
+				"%s has at least %d %s (found %d)" % [id, int(enemies[k]), k, int(counts.get(k, 0))])
+	assert_true(l.width <= size.x and l.depth <= size.y,
+			"%s is %dx%d, limit %dx%d" % [id, l.width, l.depth, size.x, size.y])
+	assert_eq(l.theme, "forest", "%s uses the forest theme" % id)
+	assert_false(str(l.data.get("notes", "")).is_empty(), "%s has route notes" % id)
+	return l
+
+
+func _builds(id: String) -> void:
+	_real_save = Game.save
+	Game.save = SaveGame.new()
+	var intro := str(Db.level(id).get("intro_dialogue", ""))
+	if intro != "":
+		Game.save.seen[intro] = true
+	level = (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level(id, "totoy")
+	await wait_physics_frames(2)
+	assert_eq(level.layout.id, id)
+	assert_not_null(level.hero, "%s spawns the hero" % id)
+	assert_null(level.dialogue_box, "%s: no intro over a save that has seen it" % id)
+
+
+# --- 1-1 Old Footpath --------------------------------------------------------------------------
+
+func test_1_1_validates() -> void:
+	var l := _validates("1-1", OUTDOOR, Vector2i(3, 5), {"forest_imp": 10, "root_husk": 1})
+	assert_eq(str(l.data.get("intro_dialogue", "")), "intro_1_1")
+	assert_true(Db.dialogue().has("intro_1_1"), "the intro exists")
+	var npc := l.marker("ermitanyo")
+	assert_eq(str(npc.get("type", "")), "npc", "Ermitanyo is at the starting camp")
+	assert_true(Db.dialogue().has(str(npc.get("dialogue", ""))), "Ermitanyo has lines")
+	assert_eq(str(l.marker("sec_folklore_1").get("type", "")), "folklore", "the folklore page")
+	assert_true(bool(l.marker("sec_folklore_1").get("secret", false)), "the page counts as a secret")
+	assert_true(Db.folklore().has(str(l.marker("sec_folklore_1").get("page", ""))), "a real page")
+	var crawl := 0
+	for r in l.depth:
+		for col in l.width:
+			if str(l.cell_at(col, r).get("piece", "")) == "crawl":
+				crawl += 1
+	assert_gt(crawl, 0, "a crawl gap")
+	assert_eq(l.markers_of("block").size(), 1, "the push block")
+	var enc := l.marker("ambush")
+	assert_eq((enc.get("enemies", []) as Array).size(), 5, "4 imps + 1 husk in the clearing")
+	assert_eq((enc.get("gates", []) as Array).size(), 2, "the clearing's gates close")
+
+
+func test_1_1_builds() -> void:
+	await _builds("1-1")

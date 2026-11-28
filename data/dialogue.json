@@ -350,17 +350,34 @@
   {
    "speaker": "Ermitanyo",
    "portrait": "ermitanyo",
-   "text": "Can you hear me, children? The radio crackles, but it works."
+   "text": "This is where my camp ends and the old footpath begins, children."
   },
   {
    "speaker": "Ermitanyo",
    "portrait": "ermitanyo",
-   "text": "This is the old footpath. Villagers walked it to market for a hundred years before the imps moved in."
+   "text": "Villagers walked it to market for a hundred years before the imps moved in."
   },
   {
    "speaker": "Ermitanyo",
    "portrait": "ermitanyo",
    "text": "Follow the stones, mind the ledges, and keep your guard up. The clearing at the end is where they gather."
+  }
+ ],
+ "npc_ermitanyo_camp": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Take it slowly. Climb where the ground steps up, crouch where the old trunks have fallen."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "When an imp comes at you, fix your eyes on it and do not let go. A fighter who watches one foe at a time lives longer."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "And if the path forks, look around. The forest still hides a few things worth finding."
   }
  ]
 }
