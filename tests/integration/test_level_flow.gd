@@ -89,7 +89,9 @@ func test_focus_out_pauses_and_releases() -> void:
 	level.touch._on_down(0, Vector2(100, 500))
 	assert_eq(level.touch.active_fingers(), 1, "finger is down before focus loss")
 	level.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await wait_physics_frames(1)  # the pause is deferred so focus loss mid-build is safe
 	assert_true(get_tree().paused)
+	assert_not_null(level.get_node_or_null(NodePath(level._pause_menu.name)) if level._pause_menu else null, "the pause menu is shown")
 	assert_eq(level.touch.active_fingers(), 0)
 
 

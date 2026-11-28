@@ -53,14 +53,15 @@ func test_missing_layout_not_playable() -> void:
 	var s := SaveGame.new()
 	for id in WORLD1:
 		assert_eq(Campaign.is_playable(id), Db.level_exists(id), id)
-	assert_false(Campaign.is_playable("1-B"), "World 1 layouts arrive in Plan 4")
+	assert_false(Campaign.is_playable("9-9"), "no layout file: not playable")
+	assert_eq(Campaign.extras_slots("9-9"), {}, "no layout: no extras slots")
+	# World 1 now has its layouts (Plan 4): 1-1 is open and playable on a new save.
 	var c := Campaign.card(s, "1-1")
-	assert_false(bool(c.playable), "\"Coming soon\"")
+	assert_true(bool(c.playable))
 	assert_true(bool(c.unlocked))
 	assert_false(bool(c.cleared))
 	assert_eq(int(c.recommended), 1)
-	assert_eq(c.extras, {}, "no layout: no extras slots")
-	assert_eq(Campaign.next_level(s), "", "nothing playable in World 1 yet")
+	assert_eq(Campaign.next_level(s), "1-1")
 
 
 func test_extras_slots_from_dev_puzzles() -> void:

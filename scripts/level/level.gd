@@ -243,6 +243,10 @@ func _clear() -> void:
 				(region as NavigationRegion3D).enabled = false
 			if n is NavigationRegion3D:
 				(n as NavigationRegion3D).enabled = false
+			# Detach now so the rebuilt "World", "Enemies", "Hero"... get their own names back
+			# (a node still waiting for queue_free would push the new one to "Enemies2").
+			if n.get_parent() != null:
+				n.get_parent().remove_child(n)
 			n.queue_free()
 	_built.clear()
 	for n in [dialogue_box, tao_layer]:
@@ -1320,7 +1324,8 @@ func _notification(what: int) -> void:
 		_pause_menu.back()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_write_resume()  # the app may be killed in the background: keep the run
-		pause()
+		# Focus can drop while the level is still being built: pause once setup is done.
+		pause.call_deferred()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_write_resume()  # the window is closing mid-level: offer the run next launch
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -1338,7 +1343,10 @@ func pause() -> void:
 	_pause_menu.checkpoint_pressed.connect(_restart_from_checkpoint)
 	_pause_menu.restart_pressed.connect(_restart_level)
 	_pause_menu.quit_pressed.connect(_quit_to_lobby)
-	add_child(_pause_menu)
+	if is_node_ready():
+		add_child(_pause_menu)
+	else:
+		add_child.call_deferred(_pause_menu)
 
 
 func resume() -> void:
