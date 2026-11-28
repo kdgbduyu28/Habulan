@@ -163,7 +163,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 						_add_floor_like(groups, "floor", fh, centre, size)
 					_shape(body, _floor_box(fh, size), centre + Vector3(0, (fh - 0.4) / 2.0, 0))
 					# The rungs face `dir` (the mesh is built against the north face, like a ramp).
-					var lb := Basis(Vector3.UP, float(RAMP_YAW.get(str(c.dir), 0.0)))
+					var lb := ladder_basis(str(c.dir))
 					for i in levels:
 						var seg := centre + Vector3(0, fh + i, 0)
 						_group_add(groups, "ladder", "ladder_h%d" % levels, Transform3D(lb, seg))
@@ -347,6 +347,11 @@ static func _add_pillar(groups: Dictionary, fh: int, centre: Vector3, _size: flo
 		return
 	var basis := Basis.IDENTITY.scaled(Vector3(1.0, float(fh) - 0.02, 1.0))
 	_group_add(groups, "pillar", "pillar_h%d" % fh, Transform3D(basis, centre))
+
+
+## Rotation of a ladder's rung mesh so the rungs sit on the `dir` face (built against north).
+static func ladder_basis(dir: String) -> Basis:
+	return Basis(Vector3.UP, float(RAMP_YAW.get(dir, 0.0)))
 
 
 static func _group_add(groups: Dictionary, piece: String, key: String, t: Transform3D) -> void:
