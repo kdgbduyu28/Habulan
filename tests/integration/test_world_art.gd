@@ -38,8 +38,8 @@ func test_forest_walls_use_pines() -> void:
 			pines += int(LevelBuilder.last_groups[k])
 	assert_gt(pines, 100, "the forest walls are KayKit trees")
 	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("tree_pine")), "pines")
-	assert_false(keys.has("tree_canopy"), "no placeholder cones left")
-	assert_false(keys.has("tree_trunk"))
+	# Performance budget: detailed pines only near walkable ground (deep forest = cheap cones).
+	assert_lt(pines, 1100, "1-1 keeps its KayKit tree count phone-friendly")
 	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("fence_")), "the camp fences")
 
 
@@ -59,7 +59,11 @@ func test_checkpoint_shrine_mesh() -> void:
 	var cp := root.get_node("Objects/cp1") as Checkpoint
 	assert_not_null(cp.shrine(), "the checkpoint is a candle shrine")
 	assert_same(cp.shrine().mesh, Kit.model_mesh(Checkpoint.SHRINE))
-	assert_null(cp.shrine().material_override)
+	var unlit := cp.shrine().material_override as ShaderMaterial
+	assert_not_null(unlit)
+	assert_null(unlit.next_pass, "no outline hull: the hero walks through the shrine and the camera must not go black")
+	assert_lte(cp.shrine().get_aabb().size.x * cp.shrine().scale.x, Checkpoint.SHRINE_MAX_WIDTH + 0.01, "small footprint")
+	assert_lte((unlit.get_shader_parameter("emission") as Color).r, 0.01, "unlit")
 	cp.activate()
 	var mat := cp.shrine().material_override as ShaderMaterial
 	assert_not_null(mat, "lit when reached")

@@ -189,7 +189,10 @@ func test_forest_walls_use_multimesh() -> void:
 		if str(n.name).begins_with("tree_pine") or str(n.name).begins_with("tree_dead"):
 			trees += (n as MultiMeshInstance3D).multimesh.instance_count
 	assert_true(names.any(func(x: String) -> bool: return x.begins_with("tree_pine")), "KayKit pines")
-	assert_does_not_have(names, "tree_canopy", "no placeholder cones")
+	var cones := 0
+	for n in mmis:
+		if str(n.name) == "tree_canopy":
+			cones = (n as MultiMeshInstance3D).multimesh.instance_count
 	assert_has(names, "rock_face", "walls between floors of two heights read as rock")
 	assert_has(names, "decor_rock")
 	assert_has(names, "decor_log")
@@ -205,7 +208,16 @@ func test_forest_walls_use_multimesh() -> void:
 					cliffs += 1
 	var rocks := root.get_node("Geometry/rock_face") as MultiMeshInstance3D
 	assert_eq(rocks.multimesh.instance_count, cliffs)
-	assert_between(trees, (walls - cliffs) * 2, (walls - cliffs) * 3, "2-3 trees per wall cell")
+	assert_between(trees + cones, (walls - cliffs) * 2, (walls - cliffs) * 3, "2-3 trees per wall cell")
+	# Pines only near walkable ground; deep forest cells use the cheap cones.
+	var near := 0
+	for r in l.depth:
+		for c in l.width:
+			if l.cell_at(c, r).get("piece", "") == "wall" and not huts.has(Vector2i(c, r)) \
+					and not LevelBuilder.is_cliff(l, c, r) \
+					and LevelBuilder.near_walkable(l, c, r, LevelBuilder.PINE_REACH):
+				near += 1
+	assert_between(trees, near * 2, near * 3, "KayKit pines on near cells only")
 	# No per-tree nodes: Geometry holds only batched meshes, bodies, areas and a few planes.
 	var meshes := 0
 	for n in root.get_node("Geometry").get_children():

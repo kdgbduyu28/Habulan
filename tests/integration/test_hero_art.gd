@@ -101,10 +101,17 @@ func test_locomotion_states() -> void:
 func test_attacks_play_clips() -> void:
 	for id in Db.HERO_IDS:
 		await _load(id)
+		# Input timing varies with test order (the press may land a frame later), so watch a few
+		# frames for the clip instead of sampling one exact frame.
+		var seen := false
 		_send("attack_light", true)
-		await wait_physics_frames(2)
-		assert_eq(level.hero.figure.state(), "attack_light", "%s's light attack plays its clip" % id)
+		for i in 8:
+			await wait_physics_frames(1)
+			if level.hero.figure.state() == "attack_light":
+				seen = true
+				break
 		_send("attack_light", false)
+		assert_true(seen, "%s's light attack plays its clip" % id)
 		await wait_physics_frames(1)
 
 

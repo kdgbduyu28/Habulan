@@ -16,10 +16,20 @@ func _go() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--near="):
 			near = a.substr(7)
-	game.call("play", game.level_id, game.selected_hero)
-	for i in 20:
+	var want_level: String = game.level_id
+	var want_hero: String = game.selected_hero
+	for i in 60:  # let the engine settle before loading
 		await physics_frame
+	game.call("play", want_level, want_hero)
+	# Wait for the requested level (the boot scene may show first in movie captures).
+	for i in 300:
+		await physics_frame
+		var cs = current_scene
+		if i > 20 and cs != null and cs.get("layout") != null and cs.layout.id == game.level_id \
+				and cs.hero != null and cs.hero.hero_id == game.selected_hero:
+			break
 	var lvl = current_scene
+	print("SHOT level=", lvl.layout.id if lvl.get("layout") else "?", " hero=", game.selected_hero, " args=", OS.get_cmdline_user_args())
 	var target: Vector3
 	var enemy: Node3D = null
 	if near == "enemy":

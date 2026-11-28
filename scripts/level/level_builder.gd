@@ -286,7 +286,10 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 	if is_cliff(l, col, row):
 		_group_add(groups, "rock_face", "rock_face", Transform3D(Basis.IDENTITY, centre))
 		return
-	var pines := pine_transforms(l, col, row)
+	# Detailed KayKit pines only where the player sees them up close: within PINE_REACH cells
+	# of walkable ground. Deeper forest keeps the cheap cones (dark silhouettes in the fog);
+	# pines everywhere put 1-1 at ~4,000 trees / 2M+ triangles, far too heavy for phones.
+	var pines := pine_transforms(l, col, row) if near_walkable(l, col, row, PINE_REACH) else []
 	if pines.is_empty():
 		for t in tree_transforms(l, col, row):
 			_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
@@ -348,6 +351,19 @@ static func _add_shrine_wall_faces(l: LevelLayout, groups: Dictionary, col: int,
 
 ## True when the walkable cells around wall (col, row) (8 neighbours) stand at two or more
 ## different floor heights: the wall is a cliff between levels.
+## Wall cells farther than this (Chebyshev, in cells) from walkable ground get cone trees.
+const PINE_REACH := 1
+
+
+## True when a walkable cell lies within `reach` cells (Chebyshev) of (col, row).
+static func near_walkable(l: LevelLayout, col: int, row: int, reach: int) -> bool:
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			if l.is_walkable(col + dx, row + dz):
+				return true
+	return false
+
+
 static func is_cliff(l: LevelLayout, col: int, row: int) -> bool:
 	var heights: Dictionary = {}
 	for dz in [-1, 0, 1]:
