@@ -18,7 +18,8 @@ func after_each() -> void:
 
 
 ## Shared checks. `enemies` is {kind: minimum count}.
-func _validates(id: String, size: Vector2i, cps: Vector2i, enemies: Dictionary) -> LevelLayout:
+func _validates(id: String, size: Vector2i, cps: Vector2i, enemies: Dictionary,
+		theme := "forest") -> LevelLayout:
 	var l := LevelLayout.parse(Db.level(id))
 	assert_eq(l.id, id, "%s loads" % id)
 	assert_true(l.extras_required, "%s demands extras" % id)
@@ -41,7 +42,7 @@ func _validates(id: String, size: Vector2i, cps: Vector2i, enemies: Dictionary) 
 				"%s has at least %d %s (found %d)" % [id, int(enemies[k]), k, int(counts.get(k, 0))])
 	assert_true(l.width <= size.x and l.depth <= size.y,
 			"%s is %dx%d, limit %dx%d" % [id, l.width, l.depth, size.x, size.y])
-	assert_eq(l.theme, "forest", "%s uses the forest theme" % id)
+	assert_eq(l.theme, theme, "%s uses the %s theme" % [id, theme])
 	assert_false(str(l.data.get("notes", "")).is_empty(), "%s has route notes" % id)
 	return l
 
@@ -177,3 +178,28 @@ func test_1_4_validates() -> void:
 
 func test_1_4_builds() -> void:
 	await _builds("1-4")
+
+
+# --- 1-D Cursed Forest Shrine ------------------------------------------------------------------
+
+func test_1_D_validates() -> void:
+	var l := _validates("1-D", Vector2i(48, 48), Vector2i(3, 5), {"forest_imp": 4}, "shrine")
+	assert_eq(str(l.marker("entry_gate").get("requires_item", "")), "shrine_key", "the shrine key opens the way in")
+	assert_true(bool(l.marker("flame_path").get("trail", false)), "the flame marks are a trail path")
+	assert_eq(l.markers_of("trail").size(), 1, "lantern smoke over the marks")
+	assert_eq(PuzzleLogic.switch_accepts(l.marker("sw_split")).size(), PuzzleLogic.ALL_SOURCES.size(),
+			"the walkway switch takes any hero's hit")
+	assert_eq(str(l.marker("root_gate").get("mode", "")), "any")
+	assert_eq(str(l.marker("root_lever").get("weight", "")), "heavy")
+	assert_true(l.links.has(["root_plate", "root_gate"]), "the block-and-plate alternative")
+	assert_eq(float(l.marker("gal_switch").get("hold", 0)), 5.0, "the gallery's timed switch")
+	assert_true(l.links.has(["gal_plate", "gal_gate"]) and l.links.has(["gal_switch", "gal_gate"]))
+	assert_eq(str(l.marker("gal_bar").get("material", "")), "wood")
+	assert_true(l.links.has(["gal_brazier", "gal_fire"]))
+	var cp: Vector2i = LayoutValidator.cell_of(l.marker("cp4"))
+	var ex: Vector2i = LayoutValidator.cell_of(l.markers_of("exit")[0])
+	assert_lt(Vector2(cp - ex).length(), 6.0, "a checkpoint just before the boss door")
+
+
+func test_1_D_builds() -> void:
+	await _builds("1-D")
