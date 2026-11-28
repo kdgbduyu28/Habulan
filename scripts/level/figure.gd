@@ -314,6 +314,7 @@ func play(p_state: String, speed := 1.0) -> void:
 		_speed = speed
 		_pending = [p_state, speed]  # played once the figure enters the tree
 		return
+	_pending = []  # a request in the tree supersedes one queued before it
 	if looping and p_state == _state and _player.is_playing() and _player.current_animation == clip:
 		return
 	_state = p_state

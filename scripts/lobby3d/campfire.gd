@@ -2,8 +2,9 @@ class_name Campfire
 extends Node3D
 ## The lobby's campfire: stacked logs in a stone ring, a flame of emissive cones, and an
 ## OmniLight3D that flickers ±FLICKER at random MIN_STEP–MAX_STEP s steps. Also builds the
-## seats around it: the three heroes (Figure + their kit props, sitting on a log stool) and the
-## two NPCs (Ermitanyo with his staff, Tao hooded at his cart). Each seat carries an Area3D on
+## seats around it: the three heroes (their KayKit looks + HeroProps, sitting by a log stool) and
+## the two NPCs (Ermitanyo sitting with his staff, Tao in his hat at his cart). Lobby figures
+## keep animating while a dialogue pauses the tree (Figure.set_anim_always). Each seat carries an Area3D on
 ## PICK_LAYER whose meta "pick_id" names who it is, for the lobby's tap raycast.
 
 const LIGHT_ENERGY := 2.2
@@ -90,8 +91,9 @@ func _process(delta: float) -> void:
 
 # --- seats -------------------------------------------------------------------------------
 
-## A hero seat: a log stool and the hero's Figure (colour + kit props), sitting. The Figure is
-## the child named "Figure"; the lobby tweens its scale to stand it up.
+## A hero seat: a log stool and the hero's Figure (its look + props), sitting. The Figure is
+## the child named "Figure"; the lobby stands it up (idle / cheer) when selected. Without a
+## model the placeholder sits by its scale instead.
 static func make_hero_seat(id: String) -> Node3D:
 	var seat := Node3D.new()
 	seat.name = id
@@ -107,83 +109,58 @@ static func make_hero_seat(id: String) -> Node3D:
 	var fig := Figure.new()
 	fig.name = "Figure"
 	seat.add_child(fig)
-	fig.setup(Db.hex_color(str(Db.hero_def(id).get("color", "#c8372d"))), 1.1)
+	fig.setup_model(id, 1.1, Db.hex_color(str(Db.hero_def(id).get("color", "#c8372d"))))
+	fig.set_anim_always(true)
 	add_hero_props(fig, id)
+	fig.play("sit")
 	seat.add_child(_pick_area(id, 0.55, 1.1))
 	return seat
 
 
-## The kit props, simplified from the hero kits: Totoy's stick and lid, Nene's slingshot and
-## pouch, Teks's card fan, cape and cap brim.
-static func add_hero_props(fig: Figure, id: String) -> void:
-	match id:
-		"totoy":
-			var stick := LevelBuilder.box_mesh(Vector3(0.06, 0.06, 0.8), Vector3(0.38, 0.55, -0.4), WOOD)
-			fig.add_child(stick)
-			var lid := MeshInstance3D.new()
-			var lm := CylinderMesh.new()
-			lm.top_radius = 0.28
-			lm.bottom_radius = 0.28
-			lm.height = 0.05
-			lid.mesh = lm
-			lid.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-			lid.position = Vector3(-0.38, 0.5, -0.1)
-			lid.material_override = Toon.material(Color("#9aa3ab"))
-			fig.add_child(lid)
-		"nene":
-			var sling := Node3D.new()
-			sling.position = Vector3(0.36, 0.45, -0.15)
-			sling.add_child(LevelBuilder.box_mesh(Vector3(0.04, 0.22, 0.04), Vector3.ZERO, WOOD))
-			for side: float in [-1.0, 1.0]:
-				var prong := LevelBuilder.box_mesh(Vector3(0.035, 0.16, 0.035), Vector3(0.04 * side, 0.16, 0.0), WOOD)
-				prong.rotation = Vector3(0.0, 0.0, deg_to_rad(-25.0 * side))
-				sling.add_child(prong)
-			fig.add_child(sling)
-			fig.add_child(LevelBuilder.box_mesh(Vector3(0.14, 0.14, 0.1), Vector3(-0.27, 0.22, 0.02), Color("#b03030")))
-		"teks":
-			var fan := Node3D.new()
-			fan.position = Vector3(0.38, 0.5, -0.18)
-			for i in 3:
-				var card := LevelBuilder.box_mesh(Vector3(0.11, 0.16, 0.012), Vector3(0.03 * (i - 1), 0.04, 0.0), Color("#f2efe6"))
-				card.rotation = Vector3(0.0, 0.0, deg_to_rad(-20.0 * (i - 1)))
-				fan.add_child(card)
-			fig.add_child(fan)
-			fig.add_child(LevelBuilder.box_mesh(Vector3(0.46, 0.62, 0.04), Vector3(0.0, 0.42, 0.28), Color("#6b3fa0").darkened(0.2)))
-			var brim := MeshInstance3D.new()
-			var bm := CylinderMesh.new()
-			bm.top_radius = 0.3
-			bm.bottom_radius = 0.3
-			bm.height = 0.03
-			brim.mesh = bm
-			brim.position = Vector3(0.0, 0.7 + Figure.HEAD_RADIUS - 0.08 + 0.14, -0.06)
-			brim.material_override = Toon.material(Color("#c8372d"))
-			fig.add_child(brim)
+## The hero's signature props (HeroProps, shared with the hero kits).
+static func add_hero_props(fig: Figure, id: String) -> Dictionary:
+	return HeroProps.attach(fig, id)
 
 
-## Ermitanyo: an old hermit standing by the fire with a tall staff.
+## Ermitanyo: an old hermit sitting by the fire with a tall staff and a white beard.
 static func make_ermitanyo() -> Node3D:
 	var root := Node3D.new()
 	root.name = "ermitanyo"
 	var fig := Figure.new()
 	fig.name = "Figure"
 	root.add_child(fig)
-	fig.setup(ERMITANYO, 1.25)
-	var staff := MeshInstance3D.new()
+	fig.setup_model("ermitanyo", 1.25, ERMITANYO)
+	fig.set_anim_always(true)
 	var sm := CylinderMesh.new()
 	sm.top_radius = 0.035
 	sm.bottom_radius = 0.045
 	sm.height = 1.6
+	var staff := MeshInstance3D.new()
+	staff.name = "Staff"
 	staff.mesh = sm
 	staff.material_override = Toon.material(WOOD.darkened(0.2))
-	staff.position = Vector3(0.42, 0.8, -0.1)
-	fig.add_child(staff)
 	var beard := LevelBuilder.box_mesh(Vector3(0.22, 0.2, 0.08), Vector3(0.0, 0.78, -0.27), Color("#e8e2d4"))
-	fig.add_child(beard)
+	beard.name = "Beard"
+	if fig.is_model():
+		# Model units (the slots carry the model's scale): along the hand's +Y, under the face.
+		var k := Figure.MODEL_HEIGHT / 1.25
+		sm.top_radius *= k
+		sm.bottom_radius *= k
+		sm.height *= k
+		staff.position = Vector3(0.0, 0.6, 0.0)
+		fig.slot("hand_r").add_child(staff)
+		beard.position = Vector3(0.0, 0.2, 0.5)
+		beard.scale = Vector3.ONE * k
+		fig.slot("head").add_child(beard)
+	else:
+		staff.position = Vector3(0.42, 0.8, -0.1)
+		fig.add_child(staff)
+		fig.add_child(beard)
 	root.add_child(_pick_area("ermitanyo", 0.55, 1.3))
 	return root
 
 
-## Misteryosong Tao: hooded, sitting at his cart at the edge of the clearing.
+## Misteryosong Tao: in his dark hat, sitting at his cart at the edge of the clearing.
 static func make_tao() -> Node3D:
 	var root := Node3D.new()
 	root.name = "tao"
@@ -205,17 +182,21 @@ static func make_tao() -> Node3D:
 	var fig := Figure.new()
 	fig.name = "Figure"
 	root.add_child(fig)
-	fig.setup(TAO, 1.1)
-	fig.scale = Vector3(1.0, 0.75, 1.0)  # sitting
-	var hood := MeshInstance3D.new()
-	var hm := CylinderMesh.new()
-	hm.top_radius = 0.0
-	hm.bottom_radius = 0.34
-	hm.height = 0.5
-	hood.mesh = hm
-	hood.position = Vector3(0.0, 0.7 + Figure.HEAD_RADIUS + 0.1, 0.03)
-	hood.material_override = Toon.material(TAO.darkened(0.25))
-	fig.add_child(hood)
+	fig.setup_model("tao", 1.1, TAO)
+	fig.set_anim_always(true)
+	if fig.is_model():
+		fig.play("sit")
+	else:
+		fig.scale = Vector3(1.0, 0.75, 1.0)  # sitting
+		var hood := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = 0.0
+		hm.bottom_radius = 0.34
+		hm.height = 0.5
+		hood.mesh = hm
+		hood.position = Vector3(0.0, 0.7 + Figure.HEAD_RADIUS + 0.1, 0.03)
+		hood.material_override = Toon.material(TAO.darkened(0.25))
+		fig.add_child(hood)
 	root.add_child(_pick_area("tao", 0.6, 1.0))
 	return root
 

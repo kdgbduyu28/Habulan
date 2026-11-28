@@ -15,7 +15,7 @@
 	"markers": [
 		{"id": "start", "type": "start", "at": [1, 1], "facing": 180},
 		{"id": "exit", "type": "exit", "at": [10, 6]},
-		{"id": "lola", "type": "npc", "npc_id": "lola_ines", "name": "Lola Ines", "color": "#a0607a", "dialogue": "npc_lola_ines", "offers": ["s_lost_charm"], "claims": ["s_lost_charm"], "at": [3, 1]},
+		{"id": "lola", "type": "npc", "look": "villager_a", "npc_id": "lola_ines", "name": "Lola Ines", "color": "#a0607a", "dialogue": "npc_lola_ines", "offers": ["s_lost_charm"], "claims": ["s_lost_charm"], "at": [3, 1]},
 		{"id": "tonyo", "type": "npc", "npc_id": "mang_tonyo", "name": "Mang Tonyo", "color": "#6b7a3c", "dialogue": "npc_mang_tonyo", "offers": ["s_hunter_trap"], "claims": ["s_hunter_trap"], "at": [5, 1]},
 		{"id": "tao", "type": "npc", "npc_id": "tao", "name": "Misteryosong Tao", "color": "#3c4a6b", "dialogue": "npc_tao_stall", "tao_stall": true, "at": [7, 1]},
 		{"id": "rosa", "type": "npc", "npc_id": "aling_rosa", "name": "Aling Rosa", "color": "#b0703c", "dialogue": "npc_aling_rosa", "offers": ["s_keepsake"], "claims": ["s_keepsake"], "at": [9, 1]},

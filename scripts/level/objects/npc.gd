@@ -1,6 +1,7 @@
 class_name Npc
 extends Area3D
-## A villager inside a level (marker `npc`): a Figure with a name label, in group
+## A villager inside a level (marker `npc`): a Figure (its `look`, else a placeholder in its
+## `color`) with a name label, in group
 ## "interactable" (prompt "Talk"). Interacting hands the talk to the Level (Level.talk_to):
 ## its dialogue plays, then the quests it `offers` are accepted, the ones it `claims` are paid,
 ## and a `tao_stall` NPC opens Tao's cart. Talking is refused ("Not now", greyed) while any
@@ -61,7 +62,14 @@ func setup(m: Dictionary) -> void:
 	_figure = Figure.new()
 	_figure.name = "Figure"
 	add_child(_figure)
-	_figure.setup(Db.hex_color(str(m.get("color", "#8a7a5a")), Color("#8a7a5a")), 1.05)
+	# A marker `look` (data/looks.json) dresses the villager in a KayKit model; without one,
+	# or with an unknown one, the placeholder in the marker's `color` stands in.
+	var color := Db.hex_color(str(m.get("color", "#8a7a5a")), Color("#8a7a5a"))
+	var look := str(m.get("look", ""))
+	if look != "" and not Db.look(look).is_empty():
+		_figure.setup_model(look, 1.05, color)
+	else:
+		_figure.setup(color, 1.05)
 	_label = Label3D.new()
 	_label.name = "Name"
 	_label.text = display_name

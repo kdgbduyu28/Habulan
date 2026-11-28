@@ -57,7 +57,7 @@
 	],
 	"markers": [
 		{"id": "start", "type": "start", "at": [4, 6], "facing": -90},
-		{"id": "ermitanyo", "type": "npc", "npc_id": "ermitanyo", "name": "Ermitanyo", "color": "#7d6b4f", "dialogue": "npc_ermitanyo_camp", "facing": 180, "at": [6, 4]},
+		{"id": "ermitanyo", "type": "npc", "look": "ermitanyo", "npc_id": "ermitanyo", "name": "Ermitanyo", "color": "#7d6b4f", "dialogue": "npc_ermitanyo_camp", "facing": 180, "at": [6, 4]},
 		{"id": "obj_path", "type": "objective", "order": 1, "text": "Follow the old footpath", "at": [12, 6]},
 		{"id": "sec_folklore_1", "type": "folklore", "page": "page_road", "secret": true, "at": [14, 1]},
 		{"id": "obj_ledge", "type": "objective", "order": 2, "text": "Climb the ledge", "at": [25, 13]},

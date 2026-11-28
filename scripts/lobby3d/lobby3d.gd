@@ -2,7 +2,7 @@ class_name Lobby3D
 extends Node3D
 ## The home screen: a campfire clearing at night. The three heroes sit around Ermitanyo's fire;
 ## Tao sits at his cart at the edge. Tap / click a hero (or left / right, d-pad) to select them:
-## they stand up, and a gold ring and a "P1" label appear; the choice goes to
+## they stand up (a model cheers, then idles), and a gold ring and a "P1" label appear; the choice goes to
 ## save.selected_hero. The overlay has the top bar (gold, materials, level + XP), the hero card,
 ## the right menu (Journal, Upgrades, Equipment, Settings, Exit) with red dots, and START
 ## ADVENTURE (the world map). Panels are modal PanelFrames on a stack: Back / Esc / Android back
@@ -135,7 +135,9 @@ func _build_world() -> void:
 		seat.position = SEAT_POS.get(id, Vector3.ZERO)
 		add_child(seat)
 		_face_fire(seat)
-		(seat.get_node("Figure") as Node3D).scale = SIT_SCALE
+		var seat_fig := seat.get_node("Figure") as Figure
+		if not seat_fig.is_model():
+			seat_fig.scale = SIT_SCALE  # a placeholder sits by squashing
 		seats[id] = seat
 	var erm := Campfire.make_ermitanyo()
 	erm.position = ERMITANYO_POS
@@ -265,6 +267,17 @@ func is_standing(id: String) -> bool:
 func _set_standing(id: String, on: bool, animate: bool) -> void:
 	var fig := (seats[id] as Node3D).get_node("Figure") as Node3D
 	fig.set_meta("standing", on)
+	if fig is Figure and (fig as Figure).is_model():
+		# A model stands by its clips: cheer on a fresh pick (then idle), sit when let go.
+		var f := fig as Figure
+		f.scale = Vector3.ONE
+		if not on:
+			f.play("sit")
+		elif animate:
+			f.play("cheer")
+		else:
+			f.play("idle")
+		return
 	var want := Vector3.ONE if on else SIT_SCALE
 	if animate and is_inside_tree():
 		var tw := create_tween()
