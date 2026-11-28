@@ -44,20 +44,9 @@ func _build_hitbox() -> void:
 	_hitbox.position = Vector3(0, BODY_Y, 0)
 
 
-func _build_figure() -> void:
-	var color := Color.html(str(_def.get("color", "#2b2440")))
-	_figure.setup(color, 0.45)
-	var body := _figure.body()
-	for side: float in [-1.0, 1.0]:
-		var wing := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.55, 0.04, 0.3)
-		wing.mesh = bm
-		wing.material_override = Toon.material(color.darkened(0.2))
-		wing.position = Vector3(0.42 * side, 0.5, 0.05)
-		wing.rotation = Vector3(0, 0, deg_to_rad(15.0 * side))
-		body.add_child(wing)
-	_collect_meshes()
+## The bat's look is a BatLook (EnemyLook.for_kind), 0.45 m tall.
+func _figure_height() -> float:
+	return 0.45
 
 
 func _decide(dist: float, seen: bool) -> String:

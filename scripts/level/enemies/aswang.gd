@@ -132,52 +132,18 @@ func _build_hitbox() -> void:
 	_hitbox.position = Vector3(0, 0.6, 0)
 
 
-func _build_figure() -> void:
-	build_look(_figure, _def)
-	_collect_meshes()
+## The AswangLook (EnemyLook.for_kind, shared with the doubles): a 2 m gaunt figure.
+func _figure_height() -> float:
+	return 2.0
 
 
-## Long wild hair, bat wings, claws and red eyes over the placeholder chibi (shared with the
-## doubles, which must look the same).
-static func build_look(fig: Figure, def: Dictionary) -> void:
-	var color := Color.html(str(def.get("color", "#3a1f2e")))
-	fig.setup(color, 1.3)
-	var body := fig.body()
-	var head_y := 0.7 + Figure.HEAD_RADIUS - 0.08
-	var hair := MeshInstance3D.new()
-	var hb := BoxMesh.new()
-	hb.size = Vector3(0.62, 0.8, 0.3)
-	hair.mesh = hb
-	hair.material_override = Toon.material(color.darkened(0.45))
-	hair.position = Vector3(0, head_y - 0.25, 0.16)
-	body.add_child(hair)
-	for side: float in [-1.0, 1.0]:
-		var wing := MeshInstance3D.new()
-		var wm := PrismMesh.new()
-		wm.size = Vector3(0.9, 0.7, 0.05)
-		wing.mesh = wm
-		wing.material_override = Toon.material(color.darkened(0.25))
-		wing.position = Vector3(0.62 * side, 0.55, 0.12)
-		wing.rotation = Vector3(0, 0, deg_to_rad(-80.0 * side))
-		body.add_child(wing)
-		var eye := MeshInstance3D.new()
-		var em := SphereMesh.new()
-		em.radius = 0.05
-		em.height = 0.1
-		eye.mesh = em
-		eye.material_override = Toon.material(EYES, false, EYES)
-		eye.position = Vector3(0.1 * side, head_y + 0.03, -Figure.HEAD_RADIUS + 0.02)
-		body.add_child(eye)
-		var claw := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 0.05
-		cm.height = 0.25
-		claw.mesh = cm
-		claw.material_override = Toon.material(Color("#d8d0c0"))
-		claw.position = Vector3(0.32 * side, 0.2, -0.12)
-		claw.rotation = Vector3(deg_to_rad(-60.0), 0, 0)
-		body.add_child(claw)
+## The look's wings, or [] (tests read them).
+func wing_pivots() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var lk := _elook as AswangLook
+	if lk != null:
+		out = lk.wings
+	return out
 
 
 ## Teks's reveal: the "!" marker for MARK_TIME s (and the base state label).
@@ -279,8 +245,19 @@ func _enter(next: String) -> void:
 		"summon_doubles":
 			handled_phase = maxi(handled_phase, phase)
 			spawn_doubles(AswangBrain.doubles_for(phase))
+	_wing_tell(next)
 	for d in living_doubles():
 		d.mirror(next)
+
+
+## The wings spread and the body leans back for the screech (the dive tell) and stay spread
+## through the dive; anything else folds them.
+func _wing_tell(next: String) -> void:
+	var lk := _elook as AswangLook
+	if lk == null:
+		return
+	lk.spread(next == "screech" or next == "dive")
+	lk.tell(next == "screech")
 
 
 ## Puts out every spirit lantern post in the arena.

@@ -58,9 +58,9 @@ func _build_hitbox() -> void:
 	_hitbox.position = Vector3(0, 0.6, 0)
 
 
-func _build_figure() -> void:
-	Aswang.build_look(_figure, _def)
-	_collect_meshes()
+## The same AswangLook as the boss (EnemyLook.for_kind on its "aswang" definition).
+func _figure_height() -> float:
+	return 2.0
 
 
 ## The boss decides; a double only follows (mirror).
@@ -81,6 +81,10 @@ func mirror(s: String) -> void:
 
 func _enter(next: String) -> void:
 	super._enter(next)
+	var lk := _elook as AswangLook
+	if lk != null:
+		lk.spread(next == "screech" or next == "dive")
+		lk.tell(next == "screech")
 	match next:
 		"screech":
 			_flash(true)

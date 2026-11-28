@@ -1,6 +1,7 @@
 class_name SpiritNest
 extends StaticBody3D
-## Spirit nest mini-boss: a dark purple dome (DOME_RADIUS * 2 across) with three glowing eyes.
+## Spirit nest mini-boss: a twisted cone of roots (NestLook, DOME_RADIUS * 2 across) round a
+## pulsing heart, with three glowing eyes.
 ## It wakes when the hero comes within WAKE_RANGE. Before each wave it pulses for PULSE_TIME
 ## (the emission ramps up and a ring grows: the tell), then spawns the wave on the ring at
 ## SPAWN_RADIUS through Level.spawn_enemy. Cleared, it opens for `open_time` s and only then
@@ -33,7 +34,9 @@ var spawned: Array[Enemy] = []
 var _dead := false
 var _pulse_t := -1.0
 var _clink_t := 0.0
+## The heart (NestLook.heart): its material carries the pulse tell.
 var _dome: MeshInstance3D = null
+var _look: NestLook = null
 var _ring: MeshInstance3D = null
 var _eyes: Array[MeshInstance3D] = []
 var _hurtbox: Hurtbox = null
@@ -53,25 +56,12 @@ func setup(m: Dictionary) -> void:
 	sph.radius = DOME_RADIUS
 	cs.shape = sph
 	add_child(cs)
-	_dome = MeshInstance3D.new()
-	_dome.name = "Dome"
-	var sm := SphereMesh.new()
-	sm.radius = DOME_RADIUS
-	sm.height = DOME_RADIUS * 2.0
-	_dome.mesh = sm
-	_dome.material_override = Toon.material(COLOR)
-	add_child(_dome)
-	for i in 3:
-		var eye := MeshInstance3D.new()
-		var es := SphereMesh.new()
-		es.radius = 0.13
-		es.height = 0.26
-		eye.mesh = es
-		var a := deg_to_rad(-30.0 + 30.0 * i)
-		eye.position = Vector3(sin(a) * 1.0, 0.75, -cos(a) * 0.85)
-		eye.material_override = Toon.material(EYE, false, EYE * 0.4)
-		_dome.add_child(eye)
-		_eyes.append(eye)
+	_look = NestLook.new()
+	_look.name = "Look"
+	add_child(_look)
+	_look.build({"color": COLOR.to_html(false), "brain": "nest"}, DOME_RADIUS * 1.6)
+	_dome = _look.heart()
+	_eyes = _look.eyes()
 	_ring = MeshInstance3D.new()
 	_ring.name = "Ring"
 	var tm := TorusMesh.new()
@@ -85,6 +75,11 @@ func setup(m: Dictionary) -> void:
 	_hurtbox = LevelBuilder.make_hurtbox(self, Vector3(DOME_RADIUS * 2.0 + 0.6, 1.8, DOME_RADIUS * 2.0 + 0.6), Vector3(0, 0.9, 0))
 	add_child(_hurtbox)
 	add_to_group("lockable")
+
+
+## The code-built body (EnemyLook contract: body() holds every mesh).
+func look() -> NestLook:
+	return _look
 
 
 func lock_point() -> Vector3:
@@ -107,6 +102,8 @@ func is_active() -> bool:
 func _physics_process(delta: float) -> void:
 	if _dead or rules == null:
 		return
+	if _look != null:
+		_look.idle(delta)
 	_clink_t = maxf(0.0, _clink_t - delta)
 	_prune()
 	if not rules.started:
@@ -182,7 +179,7 @@ func _die() -> void:
 	spawned.clear()
 	_ring.visible = false
 	var tw := create_tween()
-	tw.tween_property(_dome, "position:y", -DOME_RADIUS * 1.6, SINK_TIME)
+	tw.tween_property(_look, "position:y", -DOME_RADIUS * 1.6, SINK_TIME)
 	active_changed.emit(true)
 
 
@@ -209,7 +206,7 @@ func _update_look() -> void:
 		-1:
 			_dome.material_override = Toon.material(COLOR, true, COLOR * 0.6)
 		0:
-			_dome.material_override = Toon.material(COLOR)
+			_dome.material_override = Toon.material(COLOR.lightened(0.2), true, EYE * 0.15)
 		_:
 			_dome.material_override = Toon.material(COLOR, true, EYE * (float(step) / RAMP_STEPS))
 	var eye_glow := EYE if step == -1 else EYE * 0.4

@@ -72,19 +72,13 @@ func _build_hitbox() -> void:
 	pass  # the orb does the hitting
 
 
+## The wisp's look is a WispLook (EnemyLook.for_kind), 0.5 m tall.
+func _figure_height() -> float:
+	return 0.5
+
+
 func _build_figure() -> void:
-	var color := Color.html(str(_def.get("color", "#9fe8ff")))
-	_figure.setup(color, 0.5)
-	var body := _figure.body()
-	var core := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.16
-	sm.height = 0.32
-	core.mesh = sm
-	core.material_override = Toon.material(Color("#fff3c4"), false, Color("#fff3c4"))
-	core.position = Vector3(0, 0.45, -0.1)
-	body.add_child(core)
-	_collect_meshes()
+	super._build_figure()
 	_look = ""
 
 

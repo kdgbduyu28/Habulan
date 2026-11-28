@@ -90,6 +90,19 @@ func setup(color: Color, height := 1.1) -> void:
 	_add(nose, color.lightened(0.5), Vector3(0, head_y - 0.02, -HEAD_RADIUS))
 
 
+## An empty figure with the placeholder's body scale (height / BASE_HEIGHT): code-built looks
+## (EnemyLook) are added under body() in BASE_HEIGHT units. Returns the body.
+func setup_empty(height := 1.1) -> Node3D:
+	_clear()
+	_scale = height / BASE_HEIGHT
+	_height = height
+	_body = Node3D.new()
+	_body.name = "Body"
+	add_child(_body)
+	_body.scale = Vector3.ONE * _scale
+	return _body
+
+
 ## Loads the look's KayKit model under the body, scaled so feet to head top is `height`. An
 ## unknown look or a missing model falls back to the placeholder in `fallback`.
 func setup_model(p_look_id: String, height: float, fallback := Color("#8a7a5a")) -> void:

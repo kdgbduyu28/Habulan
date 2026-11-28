@@ -1,0 +1,206 @@
+class_name EnemyLook
+extends Node3D
+## A code-built enemy body: toon primitives with procedural animation. Subclasses build their
+## parts in _build() in "look units" (a 1.1-unit-tall frame, like the placeholder Figure); the
+## look scales itself by height / UNIT. Layers:
+##   self (scale) > body() "LookBody" (tell lean/raise, hit squash, death sink) > _sway "Sway"
+##   (the idle bob and sway) > parts.
+## body() has the same contract as Figure.body(): every MeshInstance3D under it is the enemy's
+## for the white flash, the wind-up flashes and the material looks.
+
+const UNIT := 1.1
+const TELL_RAISE := 0.15
+const TELL_LEAN_DEG := 15.0
+const TELL_TIME := 0.12
+const HIT_SQUASH := Vector3(1.15, 0.8, 1.15)
+const HIT_TIME := 0.12
+const EYE_GLOW := Color("#ffcc55")
+
+var color := Color("#4f7a3a")
+var accent := Color("#1e2a18")
+var height := UNIT
+
+var _body: Node3D = null
+var _sway: Node3D = null
+var _t := 0.0
+var _tell_tween: Tween = null
+var _hit_tween: Tween = null
+var _telling := false
+
+
+## Builds the look for enemy definition `def` (its `color`), `p_height` tall.
+func build(def: Dictionary, p_height: float) -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	color = Color.html(str(def.get("color", "#4f7a3a")))
+	accent = color.darkened(0.55)
+	height = p_height
+	scale = Vector3.ONE * (height / UNIT)
+	_body = Node3D.new()
+	_body.name = "LookBody"
+	add_child(_body)
+	_sway = Node3D.new()
+	_sway.name = "Sway"
+	_body.add_child(_sway)
+	_build(def)
+
+
+## Subclasses add their parts under _sway (or pivots under it).
+func _build(_def: Dictionary) -> void:
+	pass
+
+
+func body() -> Node3D:
+	return _body
+
+
+## Per-frame procedural idle (the enemy calls this from its physics step).
+func idle(delta: float) -> void:
+	_t += delta
+	if _sway == null:
+		return
+	_idle(_t)
+
+
+## Default idle: a slow bob and a slight sway.
+func _idle(t: float) -> void:
+	_sway.position.y = 0.03 * sin(t * 3.0)
+	_sway.rotation.z = deg_to_rad(3.0) * sin(t * 1.7)
+
+
+## The wind-up tell: lean back and rise TELL_RAISE (look units), or settle back.
+func tell(on: bool) -> void:
+	if _body == null or on == _telling:
+		return
+	_telling = on
+	if _tell_tween != null:
+		_tell_tween.kill()
+	if not is_inside_tree():
+		_body.position.y = TELL_RAISE if on else 0.0
+		_body.rotation.x = deg_to_rad(TELL_LEAN_DEG) if on else 0.0
+		return
+	_tell_tween = create_tween().set_parallel(true)
+	_tell_tween.tween_property(_body, "position:y", TELL_RAISE if on else 0.0, TELL_TIME)
+	# +X tips the head toward +Z: the back, away from the target.
+	_tell_tween.tween_property(_body, "rotation:x", deg_to_rad(TELL_LEAN_DEG) if on else 0.0, TELL_TIME)
+
+
+func is_telling() -> bool:
+	return _telling
+
+
+## A hit squash: HIT_SQUASH and back over HIT_TIME.
+func hit() -> void:
+	if _body == null or not is_inside_tree():
+		return
+	if _hit_tween != null:
+		_hit_tween.kill()
+	_body.scale = HIT_SQUASH
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(_body, "scale", Vector3.ONE, HIT_TIME)
+
+
+## Sinks and shrinks to nothing over `time`.
+func die(time: float) -> void:
+	if _body == null:
+		return
+	if _tell_tween != null:
+		_tell_tween.kill()
+	if _hit_tween != null:
+		_hit_tween.kill()
+	if not is_inside_tree():
+		_body.scale = Vector3.ZERO
+		return
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_body, "position:y", -0.6, time)
+	tw.tween_property(_body, "scale", Vector3.ONE * 0.01, time)
+
+
+# --- building helpers ------------------------------------------------------------------------
+
+func _part(mesh: Mesh, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null,
+		outline := true, emission := Color.BLACK) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = Toon.material(col, outline, emission)
+	mi.position = at
+	mi.rotation_degrees = rot_deg
+	(parent if parent != null else _sway).add_child(mi)
+	return mi
+
+
+func _sphere(r: float, col: Color, at: Vector3, parent: Node3D = null, h := -1.0) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = h if h > 0.0 else r * 2.0
+	sm.radial_segments = 16
+	sm.rings = 8
+	return _part(sm, col, at, Vector3.ZERO, parent)
+
+
+func _capsule(r: float, h: float, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	var cm := CapsuleMesh.new()
+	cm.radius = r
+	cm.height = maxf(h, r * 2.0)
+	cm.radial_segments = 12
+	cm.rings = 4
+	return _part(cm, col, at, rot_deg, parent)
+
+
+func _cone(r: float, h: float, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = 8
+	return _part(cm, col, at, rot_deg, parent)
+
+
+func _cylinder(r: float, h: float, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = 8
+	return _part(cm, col, at, rot_deg, parent)
+
+
+func _box(size: Vector3, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = size
+	return _part(bm, col, at, rot_deg, parent)
+
+
+## A glowing eye (unshaded-looking: emissive, no outline).
+func _eye(r: float, col: Color, at: Vector3, parent: Node3D = null) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 8
+	sm.rings = 4
+	return _part(sm, col, at, Vector3.ZERO, parent, false, col)
+
+
+func _pivot(pivot_name: String, at: Vector3, parent: Node3D = null) -> Node3D:
+	var p := Node3D.new()
+	p.name = pivot_name
+	p.position = at
+	(parent if parent != null else _sway).add_child(p)
+	return p
+
+
+## The look for an enemy kind / brain (Enemy._make_look's default).
+static func for_kind(kind: String, def: Dictionary) -> EnemyLook:
+	match str(def.get("brain", "melee")):
+		"flier":
+			return BatLook.new()
+		"ranged":
+			return WispLook.new()
+		"boss_aswang":
+			return AswangLook.new()
+		"nest":
+			return NestLook.new()
+	if kind.begins_with("root_husk"):
+		return HuskLook.new()
+	return ImpLook.new()

@@ -6,6 +6,9 @@ extends CharacterBody3D
 ## windup, which makes the lunge dodgeable. The swing is a box `swing_radius` deep, as wide as
 ## `swing_arc`, in front. `combo` > 1 rewinds straight into a second, shorter windup (also
 ## flashed). Bat and Wisp (Task 9) extend this and override the brain, movement and look.
+## The body is a code-built EnemyLook (one per family, EnemyLook.for_kind) inside the Figure's
+## body: idle each physics step, the wind-up tell (lean back and rise), a hit squash and the
+## death sink.
 
 signal windup_started
 signal died
@@ -55,6 +58,7 @@ var _slow_t := 0.0
 var _reveal_t := 0.0
 
 var _figure: Figure
+var _elook: EnemyLook = null
 var _hurtbox: Hurtbox
 var _hitbox: Hitbox
 var _shape: CollisionShape3D
@@ -261,43 +265,49 @@ func _uses_nav() -> bool:
 	return true
 
 
+## The figure's height in metres (the look is built in Figure.BASE_HEIGHT units inside it).
+func _figure_height() -> float:
+	return FIGURE_HEIGHT * size_mult
+
+
+## This enemy's look; Bat, Wisp and Aswang get theirs from their brain through for_kind.
+func _make_look() -> EnemyLook:
+	return EnemyLook.for_kind(kind, _def)
+
+
+## The code-built body (null before _ready).
+func look() -> EnemyLook:
+	return _elook
+
+
 func _build_figure() -> void:
-	var color := Color.html(str(_def.get("color", "#4f7a3a")))
-	_figure.setup(color, FIGURE_HEIGHT * size_mult)
-	var body := _figure.body()
-	var head_y := 0.7 + Figure.HEAD_RADIUS - 0.08
-	for side: float in [-1.0, 1.0]:
-		var ear := CylinderMesh.new()
-		ear.top_radius = 0.0
-		ear.bottom_radius = 0.07
-		ear.height = 0.22
-		var mi := MeshInstance3D.new()
-		mi.mesh = ear
-		mi.material_override = Toon.material(color)
-		mi.position = Vector3(0.25 * side, head_y + 0.2, 0)
-		# Tip tilts outward: +Z rotation moves +Y toward -X.
-		mi.rotation = Vector3(0, 0, deg_to_rad(-55.0 * side))
-		body.add_child(mi)
+	var body := _figure.setup_empty(_figure_height())
+	_elook = _make_look()
+	_elook.name = "Look"
+	body.add_child(_elook)
+	_elook.build(_def, Figure.BASE_HEIGHT)
 	_collect_meshes()
 
 
-## Remembers the figure's meshes and their materials for the white flash.
+## Remembers the figure's meshes (all of the look's, nested in pivots) and their materials for
+## the white flash.
 func _collect_meshes() -> void:
 	_meshes.clear()
 	_orig_mats.clear()
 	var body := _figure.body()
 	if body == null:
 		return
-	for c in body.get_children():
-		if c is MeshInstance3D:
-			_meshes.append(c)
-			_orig_mats[c] = (c as MeshInstance3D).material_override
+	for c in body.find_children("*", "MeshInstance3D", true, false):
+		_meshes.append(c)
+		_orig_mats[c] = (c as MeshInstance3D).material_override
 	_flashing = false
 
 
 func _physics_process(delta: float) -> void:
 	if not _alive:
 		return
+	if _elook != null:
+		_elook.idle(delta)
 	_state_time += delta
 	_slow_t = maxf(0.0, _slow_t - delta)
 	_reveal_t = maxf(0.0, _reveal_t - delta)
@@ -465,6 +475,8 @@ func take_hit(info: HitInfo) -> void:
 	if hp <= 0:
 		_die()
 		return
+	if _elook != null:
+		_elook.hit()
 	if info.element == "gust":
 		_gust_hit(info)
 	if poise <= 0:
@@ -497,11 +509,11 @@ func _die() -> void:
 	velocity = Vector3.ZERO
 	_restore_materials()
 	_state_label.visible = false
+	if _elook != null:
+		_elook.die(DEATH_TIME)
 	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(_figure, "position:y", -0.8, DEATH_TIME)
-	tw.tween_property(_figure, "scale", Vector3.ONE * 0.2, DEATH_TIME)
-	tw.chain().tween_callback(_finish_death)
+	tw.tween_interval(DEATH_TIME)
+	tw.tween_callback(_finish_death)
 
 
 func _finish_death() -> void:
@@ -513,7 +525,8 @@ func _finish_death() -> void:
 
 func _set_telegraph(on: bool) -> void:
 	_label.visible = on
-	_figure.rotation.x = deg_to_rad(15.0) if on else 0.0  # +X tips the head toward +Z (back)
+	if _elook != null:
+		_elook.tell(on)  # lean back and rise
 	if not on:
 		_restore_materials()
 
