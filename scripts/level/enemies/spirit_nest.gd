@@ -117,6 +117,7 @@ func _physics_process(delta: float) -> void:
 		"spawning":
 			if _pulse_t < 0.0:
 				_pulse_t = 0.0
+				Audio.sfx("windup", 0.6)  # the pulse is its tell
 			_pulse_t += delta
 			if _pulse_t >= PULSE_TIME:
 				_pulse_t = -1.0
@@ -161,6 +162,7 @@ func take_hit(info: HitInfo) -> void:
 		return
 	hp = maxi(0, hp - info.damage)
 	HUD3D.damage_number(self, lock_point(), info.damage)
+	Audio.sfx("enemy_hit")
 	rules.on_damage(hp)
 	if rules.phase == "dead":
 		_die()
@@ -168,6 +170,7 @@ func take_hit(info: HitInfo) -> void:
 
 func _die() -> void:
 	_dead = true
+	Audio.sfx("enemy_die", 0.8)
 	remove_from_group("lockable")
 	set_deferred("collision_layer", 0)
 	if _hurtbox != null:

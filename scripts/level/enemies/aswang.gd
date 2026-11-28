@@ -259,7 +259,8 @@ func _enter(next: String) -> void:
 			_face_target()
 			dive_target = _target_ground()
 			windup_started.emit()
-			_sfx("boss_roar")
+			Audio.sfx("screech", 0.45)
+			Audio.sfx("screech_rasp", 0.5)
 		"dive":
 			_show_screech(false)
 			_arrived = false
@@ -358,12 +359,6 @@ func _target_ground() -> Vector3:
 	return Vector3(p.x, home.y, p.z)
 
 
-func _sfx(sound: String) -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio != null and audio.has_method("sfx"):
-		audio.call("sfx", sound)
-
-
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if not _alive:
@@ -440,7 +435,7 @@ func _die() -> void:
 	var scream := _make_label("AIEEEE!", SCREECH_COLOR, 72, 2.6)
 	scream.visible = true
 	add_child(scream)
-	_sfx("boss_roar")
+	Audio.sfx("boss_roar", 0.5)
 	super._die()
 	# Sink to the floor wherever it fell (the base tween sinks the figure into it).
 	create_tween().tween_property(self, "global_position:y", home.y, 0.4)

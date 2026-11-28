@@ -27,7 +27,5 @@ func activate() -> bool:
 	for c in get_children():
 		if c is MeshInstance3D:
 			(c as MeshInstance3D).material_override = Toon.material(COLOR, true, COLOR)
-	var audio: Node = get_node_or_null("/root/Audio")
-	if audio != null and audio.has_method("sfx"):
-		audio.call("sfx", "checkpoint")
+	Audio.sfx("checkpoint")
 	return true

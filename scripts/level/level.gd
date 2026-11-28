@@ -107,6 +107,7 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 		result.hero_id = hero_id
 		result.outcome = "in_progress"
 	layout = LevelLayout.parse(Db.level(id))
+	Audio.music("stage")  # the lobby plays "lobby"; music stays off headless
 	for e in LayoutValidator.validate(layout):
 		push_error("Level '%s': %s" % [id, e])
 	world = LevelBuilder.build(layout)
@@ -475,6 +476,12 @@ func collect_extra(marker_id: String, reward: Dictionary = {}) -> void:
 func collect_pickup(p: Pickup) -> void:
 	if result == null or p == null:
 		return
+	if p.kind == "gold":
+		Audio.sfx("coin")
+	elif p.kind == "folklore":
+		Audio.sfx("page")
+	else:
+		Audio.sfx("pickup")
 	if p.kind == "folklore":
 		result.add_folklore(p.page)
 		_toast("Found a folklore page")
@@ -564,6 +571,7 @@ func collect_quest_item(q: QuestItem) -> void:
 		return
 	result.mark_taken(q.marker_id)
 	result.add_opened(q.marker_id)
+	Audio.sfx("pickup")
 	_quest_item_found(q.item, q.display_name)
 
 
@@ -637,6 +645,7 @@ func _after_talk(npc: Npc) -> void:
 		for q in npc.claims:
 			var r := QuestBook.claim(s, q)
 			if not r.is_empty():
+				Audio.sfx("quest_done")
 				lines.append("Quest complete: %s  %s" % [str(QuestBook.def(q).get("title", q)), reward_text(r)])
 		if not lines.is_empty():
 			var g := get_node_or_null("/root/Game")
@@ -1158,6 +1167,7 @@ func _begin_death() -> void:
 	if _dying or cleared:
 		return
 	_dying = true
+	Audio.sfx("death")
 	if result != null:
 		result.deaths += 1
 	_death_t = 0.0

@@ -90,6 +90,7 @@ var _aim_on := false
 var _zero_input := HeroInput.new()
 var _front_dist := 99.0
 var _front_normal := Vector3.ZERO
+var _step_t := 0.0
 
 
 func _init() -> void:
@@ -238,6 +239,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 		return
 	if ward_hits > 0 and ward_time > 0.0 and not (info is HitInfo and (info as HitInfo).unblockable):
 		ward_hits -= 1  # the ward salt takes the hit
+		Audio.sfx("block", 0.7)
 		if ward_hits <= 0:
 			ward_time = 0.0
 		return
@@ -247,11 +249,18 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 			var who: Object = (info as HitInfo).attacker
 			if who != null and is_instance_valid(who) and who.has_method("on_timed_block"):
 				who.call("on_timed_block")
-		if res == "block" or res == "timed":
+		if res == "timed":
+			Audio.sfx("timed_block", 1.4)
+			Audio.sfx("timed_ring", 1.6)
+			return
+		if res == "block":
+			Audio.sfx("block", 0.7)
 			return
 	drop_carried()
 	var taken := vitals.damage(quarters)
 	hurt.emit(taken)
+	if taken > 0 and not vitals.is_dead():
+		Audio.sfx("hurt", 0.6)  # a death plays Level's death sound instead
 	if taken > 0 and bool(SaveGame.setting("vibration", true)) \
 			and (OS.has_feature("mobile") or OS.has_feature("web")):
 		Input.vibrate_handheld(40)
@@ -432,6 +441,7 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 			state = State.MOVE
 		else:
 			state = State.IDLE
+	_tick_steps(delta)
 
 	traversal.update_front()
 	if inp.pressed.get("interact", false) and interact_target != null \
@@ -448,6 +458,18 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		return
 	if not holding and _ledge_cd <= 0.0 and inp.move.length() > 0.3 and traversal.wants_ledge():
 		traversal.try_ledge()
+
+
+## Footsteps while walking or running on the floor (Footsteps sets the cadence).
+func _tick_steps(delta: float) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z).length()
+	if not is_on_floor() or flat <= 0.5:
+		_step_t = Footsteps.RUN_GAP  # the first step of a new walk sounds soon
+		return
+	_step_t += delta
+	if Footsteps.due(_step_t, flat > (_walk + _run) * 0.5):
+		_step_t = 0.0
+		Audio.sfx("step", 0.9 if _crawling else 1.0)
 
 
 ## Forwards presses and held changes to the kit (all guarded; no kit means no-op).

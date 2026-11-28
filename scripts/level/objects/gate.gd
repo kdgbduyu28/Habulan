@@ -222,12 +222,14 @@ func _start_open() -> void:
 		collision_layer = 0
 		_slide(_home_y - SLIDE, Callable())
 	if not was_open:
+		Audio.sfx("gate", 0.8)
 		opened_changed.emit(true)
 
 
 ## Rises with no collision; the collision returns in _finish_close if the cell is still clear.
 func _start_close() -> void:
 	_closing = true
+	Audio.sfx("gate", 0.8)
 	if style == "bridge":
 		collision_layer = 0
 		_slide(_home_y - BRIDGE_SINK, _finish_close)

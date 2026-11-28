@@ -73,6 +73,8 @@ func light() -> void:
 		return
 	lit = true
 	_show(true)
+	if is_inside_tree():
+		Audio.sfx("lantern_lit")  # not for one placed lit at load
 	add_to_group("light_source")
 	active_changed.emit(true)
 

@@ -86,6 +86,7 @@ func open() -> void:
 	remove_from_group("interactable")
 	remove_from_group("hidden")
 	set_deferred("monitorable", false)
+	Audio.sfx("chest")
 	var level := get_tree().get_first_node_in_group("level") if is_inside_tree() else null
 	if level != null and level.has_method("chest_opened"):
 		level.call("chest_opened", self)

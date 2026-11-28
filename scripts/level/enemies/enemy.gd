@@ -383,6 +383,7 @@ func _enter(next: String) -> void:
 			_face_target()  # locked from here until the lunge ends
 			_set_telegraph(true)
 			windup_started.emit()
+			Audio.sfx("windup", 0.6)
 		"attack":
 			var info := HitInfo.new()
 			info.damage_q = int(_def.get("damage_q", 1))
@@ -454,6 +455,7 @@ func take_hit(info: HitInfo) -> void:
 		return
 	hp -= info.damage
 	HUD3D.damage_number(self, lock_point(), info.damage)
+	Audio.sfx("enemy_hit")
 	poise -= info.stagger
 	if info.slow > 0.0:
 		apply_slow(info.slow, info.slow_time)
@@ -483,6 +485,7 @@ func _gust_hit(_info: HitInfo) -> void:
 
 func _die() -> void:
 	_alive = false
+	Audio.sfx("enemy_die", 0.8)
 	_enter("dead")
 	remove_from_group("lockable")
 	remove_from_group("enemies")

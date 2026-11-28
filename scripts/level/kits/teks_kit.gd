@@ -21,6 +21,8 @@ const TAP_TIME := 0.2
 const CARD_HAND := Vector3(0.0, 0.9, 0.0)
 const PURPLE := Color("#6b3fa0")
 const SPELL_COST_DEFAULTS := {"reveal": 20.0, "spark": 15.0, "gust": 15.0, "ward": 25.0}
+## The cast sound ("spell") is pitched per spell so each one reads apart.
+const SPELL_PITCH := {"reveal": 0.8, "spark": 1.2, "gust": 0.9, "ward": 0.7}
 
 var spells := Cycler.new(PackedStringArray(["reveal", "spark", "gust", "ward"]))
 ## The cards of the most recent throw (tests and the HUD read them); entries may be freed.
@@ -239,6 +241,7 @@ func _throw(count: int, pose: String) -> void:
 		last_cards.append(p)
 	_busy_t = stat("card_time", 0.3)
 	_play_pose(pose, _busy_t)
+	Audio.sfx("card", 1.25)
 
 
 func _origin() -> Vector3:
@@ -337,6 +340,7 @@ func cast_spell(spell: String) -> bool:
 			return false
 	spell_cast.emit(spell)
 	_play_pose("cast", 0.2)
+	Audio.sfx("spell", float(SPELL_PITCH.get(spell, 1.0)))
 	return true
 
 
@@ -464,6 +468,7 @@ func _fire_spark(d: Vector3) -> bool:
 	last_spark = p
 	spell_cast.emit("spark")
 	_play_pose("cast", 0.2)
+	Audio.sfx("spell", float(SPELL_PITCH.get("spark", 1.0)))
 	return true
 
 

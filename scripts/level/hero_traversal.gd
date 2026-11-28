@@ -237,6 +237,7 @@ func try_dodge(wish: Vector3) -> bool:
 	hero.facing = atan2(-hero._dodge_dir.x, -hero._dodge_dir.z)
 	hero.rotation.y = hero.facing
 	hero._enter(Hero.State.DODGE)
+	Audio.sfx("dodge")
 	return true
 
 

@@ -208,6 +208,7 @@ func heavy() -> void:
 	_spin_in = time * HIT_START
 	_last_move = "spin"
 	_play_pose("spin", time)
+	Audio.sfx("swing_heavy", 0.85)
 
 
 func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
@@ -224,6 +225,7 @@ func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
 	_fire_in = time * HIT_START
 	_fire_len = time * HIT_LENGTH
 	_play_pose(pose, time)
+	Audio.sfx("swing")
 
 
 func _spin_hit() -> void:
@@ -357,6 +359,7 @@ func _fire(dir: Vector3) -> bool:
 	p.global_position = from
 	last_shot = p
 	_shot_cd = stat("shot_cooldown", 0.35)
+	Audio.sfx("shot")
 	_play_pose("shot", 0.15)
 	return true
 

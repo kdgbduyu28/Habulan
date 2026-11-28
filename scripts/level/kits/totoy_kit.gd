@@ -229,6 +229,10 @@ func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := 
 	_fire_in = time * HIT_START
 	_fire_len = time * HIT_LENGTH
 	_play_pose(pose, time)
+	if is_heavy:
+		Audio.sfx("swing_heavy", 0.85)
+	else:
+		Audio.sfx("swing")
 
 
 # --- guard / block / counter ----------------------------------------------------------------
@@ -307,6 +311,7 @@ func skill() -> void:
 	level.add_child(lid)
 	lid.global_position = start
 	_lid = lid
+	Audio.sfx("lid_throw")
 	_break_guard_pose()
 	if _lid_held != null:
 		_lid_held.visible = false
@@ -396,6 +401,7 @@ class Lid extends Node3D:
 		return get_world_3d().direct_space_state.intersect_ray(q)
 
 	func _catch() -> void:
+		Audio.sfx("lid_catch", 1.3)
 		returned.emit()
 		queue_free()
 

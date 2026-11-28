@@ -6,12 +6,23 @@ const MUSIC_DIR := "res://assets/audio/music/"
 const MAX_VOICES := 12
 const FADE := 1.0
 ## Game event -> file in assets/audio/sfx (a name not listed here is played as a file name).
+## Only the files in assets/audio/sfx are used; variety comes from the per-play pitch.
 const SFX_MAP := {
 	"shot": "shoot", "hit": "hit", "enemy_die": "slash2", "coin": "coins", "pickup": "pickup",
 	"oneup": "level_up", "checkpoint": "door", "villager": "chest", "hurt": "slash",
 	"death": "ui_error", "boss_roar": "skill", "skill": "skill", "special": "skill",
 	"click": "ui_click", "confirm": "ui_confirm", "error": "ui_error", "chest": "chest",
+	# Hero (pitches at the call sites: heavy 0.85, lid catch 1.3, card 1.25, block 0.7, ...)
+	"swing": "slash", "swing_heavy": "slash2", "lid_throw": "skill", "lid_catch": "pickup",
+	"card": "shoot", "spell": "skill", "dodge": "dodge", "block": "hit", "timed_block": "hit",
+	"timed_ring": "door", "step": "step",
+	# Enemies
+	"windup": "skill", "screech": "skill", "screech_rasp": "slash2", "enemy_hit": "hit",
+	# World
+	"gate": "door", "lantern_lit": "potion", "quest_done": "level_up", "page": "page",
 }
+## Random pitch spread of every play (x 1 +- JITTER) unless the call passes its own.
+const JITTER := 0.08
 ## Music name -> file in assets/audio/music: the village loop for the lobby, the cave loop in stages.
 const MUSIC_MAP := {"lobby": "overworld", "stage": "dungeon"}
 ## Minimum seconds between two plays of the same sound (fast fire would otherwise be a buzz).
@@ -71,20 +82,23 @@ func _stream(path: String) -> AudioStream:
 	return _cache[path]
 
 
-func sfx(sound: String) -> void:
+## Plays game event (or file name) `sound` at `pitch`, with +-`jitter` random spread. The same
+## file never plays twice within MIN_GAP (fast fire would otherwise be a buzz).
+func sfx(sound: String, pitch := 1.0, jitter := JITTER) -> void:
 	if not sfx_on:
 		return
+	var file := str(SFX_MAP.get(sound, sound))
 	var now := Time.get_ticks_msec() / 1000.0
-	if now - float(_last.get(sound, -1.0)) < MIN_GAP:
+	if now - float(_last.get(file, -1.0)) < MIN_GAP:
 		return
-	_last[sound] = now
-	var s := _stream(SFX_DIR + str(SFX_MAP.get(sound, sound)) + ".ogg")
+	_last[file] = now
+	var s := _stream(SFX_DIR + file + ".ogg")
 	if s == null:
 		return
 	var p: AudioStreamPlayer = _voices[_next]
 	_next = (_next + 1) % MAX_VOICES
 	p.stream = s
-	p.pitch_scale = randf_range(0.93, 1.07)
+	p.pitch_scale = maxf(0.05, pitch * (1.0 + randf_range(-jitter, jitter)))
 	p.play()
 
 
