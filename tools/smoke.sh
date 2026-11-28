@@ -36,6 +36,16 @@ SCENES=(
   "res://scenes/level.tscn|--level=dev-enemies --hero=totoy"
   "res://scenes/level.tscn|--level=dev-enemies --hero=nene"
   "res://scenes/level.tscn|--level=dev-enemies --hero=teks"
+  "res://scenes/level.tscn|--level=1-1 --hero=totoy"
+  "res://scenes/level.tscn|--level=1-1 --hero=nene"
+  "res://scenes/level.tscn|--level=1-1 --hero=teks"
+  "res://scenes/level.tscn|--level=1-2 --hero=totoy"
+  "res://scenes/level.tscn|--level=1-3 --hero=totoy"
+  "res://scenes/level.tscn|--level=1-4 --hero=totoy"
+  "res://scenes/level.tscn|--level=1-D --hero=totoy"
+  "res://scenes/level.tscn|--level=1-B --hero=totoy"
+  "res://scenes/level.tscn|--level=1-B --hero=nene"
+  "res://scenes/level.tscn|--level=1-B --hero=teks"
 )
 
 # On Linux (CI) this also keeps user:// itself away from any real save.

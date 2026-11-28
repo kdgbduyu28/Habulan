@@ -203,3 +203,27 @@ func test_1_D_validates() -> void:
 
 func test_1_D_builds() -> void:
 	await _builds("1-D")
+
+
+# --- 1-B Aswang --------------------------------------------------------------------------------
+
+func test_1_B_validates() -> void:
+	var l := _validates("1-B", Vector2i(24, 24), Vector2i(1, 1), {"aswang": 1}, "shrine")
+	assert_eq(str(l.data.get("intro_dialogue", "")), "pre_boss")
+	var boss := l.marker("aswang")
+	var centre := Vector2(float(l.width) / 2.0, float(l.depth) / 2.0)
+	assert_lt(Vector2(LayoutValidator.cell_of(boss)).distance_to(centre), 4.0, "the Aswang at the centre")
+	var posts := l.markers_of("spirit_lantern_post")
+	assert_eq(posts.size(), 4, "four lantern posts")
+	for m in posts:
+		assert_true(bool((m as Dictionary).get("lit", false)), "%s is lit at the start" % str((m as Dictionary).id))
+	for id in ["exit", "boss_heart", "lantern_gift"]:
+		assert_true(bool(l.marker(id).get("hidden_until_boss", false)), "%s appears only after her death" % id)
+	assert_eq(str(l.marker("lantern_gift").get("item", "")), "spirit_lantern")
+	var notes := str(l.data.get("notes", ""))
+	assert_string_contains(notes, "BALANCE NOTE")
+	assert_string_contains(notes, "level 4")
+
+
+func test_1_B_builds() -> void:
+	await _builds("1-B")
