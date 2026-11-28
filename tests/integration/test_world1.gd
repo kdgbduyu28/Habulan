@@ -87,3 +87,32 @@ func test_1_1_validates() -> void:
 
 func test_1_1_builds() -> void:
 	await _builds("1-1")
+
+
+# --- 1-2 Broken Bridge -------------------------------------------------------------------------
+
+func test_1_2_validates() -> void:
+	var l := _validates("1-2", OUTDOOR, Vector2i(3, 5), {"shadow_bat": 6})
+	var bridges := 0
+	for m in l.markers_of("gate"):
+		if str((m as Dictionary).get("style", "")) == "bridge":
+			bridges += 1
+	assert_gt(bridges, 0, "bridge-style gates")
+	assert_eq((l.marker("sw_far").get("accepts", []) as Array), ["lid", "shot", "spell"])
+	var cache := l.marker("sec_hunters_cache")
+	assert_eq(str(cache.get("type", "")), "chest", "the hunter's cache is a chest")
+	assert_true(bool(cache.get("secret", false)), "and a secret")
+	# The first two-step puzzle: the block's plate raises section A, the switch section B.
+	var to_plate := 0
+	var to_switch := 0
+	for link in l.links:
+		if str(link[0]) == "plate_a":
+			to_plate += 1
+		elif str(link[0]) == "sw_far":
+			to_switch += 1
+	assert_gt(to_plate, 0)
+	assert_gt(to_switch, 0)
+
+
+func test_1_2_builds() -> void:
+	await _builds("1-2")
