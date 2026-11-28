@@ -427,6 +427,7 @@ func _gust() -> void:
 		info.from_pos = at
 		info.knock = away * stat("gust_knock", 8.0)
 		o.take_hit(info)
+		Feedback.hero_hit(o, info, Feedback.hit_point(o, p))
 	for n in hero.get_tree().get_nodes_in_group("pushable"):
 		var b := n as PushableBlock
 		if b == null or b.weight != "light" or not b.is_inside_tree():

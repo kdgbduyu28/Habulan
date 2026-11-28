@@ -82,4 +82,6 @@ func _try_hit(area: Area3D) -> void:
 	var target := hurtbox.owner_node
 	if target == null or not target.has_method("take_hit"):
 		return
-	target.take_hit(_info)
+	var info := _info
+	target.take_hit(info)
+	Feedback.hero_hit(target, info, Feedback.hit_point(target, global_position))

@@ -421,7 +421,9 @@ class Lid extends Node3D:
 				var i := info.duplicate_info()
 				i.from_pos = global_position
 				i.knock = dir * TotoyKit.KNOCK
-				hb.owner_node.take_hit(i)
+				var who := hb.owner_node
+				who.take_hit(i)
+				Feedback.hero_hit(who, i, global_position)
 
 
 # --- placeholder poses ----------------------------------------------------------------------

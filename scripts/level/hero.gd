@@ -252,6 +252,10 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 		if res == "timed":
 			Audio.sfx("timed_block", 1.4)
 			Audio.sfx("timed_ring", 1.6)
+			var lv := _level()
+			if lv != null:
+				lv.hit_stop(Feedback.TIMED_STOP)
+				lv.sparks(global_position + Vector3.UP * 0.9 + _facing_dir() * 0.5, Feedback.GOLD)
 			return
 		if res == "block":
 			Audio.sfx("block", 0.7)
@@ -261,6 +265,12 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	hurt.emit(taken)
 	if taken > 0 and not vitals.is_dead():
 		Audio.sfx("hurt", 0.6)  # a death plays Level's death sound instead
+	if taken > 0:
+		var lv := _level()
+		if lv != null:
+			var dive := info is HitInfo and (info as HitInfo).attacker is Aswang
+			lv.shake(Feedback.DIVE_SHAKE if dive else Feedback.HURT_SHAKE)
+			lv.hurt_flash()
 	if taken > 0 and bool(SaveGame.setting("vibration", true)) \
 			and (OS.has_feature("mobile") or OS.has_feature("web")):
 		Input.vibrate_handheld(40)
@@ -273,6 +283,13 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	away.y = 0.0
 	_knock = (away.normalized() if away.length() > 0.01 else -_facing_dir()) * 5.0
 	_enter(State.HURT)
+
+
+## The running Level (for combat feedback), or null.
+func _level() -> Level:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group("level") as Level
 
 
 ## Hurtbox entry point: unpacks a HitInfo into take_damage.

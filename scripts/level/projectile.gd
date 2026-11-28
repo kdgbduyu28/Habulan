@@ -94,7 +94,9 @@ func _sweep(from: Vector3, to: Vector3, d: Vector3) -> bool:
 			i_hit.knock = d * 3.0
 			global_position = at
 			_done = true
-			hb.owner_node.take_hit(i_hit)
+			var who := hb.owner_node
+			who.take_hit(i_hit)
+			Feedback.hero_hit(who, i_hit, at)
 			_finish(at)
 			return true
 	return false

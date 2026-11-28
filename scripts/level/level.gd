@@ -24,6 +24,8 @@ var follow_cam: FollowCamera = null
 var lock_on: LockOn = null
 var hud: HUD3D = null
 var touch: TouchControls3D = null
+## Hit-stop, camera shake, sparks and the hurt flash (null in a Level built without UI).
+var feedback: Feedback = null
 var input := HeroInput.new()
 var respawn := Transform3D.IDENTITY
 var elapsed := 0.0
@@ -263,6 +265,7 @@ func _clear() -> void:
 	elapsed = 0.0
 	found_extras = PackedStringArray()
 	hero = null
+	feedback = null
 	_left = false
 	_clear_summary = {}
 
@@ -807,6 +810,9 @@ func _add_ui() -> void:
 	hud = HUD3D.new()
 	_own(hud)
 	hud.setup(hero, lock_on, follow_cam.camera)
+	feedback = Feedback.new()
+	feedback.camera = follow_cam.camera
+	_own(feedback)
 	objectives = sorted_objectives(layout)
 	objective_index = 0
 	_update_objective()
@@ -824,6 +830,28 @@ func _add_ui() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_fade)
 	_own(layer)
+
+
+# --- combat feedback (kits and enemies call these; no Feedback node means no effect) ----------
+
+func hit_stop(seconds: float) -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.hit_stop(seconds)
+
+
+func shake(amplitude: float) -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.shake(amplitude)
+
+
+func sparks(pos: Vector3, colour: Color) -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.sparks(pos, colour)
+
+
+func hurt_flash() -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.hurt_flash()
 
 
 # --- per-frame ---------------------------------------------------------------------------

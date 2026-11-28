@@ -259,7 +259,9 @@ func _spin_hit() -> void:
 		away.y = 0.0
 		away = away.normalized() if away.length() > 0.01 else _forward()
 		info.knock = away * stat("spin_knock", 6.0)
-		hb.owner_node.take_hit(info)
+		var who := hb.owner_node
+		who.take_hit(info)
+		Feedback.hero_hit(who, info, Feedback.hit_point(who, centre))
 
 
 # --- slingshot --------------------------------------------------------------------------------
