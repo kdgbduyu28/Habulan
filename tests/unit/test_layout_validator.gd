@@ -173,6 +173,55 @@ func test_bridge_counts_as_walkable() -> void:
 	assert_true(_has_error(errs, "'far' at [9, 9] is outside the grid"))
 
 
+# --- Polish Task 5: ladder steps, markers outside the grid ---------------------------------------
+
+
+func _ladder_level(legend: Dictionary, row: String, exit_col: int) -> PackedStringArray:
+	legend["#"] = {"piece": "wall"}
+	var wall := "#".repeat(row.length())
+	return LayoutValidator.validate(LevelLayout.parse({"id": "t", "legend": legend,
+			"grid": [wall, row, wall], "markers": [_start(), _exit(exit_col)], "extras_required": false}))
+
+
+func test_ladder_steps_to_top_plus_one() -> void:
+	# Climb the h2 ladder, then step up the one-level ledge onto the h3 floor.
+	var errs := _ladder_level({".": {"piece": "floor"}, "H": {"piece": "ladder", "h": 2},
+			"3": {"piece": "floor", "h": 3}}, "#.H3#", 3)
+	assert_eq(errs, PackedStringArray(), "top + 1 is a ledge: %s" % ", ".join(errs))
+	var too_high := _ladder_level({".": {"piece": "floor"}, "H": {"piece": "ladder", "h": 2},
+			"4": {"piece": "floor", "h": 4}}, "#.H4#", 3)
+	assert_true(_has_error(too_high, "exit unreachable"), "top + 2 is not")
+
+
+func test_ladder_drops_below_base() -> void:
+	# From the h2 cliff onto a ladder that starts at 2, then drop off it to the h0 floor.
+	var errs := _ladder_level({"T": {"piece": "floor", "h": 2}, "L": {"piece": "ladder", "h": 1, "base": 2},
+			".": {"piece": "floor"}}, "#TL.#", 3)
+	assert_eq(errs, PackedStringArray(), "a drop below the base: %s" % ", ".join(errs))
+
+
+func test_ladder_to_ladder_uses_real_heights() -> void:
+	# A spans 4-5 and B 5-6: they meet at 5 (raw h 1 and 1 never would).
+	var legend := {"4": {"piece": "floor", "h": 4}, "A": {"piece": "ladder", "h": 1, "base": 4},
+			"B": {"piece": "ladder", "h": 1, "base": 5}, "6": {"piece": "floor", "h": 6}}
+	var errs := _ladder_level(legend, "#4AB6#", 4)
+	assert_eq(errs, PackedStringArray(), "ladder to ladder: %s" % ", ".join(errs))
+	# A spans 0-2 and C 3-4 (raw h 2 and 1 looked connected): there is a gap between them.
+	var gap := {".": {"piece": "floor"}, "A": {"piece": "ladder", "h": 2},
+			"C": {"piece": "ladder", "h": 1, "base": 3}, "5": {"piece": "floor", "h": 5}}
+	assert_true(_has_error(_ladder_level(gap, "#.AC5#", 4), "exit unreachable"), "no shared height")
+
+
+func test_marker_outside_grid_one_error() -> void:
+	var l := _level(["#####", "#...#", "#####"], [_start(), _exit(3),
+			{"id": "far_imp", "type": "enemy", "at": [9, 9]},
+			{"id": "far_lever", "type": "lever", "at": [9, 1]}])
+	var errs := LayoutValidator.validate(l)
+	assert_eq(errs.size(), 2, "one error per marker: %s" % ", ".join(errs))
+	assert_true(_has_error(errs, "'far_imp' at [9, 9] is outside the grid"))
+	assert_true(_has_error(errs, "'far_lever' at [9, 1] is outside the grid"))
+
+
 func test_hut_on_floor_rejected() -> void:
 	var on_wall := _level(["#####", "#...#", "#####"], [_start(), _exit(3),
 			{"id": "h", "type": "hut", "at": [2, 0]}])

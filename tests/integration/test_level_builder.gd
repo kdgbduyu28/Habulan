@@ -79,6 +79,20 @@ func test_ladder_area_has_top() -> void:
 	assert_eq(float(ladder.get_meta("top_y")), 2.0)
 
 
+func test_ladder_mesh_honours_dir() -> void:
+	var want := {"n": Vector3(0, 0, -1), "e": Vector3(1, 0, 0), "s": Vector3(0, 0, 1), "w": Vector3(-1, 0, 0)}
+	for dir in want:
+		var d := _dict()
+		(d.legend as Dictionary)["H"] = {"piece": "ladder", "dir": dir, "h": 2}
+		var root := _build(LevelLayout.parse(d))
+		var mmi := root.get_node("Geometry/ladder_h2") as MultiMeshInstance3D
+		assert_eq(mmi.multimesh.instance_count, 2, "one segment per level")
+		for i in mmi.multimesh.instance_count:
+			var face := mmi.multimesh.get_instance_transform(i).basis * Vector3(0, 0, -1)
+			assert_almost_eq(face.distance_to(want[dir]), 0.0, 0.001,
+					"ladder '%s': the rungs sit on the %s face" % [dir, dir])
+
+
 func test_block_marker_creates_pushable() -> void:
 	var root := _build(LevelLayout.parse(_dict()))
 	var blk := root.get_node("Objects/blk1")

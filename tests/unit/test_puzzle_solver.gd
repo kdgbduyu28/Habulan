@@ -361,3 +361,19 @@ func test_void_does_not_block() -> void:
 	assert_true(PuzzleSolver.sees(one_side, Vector2i(1, 1), Vector2i(3, 3)), "one wall at the corner")
 	var both := _lay(["#####", "#.#.#", "##..#", "#...#", "#####"], [])
 	assert_false(PuzzleSolver.sees(both, Vector2i(1, 1), Vector2i(3, 3)), "walls on both sides of the corner")
+
+
+# --- Polish Task 5: gust pseudo-source ----------------------------------------------------------
+
+
+func test_gust_switch_only_teks_in_gust_range() -> void:
+	# Reached cells stop at (2,1); a gust-only switch 2 cells across the void.
+	var near := _gate_room("#.. .#", [_m("sw", "switch", 4, 1, {"accepts": ["gust"]})], [["sw", "gate"]])
+	assert_true(_reaches(near, "teks", Vector2i(1, 3)), "Teks's gust reaches 2 cells")
+	assert_false(_reaches(near, "totoy", Vector2i(1, 3)), "nobody else blows wind")
+	assert_false(_reaches(near, "nene", Vector2i(1, 3)))
+	var far := _gate_room("#..  .#", [_m("sw", "switch", 5, 1, {"accepts": ["gust"]})], [["sw", "gate"]])
+	assert_false(_reaches(far, "teks", Vector2i(1, 3)), "3 cells is past the gust (the spark's 5 doesn't count)")
+	assert_eq(PuzzleLogic.switch_source("spell", "gust"), PuzzleLogic.GUST)
+	assert_eq(PuzzleLogic.switch_source("spell", "spark"), "spell")
+	assert_false(PuzzleLogic.switch_accepts({}).has(PuzzleLogic.GUST), "never accepted by default")

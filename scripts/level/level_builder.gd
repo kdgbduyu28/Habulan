@@ -162,9 +162,11 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 					else:
 						_add_floor_like(groups, "floor", fh, centre, size)
 					_shape(body, _floor_box(fh, size), centre + Vector3(0, (fh - 0.4) / 2.0, 0))
+					# The rungs face `dir` (the mesh is built against the north face, like a ramp).
+					var lb := Basis(Vector3.UP, float(RAMP_YAW.get(str(c.dir), 0.0)))
 					for i in levels:
 						var seg := centre + Vector3(0, fh + i, 0)
-						_group_add(groups, "ladder", "ladder_h%d" % levels, Transform3D(Basis.IDENTITY, seg))
+						_group_add(groups, "ladder", "ladder_h%d" % levels, Transform3D(lb, seg))
 					_add_ladder_area(geometry, centre, fh, levels, str(c.dir), size)
 				"bridge":
 					# Planks run along `dir` (n/s by default, e/w turns them); a thin slab collides.

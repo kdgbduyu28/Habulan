@@ -24,6 +24,8 @@ extends RefCounted
 ## {"reached": {Vector2i: true}, "active": {marker_id: true}} (active sources and open gates).
 ## Ranges up to this (cells) are melee: no line of sight needed.
 const MELEE_RANGE := 1.0001
+## Teks's gust reach in cells (kit gust_range 4 m over 2 m cells).
+const GUST_RANGE := 2.0
 ## Heights (m) for line of sight, matching Kit.WALL_HEIGHT, Gate.HEIGHT and Barrier.HEIGHT.
 const WALL_TOP := 3.0
 const GATE_TOP := 3.0
@@ -156,6 +158,14 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 			continue
 		var c := LayoutValidator.cell_of(m)
 		for src in PuzzleLogic.switch_accepts(m):
+			# For a switch a hero's "spell" is the spark; the gust is its own pseudo-source,
+			# cast by the "spell" hero out to GUST_RANGE.
+			if src == PuzzleLogic.GUST:
+				if sources.has("spell") and _in_range(l, tops, reached, c, minf(GUST_RANGE, float(sources["spell"]))):
+					active[_id(m)] = true
+					changed = true
+					break
+				continue
 			if sources.has(src) and _in_range(l, tops, reached, c, float(sources[src])):
 				active[_id(m)] = true
 				changed = true

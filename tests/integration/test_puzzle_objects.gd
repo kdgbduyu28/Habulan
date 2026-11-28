@@ -483,3 +483,21 @@ func test_block_reset_refuses_when_home_blocked() -> void:
 	await wait_seconds(PushableBlock.FADE_TIME * 2.0 + 0.1)
 	assert_almost_eq(b.position.distance_to(pushed_at), 0.0, 0.01, "it stays put")
 	assert_true(b.pushed)
+
+
+# --- Polish Task 5: gust and switches -----------------------------------------------------------
+
+
+func test_gust_needs_switch_accepting_gust() -> void:
+	var post := _obj("sw_post") as Switch
+	post.take_hit(_hit("spell", "gust"))
+	assert_false(post.is_active(), "a default switch ignores the gust")
+	post.take_hit(_hit("spell", "spark"))
+	assert_true(post.is_active(), "but takes the spark (its 'spell')")
+	var windy := Switch.new()
+	windy.setup({"id": "sw_wind", "accepts": ["gust"], "at": [5, 5]})
+	add_child_autofree(windy)
+	windy.take_hit(_hit("spell", "spark"))
+	assert_false(windy.is_active(), "a gust-only switch ignores the spark")
+	windy.take_hit(_hit("spell", "gust"))
+	assert_true(windy.is_active(), "and turns on in the wind")

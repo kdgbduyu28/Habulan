@@ -59,8 +59,9 @@ func is_active() -> bool:
 	return _active
 
 
+## A gust counts only when `accepts` lists "gust" (PuzzleLogic.switch_source).
 func take_hit(info: HitInfo) -> void:
-	if info == null or not PuzzleLogic.accepts(allowed, info.source):
+	if info == null or not PuzzleLogic.accepts(allowed, PuzzleLogic.switch_source(info.source, info.element)):
 		return
 	_t_left = hold
 	_set_active(true)

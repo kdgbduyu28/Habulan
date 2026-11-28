@@ -26,8 +26,8 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 	for type in MUST_BE_WALKABLE:
 		for m in l.markers_of(type):
 			var at: Vector2i = _cell_of(m)
-			if at.x < 0:
-				continue  # bad `at`: already reported by the parser
+			if at.x < 0 or not _in_grid(l, at):
+				continue  # bad `at` or outside the grid: already reported by the parser
 			if not l.is_walkable(at.x, at.y):
 				out.append("%s '%s' at [%d, %d] is not on a walkable cell"
 						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
@@ -135,8 +135,8 @@ static func _check_source_cells(l: LevelLayout, out: PackedStringArray) -> void:
 	for type in ["lever", "spirit_lantern_post"]:
 		for m in l.markers_of(type):
 			var at := _cell_of(m)
-			if at.x < 0:
-				continue
+			if at.x < 0 or not _in_grid(l, at):
+				continue  # reported by the parser
 			var c := l.cell_at(at.x, at.y)
 			if not (l.is_walkable(at.x, at.y) or str(c.get("piece", "")) == "wall"):
 				out.append("%s '%s' at [%d, %d] must be on a walkable or wall cell"
@@ -373,23 +373,31 @@ static func _cell_of(m: Variant) -> Vector2i:
 	return Vector2i(col, row)
 
 
+## One 4-neighbour step from cell `a` to cell `b`. A ladder counts as its top (base + h) for the
+## other side's checks, so ladder to ladder compares spans with real heights. From a ladder:
+## any height it spans, one ledge above its top (climb, then step up), or a drop below its base.
 static func _can_step(a: Dictionary, b: Dictionary) -> bool:
 	var pa: String = str(a.piece)
 	var pb: String = str(b.piece)
 	if pa == "ramp" or pb == "ramp":
 		return true
-	var ha: int = int(a.h)
-	var hb: int = int(b.h)
+	var ha := _top_h(a)
+	var hb := _top_h(b)
 	if pa == "ladder" and _ladder_reaches(a, hb):
 		return true
 	if pb == "ladder" and _ladder_reaches(b, ha):
 		return true
-	# Standard rule on the cells' own heights; a ladder entered from above is a drop onto its top.
-	if pb == "ladder":
-		hb = int(b.get("base", 0)) + int(b.h)
 	if pa == "ladder":
-		return false
+		return hb == ha + 1 or hb < int(a.get("base", 0))
+	# Standard rule; a ladder entered from above is a drop onto its top.
 	return hb <= ha or hb == ha + 1
+
+
+## A cell's height for stepping: a ladder's top (base + h), else its h.
+static func _top_h(c: Dictionary) -> int:
+	if str(c.get("piece", "")) == "ladder":
+		return int(c.get("base", 0)) + int(c.h)
+	return int(c.h)
 
 
 ## True when the ladder spans height `h`, i.e. base <= h <= base + climb.

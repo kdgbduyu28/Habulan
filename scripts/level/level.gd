@@ -6,6 +6,8 @@ extends Node3D
 
 const FADE_TIME := 0.6
 const FALL_QUARTERS := 4
+## Quarters a checkpoint heals the first time it is reached (1 heart).
+const CHECKPOINT_HEAL := 4
 const PAUSE_COOLDOWN := 0.25
 const SPAWN_LIFT := 0.05
 const DROP_SPREAD := 0.6
@@ -1222,9 +1224,10 @@ func _on_checkpoint(body: Node3D, cp: Checkpoint) -> void:
 	if body != hero:
 		return
 	respawn = Transform3D(Basis(Vector3.UP, respawn.basis.get_euler().y), cp.global_position)
-	cp.activate()
+	if cp.activate():
+		hero.vitals.heal(CHECKPOINT_HEAL)  # the first touch only (respawn heals to full)
 	if hero.vitals.focus != null:
-		hero.vitals.focus.refill()  # Teks's focus refills at checkpoints (hearts don't)
+		hero.vitals.focus.refill()  # Teks's focus refills at every checkpoint touch
 	last_checkpoint_id = cp.marker_id
 	_write_resume()
 

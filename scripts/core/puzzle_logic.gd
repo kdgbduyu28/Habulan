@@ -4,6 +4,9 @@ extends RefCounted
 ## timers, plate presses and which hit sources a switch accepts.
 
 const ALL_SOURCES: Array = ["melee", "lid", "shot", "card", "spell"]
+## Pseudo-source for Teks's gust (source "spell", element "gust"): a switch counts a gust only
+## when its `accepts` lists "gust" (never by default). Its "spell" entry means the spark.
+const GUST := "gust"
 ## A high rope only Nene's shot reaches (spec), unless the marker lists `accepts`.
 const ROPE_SOURCES: Array = ["shot"]
 
@@ -38,6 +41,11 @@ static func plate_pressed(stand: bool, hero_on: bool, block_weights: Array) -> b
 ## Whether `source` is in the accepted list. An empty list accepts everything.
 static func accepts(allowed: Array, source: String) -> bool:
 	return allowed.is_empty() or allowed.has(source)
+
+
+## The source a switch checks for `info`: GUST for a gust, else the hit's source.
+static func switch_source(source: String, element: String) -> String:
+	return GUST if element == GUST else source
 
 
 ## A switch marker's accepted sources: its `accepts` list, else the rope or post default.

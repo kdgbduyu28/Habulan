@@ -78,6 +78,23 @@ func test_checkpoint_sets_respawn() -> void:
 	assert_true(cp.active)
 
 
+func test_checkpoint_heals_once() -> void:
+	var cp := level.world.get_node("Objects/cp1") as Checkpoint
+	level.hero.vitals.quarters = 5
+	cp.reached.emit(level.hero)
+	assert_eq(level.hero.vitals.quarters, 5 + Level.CHECKPOINT_HEAL, "the first touch heals 1 heart")
+	level.hero.vitals.quarters = 5
+	cp.reached.emit(level.hero)
+	assert_eq(level.hero.vitals.quarters, 5, "touching it again doesn't")
+	level.hero.vitals.quarters = level.hero.vitals.max_quarters - 1
+	var cp2 := Checkpoint.new()
+	cp2.marker_id = "cp_test"
+	level.world.get_node("Objects").add_child(cp2)
+	cp2.reached.connect(level._on_checkpoint.bind(cp2))
+	cp2.reached.emit(level.hero)
+	assert_eq(level.hero.vitals.quarters, level.hero.vitals.max_quarters, "never past full")
+
+
 func test_death_respawns_with_full_hearts() -> void:
 	level.hero.vitals.damage(99)
 	await wait_physics_frames(80)
