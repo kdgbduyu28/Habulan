@@ -6,6 +6,8 @@ extends Node3D
 
 const SNAP_DEG := 5.0
 const SNAP_RANGE := 16.0
+## Unlocked, unaimed shots bend toward a lockable within this cone of the hero's facing.
+const ASSIST_DEG := 25.0
 const MASK_WORLD := 1
 
 var hero: Hero = null
@@ -59,7 +61,43 @@ func aim_dir(from: Vector3, aimed: bool) -> Vector3:
 					at = hit.position
 			if (at - from).length() > 0.1:
 				return (at - from).normalized()
-	return hero_forward()
+	return forward_assist(from, SNAP_RANGE)
+
+
+## Straight ahead (the hero's facing), bent toward the nearest-angle "lockable" (switch or enemy)
+## within ASSIST_DEG of it and `max_range` m of `from`, with a clear line, when aim assist is on.
+## Free aim on a keyboard or touch stick is 8-way, so far switches need this without a lock.
+func forward_assist(from: Vector3, max_range: float) -> Vector3:
+	var fwd := hero_forward()
+	if not bool(SaveGame.setting("aim_assist", true)) or not hero.is_inside_tree():
+		return fwd
+	var best: Node3D = null
+	var best_angle := ASSIST_DEG
+	var space := hero.get_world_3d().direct_space_state
+	for n in hero.get_tree().get_nodes_in_group("lockable"):
+		if not (n is Node3D) or not n.has_method("lock_point"):
+			continue
+		if n.has_method("is_alive") and not bool(n.call("is_alive")):
+			continue
+		var p: Vector3 = n.call("lock_point")
+		var to := p - from
+		if to.length() > max_range or to.length() < 0.1:
+			continue
+		var flat := Vector3(to.x, 0.0, to.z)
+		if flat.length() < 0.1:
+			continue
+		var a := rad_to_deg(fwd.angle_to(flat))
+		if a > best_angle:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, p, MASK_WORLD)
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and (hit.position as Vector3).distance_to(p) > 0.6:
+			continue
+		best_angle = a
+		best = n as Node3D
+	if best == null:
+		return fwd
+	return ((best.call("lock_point") as Vector3) - from).normalized()
 
 
 func _snap_target(eye: Vector3, fwd: Vector3) -> Node3D:

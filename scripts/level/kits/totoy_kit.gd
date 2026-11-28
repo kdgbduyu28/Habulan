@@ -264,7 +264,7 @@ func skill() -> void:
 	if level == null:
 		return
 	var start := HeroKit.clear_spawn(hero, hero.global_position + LID_HAND, _forward() * 0.5)
-	var dir := _forward()
+	var dir := forward_assist(start, stat("lid_range", 10.0))
 	var t: Node3D = hero.lock_target
 	if t != null and is_instance_valid(t):
 		var aim_at: Vector3 = t.call("lock_point") if t.has_method("lock_point") else t.global_position

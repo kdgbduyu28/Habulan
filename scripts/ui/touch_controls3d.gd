@@ -95,6 +95,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_rebuild)
 	visible = false
 	_rebuild()
+	# Phones and tablets (including phone browsers) start with the controls showing, so the
+	# player never has to guess that a first tap reveals the D-pad.
+	if starts_in_touch_mode():
+		_set_touch_active(true)
 
 
 func active_fingers() -> int:
@@ -150,7 +154,22 @@ func _process(delta: float) -> void:
 		_canvas.queue_redraw()
 
 
+## True on a touch-first device: Android/iOS, or a web build whose browser reports a touch screen.
+static func starts_in_touch_mode() -> bool:
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		return true
+	return OS.has_feature("web") and DisplayServer.is_touchscreen_available()
+
+
+## Seconds after a touch during which mouse events are ignored: phone browsers send a fake
+## mouse click after every tap (device 0, not DEVICE_ID_EMULATION), which used to hide the D-pad.
+const SYNTH_MOUSE_GRACE := 0.8
+var _last_touch_ms := -100000
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_last_touch_ms = Time.get_ticks_msec()
 	if event is InputEventScreenTouch:
 		_set_touch_active(true)
 		var t := event as InputEventScreenTouch
@@ -165,7 +184,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey or event is InputEventJoypadButton:
 		_set_touch_active(false)
 	elif (event is InputEventMouseMotion or event is InputEventMouseButton) \
-			and event.device != InputEvent.DEVICE_ID_EMULATION:
+			and event.device != InputEvent.DEVICE_ID_EMULATION \
+			and Time.get_ticks_msec() - _last_touch_ms > SYNTH_MOUSE_GRACE * 1000.0:
 		# A real mouse (hybrid laptop): touch-emulated mouse events carry DEVICE_ID_EMULATION.
 		_set_touch_active(false)
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
