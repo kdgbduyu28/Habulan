@@ -124,3 +124,46 @@ func test_kit_props_still_work() -> void:
 		waited += 1
 	assert_false(kit.lid_out(), "the lid came back")
 	assert_true(lid.visible, "and shows in the hand again")
+
+
+## The look's palette map recolours a copy of the model's palette texture; the source keeps its
+## colours. Nene's hair tile (column 1, row 0) turns black.
+func test_palette_recolours_texture() -> void:
+	var f := Figure.new()
+	add_child_autofree(f)
+	f.setup_model("nene", 1.1)
+	var head := f.find_children("Rogue_Head", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var src_mat := head.mesh.surface_get_material(0) as BaseMaterial3D
+	var src: Texture2D = src_mat.albedo_texture
+	var used := (head.get_active_material(0) as ShaderMaterial).get_shader_parameter("albedo_tex") as Texture2D
+	assert_not_null(used)
+	assert_ne(used, src, "a recoloured copy, not the shared source")
+	var si := src.get_image()
+	var ui := used.get_image()
+	assert_not_null(si, "the source image is readable")
+	assert_not_null(ui, "the recoloured image is readable")
+	if si == null or ui == null:
+		return
+	if si.is_compressed():
+		si.decompress()
+	var px := Vector2i(int(si.get_width() * 1.5 / Figure.PALETTE_COLS), int(si.get_height() * 0.5 / Figure.PALETTE_ROWS))
+	var before := si.get_pixelv(px)
+	var after := ui.get_pixelv(px)
+	assert_true(before.get_luminance() > 0.25, "the source hair is brown: %s" % before)
+	assert_true(after.get_luminance() < 0.15, "Nene's hair is black: %s" % after)
+	assert_same(Figure.recoloured(src, "nene", Db.look("nene")), used, "cached per texture and look")
+	var skin := Vector2i(int(si.get_width() * 0.5 / Figure.PALETTE_COLS), px.y)
+	assert_eq(ui.get_pixelv(skin), si.get_pixelv(skin), "an unmapped tile keeps its colour")
+
+
+func test_totoy_hair_and_nene_ponytail() -> void:
+	await _load("totoy")
+	var fig := level.hero.figure
+	var head := fig.slot("head")
+	assert_true(_under(level.hero.props.get("hair"), head), "Totoy's spiky hair is on his head")
+	assert_true(_under(level.hero.props.get("headband"), head), "and his red headband")
+	assert_eq(head.find_children("Hair", "", false, false).size(), 1)
+	assert_eq(head.find_children("Headband", "", false, false).size(), 1)
+	await _load("nene")
+	fig = level.hero.figure
+	assert_true(_under(level.hero.props.get("ponytail"), fig.slot("head")), "Nene's ponytail hangs from her head")

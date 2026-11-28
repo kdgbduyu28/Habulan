@@ -34,6 +34,12 @@ const LOOPING: PackedStringArray = [
 ]
 ## One-shots that hold their last frame instead of returning to idle.
 const HOLD: PackedStringArray = ["death"]
+## KayKit palettes are an 8 x 4 grid of vertical-gradient tiles, TILE_W x TILE_H pixels each
+## at 1024 x 1024 (scaled for other sizes).
+const PALETTE_COLS := 8
+const PALETTE_ROWS := 4
+## How close (0..1 per channel, Euclidean) a pixel must be to a "#from" palette key.
+const PALETTE_TOLERANCE := 0.12
 ## Slot name -> KayKit attachment (bone) name, dots as underscores.
 const SLOTS := {"hand_l": "handslot_l", "hand_r": "handslot_r", "head": "head", "chest": "chest"}
 
@@ -148,8 +154,95 @@ func _dress(look: Dictionary) -> void:
 			var src := mi.get_active_material(i)
 			var tex: Texture2D = null
 			if src is BaseMaterial3D:
-				tex = (src as BaseMaterial3D).albedo_texture
+				tex = recoloured((src as BaseMaterial3D).albedo_texture, look_id, look)
 			mi.set_surface_override_material(i, Toon.textured(tex, tint))
+
+
+static var _recolour_cache: Dictionary = {}
+
+
+## `tex` recoloured by the look's `palette` map, built once per (texture, look) and cached.
+## Keys: "tile:C,R" recolours the whole palette tile at column C, row R (the KayKit gradients
+## share colours between tiles, so this is the precise form); "#rrggbb" recolours every pixel
+## within PALETTE_TOLERANCE of that colour. Both keep the gradient: each pixel becomes the target
+## colour times its brightness relative to the tile (or key colour). No palette, no texture, or
+## an image that can't be read returns `tex` unchanged.
+static func recoloured(tex: Texture2D, p_look_id: String, look: Dictionary) -> Texture2D:
+	var pal: Variant = look.get("palette", {})
+	if tex == null or not pal is Dictionary or (pal as Dictionary).is_empty():
+		return tex
+	var key := "%d|%s" % [tex.get_instance_id(), p_look_id]
+	if _recolour_cache.has(key):
+		return _recolour_cache[key]
+	var src := tex.get_image()
+	if src == null or src.is_empty():
+		_recolour_cache[key] = tex
+		return tex
+	var img := src.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var data := img.get_data()
+	for k: String in pal:
+		var to := Db.hex_color(str(pal[k]), Color.WHITE)
+		if k.begins_with("tile:"):
+			var cr := k.substr(5).split(",")
+			if cr.size() != 2:
+				continue
+			var tw := floori(float(w) / PALETTE_COLS)
+			var th := floori(float(h) / PALETTE_ROWS)
+			_recolour_rect(data, w, Rect2i(int(cr[0]) * tw, int(cr[1]) * th, tw, th), to)
+		elif k.begins_with("#"):
+			_recolour_colour(data, Db.hex_color(k, Color.BLACK), to)
+	img.set_data(w, h, false, Image.FORMAT_RGBA8, data)
+	img.generate_mipmaps()
+	var out := ImageTexture.create_from_image(img)
+	_recolour_cache[key] = out
+	return out
+
+
+static func _luma(r: float, g: float, b: float) -> float:
+	return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+static func _recolour_rect(data: PackedByteArray, w: int, rect: Rect2i, to: Color) -> void:
+	var total := 0.0
+	var n := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var i := (y * w + x) * 4
+			total += _luma(data[i], data[i + 1], data[i + 2])
+			n += 1
+	if n == 0:
+		return
+	var mean := maxf(total / float(n), 1.0)
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var i := (y * w + x) * 4
+			_put(data, i, to, _luma(data[i], data[i + 1], data[i + 2]) / mean)
+
+
+static func _recolour_colour(data: PackedByteArray, from: Color, to: Color) -> void:
+	var fr := from.r * 255.0
+	var fg := from.g * 255.0
+	var fb := from.b * 255.0
+	var tol := PALETTE_TOLERANCE * 255.0
+	var base := maxf(_luma(fr, fg, fb), 1.0)
+	for i in range(0, data.size(), 4):
+		var dr := data[i] - fr
+		var dg := data[i + 1] - fg
+		var db := data[i + 2] - fb
+		if dr * dr + dg * dg + db * db <= tol * tol:
+			_put(data, i, to, _luma(data[i], data[i + 1], data[i + 2]) / base)
+
+
+static func _put(data: PackedByteArray, i: int, to: Color, k: float) -> void:
+	data[i] = clampi(roundi(to.r * 255.0 * k), 0, 255)
+	data[i + 1] = clampi(roundi(to.g * 255.0 * k), 0, 255)
+	data[i + 2] = clampi(roundi(to.b * 255.0 * k), 0, 255)
 
 
 ## The model's BoneAttachment3D slots; a slot the glb has no attachment for (the Rogue has no
