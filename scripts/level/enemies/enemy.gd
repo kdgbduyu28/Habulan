@@ -467,8 +467,13 @@ func take_hit(info: HitInfo) -> void:
 		_gust_hit(info)
 	if poise <= 0:
 		poise = int(_def.get("poise", 1))
-		if _state != "stagger":
+		if _state != "stagger" and _can_stagger():
 			_enter("stagger")
+
+
+## Whether a poise break may stagger it now (the Aswang is immune while dousing or summoning).
+func _can_stagger() -> bool:
+	return true
 
 
 ## Teks's gust: the knock above already pushes it back with no damage. Bat staggers.

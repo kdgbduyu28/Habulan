@@ -422,3 +422,14 @@ func test_heavy_lever_only_totoy() -> void:
 	assert_true(gate.is_open(), "and it holds the gate open")
 	await wait_seconds(1.0)
 	assert_true(gate.is_open(), "for good")
+
+
+func test_padlocked_gate_ignores_links() -> void:
+	_fresh_game_save()
+	await _posts("totoy")
+	var gate := _obj("key_gate") as Gate
+	gate.add_source(_obj("lever"))
+	(_obj("lever") as Lever).interact(level.hero)
+	await wait_physics_frames(3)
+	assert_true(gate.is_locked())
+	assert_false(gate.is_open(), "stays shut while padlocked, whatever its sources say")

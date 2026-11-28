@@ -117,6 +117,11 @@ func _needs_sight() -> bool:
 	return false
 
 
+## Poise-immune while putting out the lanterns or calling the doubles.
+func _can_stagger() -> bool:
+	return _state != "douse" and _state != "summon_doubles"
+
+
 ## The dive hitbox is the body itself.
 func _build_hitbox() -> void:
 	var bs := CollisionShape3D.new()
@@ -221,7 +226,7 @@ func take_hit(info: HitInfo) -> void:
 
 ## A Totoy timed block during the dive staggers it (it falls into the recover window after).
 func on_timed_block() -> void:
-	if _alive and _state == "dive":
+	if _alive and _state == "dive" and _can_stagger():
 		_enter("stagger")
 
 
@@ -266,7 +271,8 @@ func _enter(next: String) -> void:
 		"stagger":
 			_show_screech(false)
 		"douse":
-			handled_phase = maxi(handled_phase, 2)
+			# handled_phase moves on only once the doubles are summoned, so nothing between
+			# here and summon_doubles can skip them.
 			_show_screech(false)
 			douse_lanterns()
 		"summon_doubles":

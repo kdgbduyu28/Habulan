@@ -13,6 +13,9 @@ const EXTRA_XP := 25
 const SECRET_XP := 15
 const NEST_XP := 30
 const BOSS_XP := 80
+## Clearing this level always grants this key item (belt and braces against a soft-lock: 1-D's
+## entry gate needs it even if the run somehow skipped the pickup).
+const CLEAR_GRANTS := {"1-4": "shrine_key"}
 
 var level_id := ""
 var hero_id := ""
@@ -253,6 +256,8 @@ func apply(save: SaveGame) -> Dictionary:
 	for k in kills:
 		save.bestiary[k] = int(save.bestiary.get(k, 0)) + int(kills[k])
 	var first := false
+	if outcome == "clear" and CLEAR_GRANTS.has(level_id):
+		save.upgrades[str(CLEAR_GRANTS[level_id])] = true
 	if outcome == "clear" and not is_dev_room():
 		first = not save.cleared.has(level_id)
 		save.cleared[level_id] = true

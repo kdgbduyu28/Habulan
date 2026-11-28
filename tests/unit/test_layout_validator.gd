@@ -171,3 +171,77 @@ func test_bridge_counts_as_walkable() -> void:
 	var errs := LayoutValidator.validate(decor)
 	assert_eq(errs.size(), 1, "decor only needs to be in the grid: %s" % ", ".join(errs))
 	assert_true(_has_error(errs, "'far' at [9, 9] is outside the grid"))
+
+
+# --- Plan 4 fix round: key items, encounters, source cells, boss rewards ------------------------
+
+
+func _fix_level(grid: Array, markers: Array, links: Array = []) -> LevelLayout:
+	return LevelLayout.parse({"id": "t", "legend": _legend(), "grid": grid, "markers": markers,
+			"links": links, "extras_required": false})
+
+
+func test_key_item_must_be_on_main_path() -> void:
+	# A one-cell corridor: the key at (4,1) stands between the start and the exit.
+	var on := _fix_level(["#######", "#.....#", "#######"], [_start(1, 1), _exit(5, 1),
+			{"id": "key", "type": "key_item", "item": "shrine_key", "at": [4, 1]}])
+	assert_eq(LayoutValidator.validate(on).size(), 0, ", ".join(LayoutValidator.validate(on)))
+	# A side pocket: every hero can leave without it.
+	var side := _fix_level(["#######", "#.....#", "#.#####", "#######"], [_start(1, 1), _exit(5, 1),
+			{"id": "key", "type": "key_item", "item": "shrine_key", "at": [1, 2]}])
+	var errs := LayoutValidator.validate(side)
+	for hero in ["totoy", "nene", "teks"]:
+		assert_true(_has_error(errs, "key 'key' can be skipped by %s" % hero), ", ".join(errs))
+	# Behind a gate nobody opens: not on the main path.
+	var shut := _fix_level(["#######", "#.....#", "#.#####", "#.#####", "#######"], [_start(1, 1), _exit(5, 1),
+			{"id": "g", "type": "gate", "at": [1, 2]},
+			{"id": "key", "type": "key_item", "item": "shrine_key", "at": [1, 3]}])
+	assert_true(_has_error(LayoutValidator.validate(shut), "key 'key' is not on the main path for totoy"))
+	# A boss reward key is exempt (it appears on the boss's death).
+	var boss := _fix_level(["#######", "#.....#", "#.#####", "#######"], [_start(1, 1), _exit(5, 1),
+			{"id": "a", "type": "enemy", "kind": "aswang", "at": [3, 1]},
+			{"id": "key", "type": "key_item", "item": "spirit_lantern", "hidden_until_boss": true, "at": [1, 2]}])
+	assert_eq(LayoutValidator.validate(boss).size(), 0, ", ".join(LayoutValidator.validate(boss)))
+
+
+func test_hidden_until_boss_needs_aswang() -> void:
+	var l := _fix_level(["#######", "#.....#", "#######"], [_start(1, 1), _exit(5, 1),
+			{"id": "late", "type": "exit", "hidden_until_boss": true, "at": [4, 1]},
+			{"id": "h", "type": "heart", "hidden_until_boss": true, "at": [3, 1]}])
+	var errs := LayoutValidator.validate(l)
+	assert_true(_has_error(errs, "exit 'late' is hidden_until_boss but the level has no aswang"))
+	assert_true(_has_error(errs, "heart 'h' is hidden_until_boss"))
+
+
+func test_encounter_enemies_reachable_and_plain_gates() -> void:
+	var markers := [_start(1, 1), _exit(5, 1),
+		{"id": "g", "type": "gate", "at": [3, 1]},
+		{"id": "imp_ok", "type": "enemy", "kind": "forest_imp", "at": [4, 1]},
+		{"id": "imp_far", "type": "enemy", "kind": "forest_imp", "at": [1, 3]},
+		{"id": "bat", "type": "enemy", "kind": "shadow_bat", "at": [1, 3]},
+		{"id": "lock", "type": "gate", "at": [1, 2]},
+		{"id": "enc", "type": "encounter", "enemies": ["imp_ok", "bat"], "gates": ["g"], "at": [2, 1]},
+	]
+	var grid := ["#######", "#.....#", "#.#####", "#.#####", "#######"]
+	var ok := _fix_level(grid, markers)
+	assert_eq(LayoutValidator.validate(ok).size(), 0, "a flier may wait out of reach: %s" % ", ".join(LayoutValidator.validate(ok)))
+	var bad_markers := markers.duplicate(true)
+	bad_markers[7] = {"id": "enc", "type": "encounter", "enemies": ["imp_far"], "gates": ["g"], "at": [2, 1]}
+	var errs := LayoutValidator.validate(_fix_level(grid, bad_markers))
+	assert_true(_has_error(errs, "encounter 'enc' enemy 'imp_far' can't be reached by totoy"), ", ".join(errs))
+	for field in [{"flag": "x"}, {"requires_item": "shrine_key"}, {"style": "bridge"}]:
+		var m2 := markers.duplicate(true)
+		(m2[2] as Dictionary).merge(field)
+		assert_true(_has_error(LayoutValidator.validate(_fix_level(grid, m2)), "gate 'g' can't also have"),
+				"rejects %s" % str(field))
+
+
+func test_lever_and_post_cells() -> void:
+	var l := _fix_level(["#######", "#.. ..#", "#######"], [_start(1, 1), _exit(5, 1),
+			{"id": "lv", "type": "lever", "at": [0, 1]},
+			{"id": "p_ok", "type": "spirit_lantern_post", "at": [2, 1]},
+			{"id": "p_void", "type": "spirit_lantern_post", "at": [3, 1]}])
+	var errs := LayoutValidator.validate(l)
+	assert_false(_has_error(errs, "lever 'lv'"), "a lever may sit on a wall cell")
+	assert_false(_has_error(errs, "p_ok"))
+	assert_true(_has_error(errs, "spirit_lantern_post 'p_void' at [3, 1] must be on a walkable or wall cell"))

@@ -13,6 +13,7 @@ const DROP_SPREAD := 0.6
 const OBJECTIVE_REACH := 3.0
 ## An elite's boss bar shows while the hero is this close.
 const ELITE_RANGE := 12.0
+const DEFAULT_FLAG_TEXT := "A shortcut opened"
 ## Enemy brains Level can spawn (spirit_nest and bosses come from their own markers).
 const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged", "boss_aswang"]
 
@@ -132,11 +133,12 @@ func _play_intro() -> void:
 	var s := _save()
 	if id == "" or s == null or s.seen.has(id) or not Db.dialogue().has(id):
 		return
+	if play_dialogue(id) == null:
+		return  # not shown (not in the tree yet, or another dialogue is open): try next load
 	s.seen[id] = true
 	var g := get_node_or_null("/root/Game")
 	if g != null and g.has_method("persist"):
 		g.call("persist")
-	play_dialogue(id)
 
 
 ## The Game autoload's save, or null (no autoload).
@@ -440,12 +442,13 @@ func _wire_puzzles() -> void:
 				gate.set_locked(true)
 
 
-## A switch's `sets_flag`: kept on the result (written to save.flags on any outcome).
-func set_flag(flag: String) -> void:
+## A switch's `sets_flag`: kept on the result (written to save.flags on any outcome). The
+## toast is the switch's `flag_text`, else DEFAULT_FLAG_TEXT.
+func set_flag(flag: String, text := "") -> void:
 	if result == null or flag == "" or result.flags.has(flag):
 		return
 	result.set_flag(flag)
-	_toast("A shortcut opened")
+	_toast(text if text != "" else DEFAULT_FLAG_TEXT)
 
 
 ## Records a collected hero-only extra (and its reward, paid at level end the first time it

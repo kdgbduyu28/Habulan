@@ -31,7 +31,8 @@ func setup(m: Dictionary) -> void:
 	marker_id = str(m.get("id", ""))
 	var c: Variant = m.get("contents", {})
 	contents = c if c is Dictionary else {}
-	hidden = bool(m.get("hidden", false))
+	# A lantern chest is always hidden (only the Spirit Lantern or a reveal shows it).
+	hidden = bool(m.get("hidden", false)) or bool(m.get("lantern", false))
 	secret = bool(m.get("secret", false))
 	item = str(m.get("item", ""))
 	add_to_group("interactable")

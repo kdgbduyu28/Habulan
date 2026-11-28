@@ -175,7 +175,8 @@ func lock_prompt() -> String:
 
 
 func _physics_process(_delta: float) -> void:
-	var want := _force == "open" or (_force != "closed" and PuzzleLogic.gate_open(mode, _states()))
+	# A padlocked gate stays shut whatever its links say until its item is owned.
+	var want := _force == "open" or (_force != "closed" and not is_locked() and PuzzleLogic.gate_open(mode, _states()))
 	if want and (not _open or _closing):
 		_start_open()
 	elif _closing and occupied():

@@ -216,3 +216,14 @@ func test_interact_goal() -> void:
 	lr.add_interact("trap", 2)
 	var back := LevelResult.from_dict(lr.to_dict())
 	assert_eq(int(back.interacts.get("trap", 0)), 2, "the result keeps interacts")
+
+
+func test_npc_quest_never_dots_ermitanyo() -> void:
+	var s := SaveGame.new()
+	for id in QuestBook.available(s):
+		QuestBook.accept(s, str(id))
+	assert_false(QuestBook.has_dot(s))
+	QuestBook.accept(s, "s_lost_charm")
+	QuestBook.record_event(s, {"type": "collect_item", "item": "lost_charm"})
+	assert_true(QuestBook.state(s, "s_lost_charm").done)
+	assert_false(QuestBook.has_dot(s), "Lola Ines pays it out, not Ermitanyo")

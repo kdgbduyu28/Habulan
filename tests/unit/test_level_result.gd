@@ -154,3 +154,15 @@ func test_preview_includes_new_extra_rewards() -> void:
 	s.extras["1-1:extra_totoy"] = true
 	assert_eq(int(r.preview_finds(s).gold), 5, "an extra found before pays nothing")
 
+
+
+func test_clearing_1_4_grants_shrine_key() -> void:
+	var s := SaveGame.new()
+	_run("1-4", "quit").apply(s)
+	assert_false(s.upgrades.has("shrine_key"), "a quit doesn't grant it")
+	_run("1-3", "clear").apply(s)
+	assert_false(s.upgrades.has("shrine_key"), "only 1-4's clear")
+	_run("1-4", "clear").apply(s)
+	assert_true(s.upgrades.has("shrine_key"), "clearing 1-4 always leaves the shrine key owned")
+	_run("1-4", "clear").apply(s)
+	assert_true(s.upgrades.has("shrine_key"), "a replay keeps it")

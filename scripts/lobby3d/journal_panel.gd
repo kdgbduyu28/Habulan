@@ -99,13 +99,17 @@ func _build_quests() -> void:
 		var q: Dictionary = e
 		var row := _row()
 		var col := _text_col(row)
-		var state := "Claimed" if q.claimed else ("Done: claim it" if q.done else "%d / %d" % [int(q.progress), int(q.count)])
+		var done_text := "Done: return to the villager" if QuestBook.is_npc_quest(str(q.id)) else "Done: claim it"
+		var state := "Claimed" if q.claimed else (done_text if q.done else "%d / %d" % [int(q.progress), int(q.count)])
 		col.add_child(UiKit.label("%s  [%s]" % [str(q.title), str(q.kind).capitalize()], 24,
 				UiKit.MUTED if q.claimed else UiKit.TEXT))
 		col.add_child(UiKit.body(str(q.text), 18, UiKit.MUTED))
 		col.add_child(UiKit.label("%s    Reward: %s" % [state, reward_text(q.get("reward", {}))], 17,
 				UiKit.OK if q.done else UiKit.MUTED))
-		if q.done and not q.claimed:
+		if q.done and not q.claimed and QuestBook.is_npc_quest(str(q.id)):
+			# In-level quests are paid by their NPC, not Ermitanyo.
+			row.add_child(UiKit.label("Return to the villager", 18, UiKit.MUTED))
+		elif q.done and not q.claimed:
 			var b := UiKit.button("Claim", UiKit.OK, 22, 130)
 			b.focus_mode = Control.FOCUS_ALL
 			b.pressed.connect(claim.bind(str(q.id)))

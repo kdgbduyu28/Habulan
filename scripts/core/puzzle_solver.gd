@@ -13,7 +13,8 @@ extends RefCounted
 ## `opts`: {has_lantern: bool (default false), without: {hidden marker id: true}}. With
 ## has_lantern every hidden slab is walkable (the Spirit Lantern reveals them all); the
 ## validator's main checks run without it, so lantern routes never count for the exit.
-## `without` drops hidden markers entirely (the "is it on the main path" check).
+## `without` drops hidden markers entirely (the "is it on the main path" check). `blocked`
+## ({Vector2i: true}) makes cells unwalkable (the "can the key be skipped" check).
 
 
 ## {"reached": {Vector2i: true}, "active": {marker_id: true}} (active sources and open gates).
@@ -122,6 +123,10 @@ static func _overrides(l: LevelLayout, puzzle: Dictionary, active: Dictionary, o
 	for m in l.markers_of("barrier"):
 		if not active.has(_id(m)):
 			o[LayoutValidator.cell_of(m)] = {}
+	var blocked: Variant = opts.get("blocked", {})
+	if blocked is Dictionary:
+		for c in (blocked as Dictionary):
+			o[c] = {}
 	return o
 
 

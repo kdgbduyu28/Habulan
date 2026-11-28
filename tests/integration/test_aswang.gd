@@ -211,3 +211,24 @@ func test_rewards_once() -> void:
 	assert_eq(exit.process_mode, Node.PROCESS_MODE_INHERIT, "the exit still opens")
 	exit.reached.emit(level.hero)
 	assert_eq(Game.save.profile.max_quarters, Profile.START_QUARTERS + Profile.CONTAINER_QUARTERS, "still one")
+
+
+func test_stagger_during_douse_still_summons() -> void:
+	await _load()
+	var a := _boss()
+	a.hp = 300  # phase 2; the hero is far away, so it idles until forced
+	a.force_state("douse")
+	assert_eq(a.handled_phase, 1, "not handled until the doubles are summoned")
+	var big := _hit("melee", "", 1)
+	big.stagger = 500
+	a.take_hit(big)
+	assert_eq(a.state(), "douse", "poise-immune while dousing")
+	a.dive_target = a.global_position
+	a.on_timed_block()
+	assert_eq(a.state(), "douse", "a timed block can't interrupt it either")
+	await wait_seconds(AswangBrain.DOUSE_TIME + 0.2)
+	assert_eq(a.state(), "summon_doubles")
+	a.take_hit(big)
+	assert_eq(a.state(), "summon_doubles", "poise-immune while summoning")
+	assert_eq(a.living_doubles().size(), 2, "the P2 doubles come")
+	assert_eq(a.handled_phase, 2)

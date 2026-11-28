@@ -224,3 +224,13 @@ func _melee() -> HitInfo:
 	i.source = "melee"
 	i.damage = 0
 	return i
+
+
+func test_lantern_chest_is_hidden_and_flag_text() -> void:
+	await _level("test-lantern")
+	var c := level.world.get_node("Objects/lantern_chest") as Chest
+	assert_true(c.hidden, "a lantern chest is hidden")
+	level.set_flag("x_flag", "The old gate creaks open")
+	assert_eq(level.hud.toast_text(), "The old gate creaks open", "per-flag toast text")
+	level.set_flag("y_flag")
+	assert_eq(level.hud.toast_text(), Level.DEFAULT_FLAG_TEXT)

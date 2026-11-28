@@ -15,6 +15,8 @@ var allowed: Array = PuzzleLogic.ALL_SOURCES.duplicate()
 var style := "post"
 ## Save flag this switch sets when it turns on (`sets_flag`), through Level.set_flag.
 var sets_flag := ""
+## The toast when it sets its flag (`flag_text`; "" uses Level's default).
+var flag_text := ""
 
 var _active := false
 var _t_left := 0.0
@@ -27,6 +29,7 @@ func setup(m: Dictionary) -> void:
 	style = "rope" if str(m.get("style", "post")) == "rope" else "post"
 	allowed = PuzzleLogic.switch_accepts(m)
 	sets_flag = str(m.get("sets_flag", ""))
+	flag_text = str(m.get("flag_text", ""))
 	var knob_y := 1.0
 	if style == "rope":
 		knob_y = ROPE_TOP - 0.9
@@ -83,5 +86,5 @@ func _set_active(on: bool) -> void:
 	if on and sets_flag != "" and is_inside_tree():
 		var level := get_tree().get_first_node_in_group("level")
 		if level != null and level.has_method("set_flag"):
-			level.call("set_flag", sets_flag)
+			level.call("set_flag", sets_flag, flag_text)
 	active_changed.emit(on)

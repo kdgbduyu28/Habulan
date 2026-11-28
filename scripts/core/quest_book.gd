@@ -238,7 +238,7 @@ static func claim(save: SaveGame, id: String) -> Dictionary:
 static func has_dot(save: SaveGame) -> bool:
 	for qid in Db.quests():
 		var st := state(save, str(qid))
-		if st.done and not st.claimed:
+		if st.done and not st.claimed and not is_npc_quest(str(qid)):
 			return true
 	return not available(save).is_empty()
 

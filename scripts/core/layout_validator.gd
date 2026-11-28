@@ -32,6 +32,8 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 				out.append("%s '%s' at [%d, %d] is not on a walkable cell"
 						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
 	_check_encounters(l, out)
+	_check_source_cells(l, out)
+	_check_boss_rewards(l, out)
 	for link in l.links:
 		var known := true
 		for end in (link as Array):
@@ -52,7 +54,88 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 			if not exits.is_empty():
 				_check_heroes(l, exits, out)
 				_check_lantern_routes(l, exits, out)
+				_check_main_path(l, exits, out)
 	return out
+
+
+## Every hero's solve (hero id -> {reached, active}) for heroes with a puzzle block.
+static func _solves(l: LevelLayout, opts: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {}
+	for id in Db.HERO_IDS:
+		var p: Variant = Db.hero_def(str(id)).get("puzzle")
+		if p is Dictionary and not (p as Dictionary).is_empty():
+			out[str(id)] = {"puzzle": p, "solved": PuzzleSolver.solve(l, p, opts)}
+	return out
+
+
+## Rules that need every hero's reach:
+##   - a `key_item` (not `hidden_until_boss`) is reached by every hero, and the exit can't be
+##     reached with its cell removed (so nobody leaves without it: the shrine key soft-lock);
+##   - every listed non-flying enemy of an encounter stands on a cell every hero reaches.
+static func _check_main_path(l: LevelLayout, exits: Array, out: PackedStringArray) -> void:
+	var keys: Array = []
+	for m in l.markers_of("key_item"):
+		if not bool((m as Dictionary).get("hidden_until_boss", false)):
+			keys.append(m)
+	var encs: Array = l.markers_of("encounter")
+	if keys.is_empty() and encs.is_empty():
+		return
+	var heroes := _solves(l)
+	for m in keys:
+		var kid := str((m as Dictionary).get("id", ""))
+		var at := _cell_of(m)
+		for id in heroes:
+			var reached: Dictionary = ((heroes[id] as Dictionary).solved as Dictionary).reached
+			if not reached.has(at):
+				out.append("key '%s' is not on the main path for %s" % [kid, id])
+				continue
+			var cut := PuzzleSolver.solve(l, (heroes[id] as Dictionary).puzzle, {"blocked": {at: true}})
+			if _reaches_exit(cut, exits):
+				out.append("key '%s' can be skipped by %s" % [kid, id])
+	for e in encs:
+		var eid := str((e as Dictionary).get("id", ""))
+		var ids: Variant = (e as Dictionary).get("enemies", [])
+		if not ids is Array:
+			continue
+		for x in (ids as Array):
+			var em := l.marker(str(x))
+			if em.is_empty() or str(em.get("type", "")) != "enemy":
+				continue
+			if str(Db.enemy(str(em.get("kind", "forest_imp"))).get("brain", "melee")) == "flier":
+				continue
+			var c := _cell_of(em)
+			for id in heroes:
+				if not (((heroes[id] as Dictionary).solved as Dictionary).reached as Dictionary).has(c):
+					out.append("encounter '%s' enemy '%s' can't be reached by %s" % [eid, str(x), id])
+
+
+## A lever or spirit lantern post stands on a walkable or wall cell (never void or water).
+static func _check_source_cells(l: LevelLayout, out: PackedStringArray) -> void:
+	for type in ["lever", "spirit_lantern_post"]:
+		for m in l.markers_of(type):
+			var at := _cell_of(m)
+			if at.x < 0:
+				continue
+			var c := l.cell_at(at.x, at.y)
+			if not (l.is_walkable(at.x, at.y) or str(c.get("piece", "")) == "wall"):
+				out.append("%s '%s' at [%d, %d] must be on a walkable or wall cell"
+						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
+
+
+## `hidden_until_boss` exits, hearts and key items need a boss (an `aswang` enemy marker)
+## whose death releases them.
+static func _check_boss_rewards(l: LevelLayout, out: PackedStringArray) -> void:
+	var has_boss := false
+	for m in l.markers_of("enemy"):
+		if str((m as Dictionary).get("kind", "")) == "aswang":
+			has_boss = true
+	if has_boss:
+		return
+	for type in ["exit", "heart", "key_item"]:
+		for m in l.markers_of(type):
+			if bool((m as Dictionary).get("hidden_until_boss", false)):
+				out.append("%s '%s' is hidden_until_boss but the level has no aswang"
+						% [type, str((m as Dictionary).get("id", ""))])
 
 
 ## Lantern routes (`hidden` / `chest` markers with `lantern: true`): never on the main path,
@@ -151,6 +234,10 @@ static func _check_encounters(l: LevelLayout, out: PackedStringArray) -> void:
 				var m := l.marker(str(id))
 				if m.is_empty() or str(m.get("type", "")) != pair[1]:
 					out.append("encounter '%s' names '%s', which is not a %s marker" % [eid, str(id), pair[1]])
+				elif pair[1] == "gate" and (str(m.get("flag", "")) != "" or str(m.get("requires_item", "")) != ""
+						or str(m.get("style", "wall")) == "bridge"):
+					out.append("encounter '%s' gate '%s' can't also have a flag, requires_item or bridge style"
+							% [eid, str(id)])
 
 
 ## A link runs from a source marker to a gate.
