@@ -296,3 +296,68 @@ func test_requires_item_gate_open_in_solver() -> void:
 	assert_eq(LayoutValidator.validate(l).size(), 0, ", ".join(LayoutValidator.validate(l)))
 	var plain := _gate_room("#...#", [], [])
 	assert_false(_reaches(plain, "totoy", Vector2i(1, 3)), "a gate with no sources and no key stays shut")
+
+
+# --- Polish Task 4: grid line of sight ----------------------------------------------------------
+
+
+func test_wall_blocks_shot() -> void:
+	# The switch (5,1) is 3 cells from the reached (2,1), behind the wall (3,1).
+	var walled := _gate_room("#..#...#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
+	for hero in HEROES:
+		assert_false((_solved(walled, hero).active as Dictionary).has("sw"), "%s can't see through the wall" % hero)
+		assert_false(_reaches(walled, hero, Vector2i(1, 3)), "%s: the gate stays shut" % hero)
+	# The same switch with the wall gone (void instead): every ranged source reaches it.
+	var open := _gate_room("#.. ...#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
+	for hero in ["totoy", "nene", "teks"]:
+		assert_true((_solved(open, hero).active as Dictionary).has("sw"), "%s sees it over the void" % hero)
+	assert_eq(PuzzleSolver.line_cells(Vector2i(2, 1), Vector2i(5, 1)),
+			[[Vector2i(3, 1)], [Vector2i(4, 1)]], "the cells between, endpoints left out")
+	# A switch standing inside a wall cell is inside its collision: no ranged source reaches it.
+	var inside := _gate_room("#..  #.#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
+	for hero in HEROES:
+		assert_false((_solved(inside, hero).active as Dictionary).has("sw"), "%s: a switch in a wall" % hero)
+
+
+func test_low_wall_does_not_block_from_cliff() -> void:
+	# From the h2 cliff (1-2, 1) the h3 wall (3,1) is no higher than the cliff + 1.
+	var l := _gate_room("#TT#...#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
+	assert_true(PuzzleSolver.sees(l, Vector2i(2, 1), Vector2i(5, 1)), "over the wall from the cliff")
+	assert_true(_reaches(l, "nene", Vector2i(1, 3)), "Nene's shot from the cliff")
+	assert_true(_reaches(l, "totoy", Vector2i(1, 3)), "and Totoy's lid")
+	# From the floor below the same wall blocks.
+	var low := _gate_room("#..#...#", [], [])
+	assert_false(PuzzleSolver.sees(low, Vector2i(2, 1), Vector2i(5, 1)), "not from the floor")
+
+
+func test_closed_gate_blocks_until_open() -> void:
+	# sw_far (6,1) is seen from (2,1) only through the cell (3,1) of gate g2; sw_near opens g2.
+	var markers := [_m("g2", "gate", 3, 1), _m("sw_far", "switch", 6, 1), _m("sw_near", "switch", 2, 1)]
+	var shut := _gate_room("#...  .#", [markers[0], markers[1]], [["sw_far", "gate"]])
+	for hero in HEROES:
+		assert_false((_solved(shut, hero).active as Dictionary).has("sw_far"), "%s: the closed gate blocks" % hero)
+	var tops := PuzzleSolver.closed_tops(shut, {})
+	assert_false(PuzzleSolver.sees(shut, Vector2i(2, 1), Vector2i(6, 1), tops), "a closed gate blocks the line")
+	assert_true(PuzzleSolver.sees(shut, Vector2i(2, 1), Vector2i(6, 1), {}), "an open one doesn't")
+	var opens := _gate_room("#...  .#", markers, [["sw_far", "gate"], ["sw_near", "g2"]])
+	for hero in HEROES:
+		var s := _solved(opens, hero)
+		assert_true((s.active as Dictionary).has("g2"), "%s opens g2 first" % hero)
+		assert_true((s.active as Dictionary).has("sw_far"), "%s then sees sw_far" % hero)
+		assert_true((s.reached as Dictionary).has(Vector2i(1, 3)), "%s reaches the exit" % hero)
+
+
+func test_void_does_not_block() -> void:
+	# Four cells over the void: void never blocks, and melee (range 1) never needs a line.
+	var l := _gate_room("#..   .#", [_m("sw", "switch", 6, 1)], [["sw", "gate"]])
+	assert_true(PuzzleSolver.sees(l, Vector2i(2, 1), Vector2i(6, 1)))
+	assert_true(_reaches(l, "totoy", Vector2i(1, 3)), "lid 5 over the void")
+	assert_true(_reaches(l, "nene", Vector2i(1, 3)), "shot 8 over the void")
+	assert_true(_reaches(l, "teks", Vector2i(1, 3)), "spell 5 over the void")
+	# A diagonal exactly through a grid corner passes when only one side of it blocks.
+	assert_eq(PuzzleSolver.line_cells(Vector2i(1, 1), Vector2i(3, 3)),
+			[[Vector2i(2, 1), Vector2i(1, 2)], [Vector2i(2, 2)], [Vector2i(3, 2), Vector2i(2, 3)]])
+	var one_side := _lay(["#####", "#.#.#", "#...#", "#...#", "#####"], [])
+	assert_true(PuzzleSolver.sees(one_side, Vector2i(1, 1), Vector2i(3, 3)), "one wall at the corner")
+	var both := _lay(["#####", "#.#.#", "##..#", "#...#", "#####"], [])
+	assert_false(PuzzleSolver.sees(both, Vector2i(1, 1), Vector2i(3, 3)), "walls on both sides of the corner")

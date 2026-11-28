@@ -7,8 +7,12 @@ extends RefCounted
 ##      walkable when they have a trail or the hero can reveal, and grown vines as ladders;
 ##   2. activate the sources that hero can trigger from what it reached;
 ##   3. open gates per mode and clear barriers it can break; repeat until nothing changes.
-## Ranges are Euclidean in cells between cell centres and ignore walls (a known approximation;
-## level notes should keep line of sight in mind).
+## Ranges are Euclidean in cells between cell centres. Ranged sources (range above 1: shot, lid,
+## spell, card, ignite) also need grid line of sight (sees()): the cells on the line between the
+## two centres must not hold a wall, a closed gate or an unbroken barrier whose top is more than
+## 1 above the higher endpoint floor; void, water, bridges and lower floors never block. A target
+## on a wall cell sits inside the wall's collision, so no ranged source reaches it. Melee (range
+## 1) is unaffected.
 ##
 ## `opts`: {has_lantern: bool (default false), without: {hidden marker id: true}}. With
 ## has_lantern every hidden slab is walkable (the Spirit Lantern reveals them all); the
@@ -18,6 +22,14 @@ extends RefCounted
 
 
 ## {"reached": {Vector2i: true}, "active": {marker_id: true}} (active sources and open gates).
+## Ranges up to this (cells) are melee: no line of sight needed.
+const MELEE_RANGE := 1.0001
+## Heights (m) for line of sight, matching Kit.WALL_HEIGHT, Gate.HEIGHT and Barrier.HEIGHT.
+const WALL_TOP := 3.0
+const GATE_TOP := 3.0
+const BARRIER_TOP := 3.0
+
+
 static func solve(l: LevelLayout, puzzle: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	var active: Dictionary = {}
 	var starts: Array = l.markers_of("start")
@@ -133,6 +145,7 @@ static func _overrides(l: LevelLayout, puzzle: Dictionary, active: Dictionary, o
 ## One activation pass. Returns true when anything new became active.
 static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, active: Dictionary) -> bool:
 	var changed := false
+	var tops := closed_tops(l, active)
 	var sources := _sources(puzzle)
 	var ignite := str(puzzle.get("ignite", ""))
 	var can_ignite := ignite != "" and sources.has(ignite)
@@ -143,7 +156,7 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 			continue
 		var c := LayoutValidator.cell_of(m)
 		for src in PuzzleLogic.switch_accepts(m):
-			if sources.has(src) and _in_range(reached, c, float(sources[src])):
+			if sources.has(src) and _in_range(l, tops, reached, c, float(sources[src])):
 				active[_id(m)] = true
 				changed = true
 				break
@@ -179,7 +192,7 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 		if active.has(_id(m)):
 			continue
 		var c := LayoutValidator.cell_of(m)
-		var ok := can_ignite and _in_range(reached, c, ignite_range)
+		var ok := can_ignite and _in_range(l, tops, reached, c, ignite_range)
 		if not ok:
 			ok = _near(reached, c) and torch_reached and fire_reached
 		if ok:
@@ -191,7 +204,7 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 		if active.has(_id(m)):
 			continue
 		var c := LayoutValidator.cell_of(m)
-		if _near(reached, c) or (can_ignite and _in_range(reached, c, ignite_range)):
+		if _near(reached, c) or (can_ignite and _in_range(l, tops, reached, c, ignite_range)):
 			active[_id(m)] = true
 			changed = true
 	# Levers: pulled from a reached neighbouring cell (or its own); a heavy one only by a
@@ -209,7 +222,7 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 	for m in l.markers_of("seed_spot"):
 		if active.has(_id(m)) or not sources.has("shot"):
 			continue
-		if _in_range(reached, LayoutValidator.cell_of(m), float(sources["shot"])):
+		if _in_range(l, tops, reached, LayoutValidator.cell_of(m), float(sources["shot"])):
 			active[_id(m)] = true
 			changed = true
 	# Nests: beaten by walking up to them.
@@ -226,7 +239,7 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 		var mat := str((m as Dictionary).get("material", "wood"))
 		var ok := breaks is Array and (breaks as Array).has(mat) and _adjacent(reached, c)
 		if not ok and mat == "wood" and can_ignite:
-			ok = _in_range(reached, c, ignite_range)
+			ok = _in_range(l, tops, reached, c, ignite_range)
 		if ok:
 			active[_id(m)] = true
 			changed = true
@@ -244,14 +257,97 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 	return changed
 
 
-## Some reached cell lies within `r` cells (Euclidean, centre to centre) of `c`.
-static func _in_range(reached: Dictionary, c: Vector2i, r: float) -> bool:
+## Some reached cell lies within `r` cells (Euclidean, centre to centre) of `c`, with line of
+## sight when `r` is above 1 (a ranged source). `tops` is closed_tops() for this pass.
+static func _in_range(l: LevelLayout, tops: Dictionary, reached: Dictionary, c: Vector2i, r: float) -> bool:
 	if r <= 0.0:
 		return false
 	for k in reached:
 		if Vector2(k - c).length() <= r + 0.0001:
-			return true
+			if r <= MELEE_RANGE or sees(l, k, c, tops):
+				return true
 	return false
+
+
+## The top height of each closed gate (wall style) and unbroken barrier cell ({Vector2i: top}).
+static func closed_tops(l: LevelLayout, active: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for m in l.markers_of("gate"):
+		if active.has(_id(m)) or str((m as Dictionary).get("style", "wall")) == "bridge":
+			continue
+		var c := LayoutValidator.cell_of(m)
+		out[c] = float(_floor_h(l.cell_at(c.x, c.y))) + GATE_TOP
+	for m in l.markers_of("barrier"):
+		if active.has(_id(m)):
+			continue
+		var c := LayoutValidator.cell_of(m)
+		out[c] = float(_floor_h(l.cell_at(c.x, c.y))) + BARRIER_TOP
+	return out
+
+
+## Grid line of sight from cell `a` (where the hero stands) to cell `b` (the target). `tops` is
+## closed_tops(); pass {} when every gate is open and every barrier broken.
+static func sees(l: LevelLayout, a: Vector2i, b: Vector2i, tops: Dictionary = {}) -> bool:
+	if str(l.cell_at(b.x, b.y).get("piece", "")) == "wall":
+		return false  # the object stands inside the wall's collision box
+	var limit := float(maxi(_floor_h(l.cell_at(a.x, a.y)),
+			_floor_h(l.cell_at(b.x, b.y)))) + 1.0
+	for step in line_cells(a, b):
+		var cells: Array = step
+		if cells.size() == 2:
+			# The line passes exactly through a corner: blocked only when both sides block.
+			if _top(l, cells[0], tops) > limit and _top(l, cells[1], tops) > limit:
+				return false
+		elif _top(l, cells[0], tops) > limit:
+			return false
+	return true
+
+
+## The cells strictly between `a` and `b` along the line joining their centres (supercover).
+## Each entry is [cell], or [side_a, side_b] where the line crosses a grid corner exactly.
+static func line_cells(a: Vector2i, b: Vector2i) -> Array:
+	var out: Array = []
+	var dx := absi(b.x - a.x)
+	var dy := absi(b.y - a.y)
+	var sx := 1 if b.x > a.x else -1
+	var sy := 1 if b.y > a.y else -1
+	var x := a.x
+	var y := a.y
+	var nx := 0
+	var ny := 0
+	while nx < dx or ny < dy:
+		var decision := (1 + 2 * nx) * dy - (1 + 2 * ny) * dx
+		if decision == 0:
+			out.append([Vector2i(x + sx, y), Vector2i(x, y + sy)])
+			x += sx
+			y += sy
+			nx += 1
+			ny += 1
+		elif decision < 0:
+			x += sx
+			nx += 1
+		else:
+			y += sy
+			ny += 1
+		if Vector2i(x, y) != b:
+			out.append([Vector2i(x, y)])
+	return out
+
+
+## How high cell `c` stands for line of sight: a closed gate or barrier's top, a wall's
+## WALL_HEIGHT, a floor's height; void, water and bridges never block.
+static func _top(l: LevelLayout, c: Vector2i, tops: Dictionary) -> float:
+	if tops.has(c):
+		return float(tops[c])
+	var cell := l.cell_at(c.x, c.y)
+	if cell.is_empty():
+		return -INF
+	match str(cell.get("piece", "")):
+		"wall":
+			return WALL_TOP
+		"water", "bridge":
+			return -INF
+	return float(_floor_h(cell))
 
 
 ## `c` is reached or 4-adjacent to a reached cell.
@@ -264,3 +360,10 @@ static func _adjacent(reached: Dictionary, c: Vector2i) -> bool:
 		if reached.has(c + d):
 			return true
 	return false
+
+
+## A cell's walkable height (a ladder's is its base), as LevelBuilder.floor_height.
+static func _floor_h(c: Dictionary) -> int:
+	if str(c.get("piece", "")) == "ladder":
+		return int(c.get("base", 0))
+	return int(c.get("h", 0))

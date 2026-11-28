@@ -24,7 +24,7 @@ Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`.
 
 ## Plan 2 (heroes, puzzles, enemies): new deferred minors
 Status 2026-11-26: Plan 2 Tasks 1–12 are written on `habulan-3d`; nothing run yet (Task 13).
-- The solver's range check is Euclidean and ignores walls and closed gates, while projectiles and the lid stop at them in play. dev-puzzles keeps line of sight by hand; a line-of-sight check would make "solvable" exact.
+- ~~The solver's range check is Euclidean and ignores walls and closed gates, while projectiles and the lid stop at them in play. dev-puzzles keeps line of sight by hand; a line-of-sight check would make "solvable" exact.~~ Done in the polish pass (Task 4): ranged sources need grid line of sight (`PuzzleSolver.sees`), and a target on a wall cell is out of ranged reach. Six World 1 switches sat inside wall cells (unhittable by any shot in play) and were moved onto floor cells (1-D's pillar became an h1 floor).
 - The navmesh is baked from Geometry only: gates, barriers, blocks and the spirit nest are not carved out, so chasers can path into a closed gate and slide along it.
 - ~~Teks's card fan sends every card as its own Projectile, so a point-blank fan can land several cards on one enemy.~~ Done (cards of one fan share a hit set).
 - Gust hits every enemy-side Hurtbox in its cone, so it also triggers switches (source "spell") and lights nothing.
