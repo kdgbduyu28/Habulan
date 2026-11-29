@@ -20,10 +20,11 @@ for t in json.load(sys.stdin)["tree"]:
     if t["type"]=="blob" and t["path"].startswith(p): print(t["path"])' "$2"
 }
 
-fetch() { # repo prefix dest
+fetch() { # repo prefix dest [allow-regex]
   mkdir -p "$3"
   local n=0
   while IFS= read -r path; do
+    if [[ -n "${4:-}" && ! "${path##*/}" =~ $4 ]]; then continue; fi
     curl -fsSL -o "$3/${path##*/}" "$RAW/$1/main/$path"
     n=$((n + 1))
   done < <(list "$1" "$2")
@@ -33,7 +34,11 @@ fetch() { # repo prefix dest
 
 fetch KayKit-Character-Pack-Adventures-1.0 \
   addons/kaykit_character_pack_adventures/Characters/gltf/ "$OUT/adventurers"
-fetch KayKit-Halloween-Bits-1.0 addons/kaykit_halloween_bits/Assets/gltf/ "$OUT/halloween"
-fetch KayKit-Dungeon-Remastered-1.0 addons/kaykit_dungeon_remastered/Assets/gltf/ "$OUT/dungeon"
+# Only the pieces the game uses (keeps the export and the repo small); widen these lists when
+# a level needs more.
+HALLOWEEN='^(fence|fence_broken|grave_A|gravestone|lantern_standing|post_lantern|shrine_candles|tree_dead_(large|medium|small)|tree_pine_yellow_(large|medium|small))\.(gltf|bin)$|^halloweenbits_texture\.png$'
+DUNGEON='^(chest\.glb|(floor_tile_large|torch|wall|wall_gated)\.gltf\.glb)$'
+fetch KayKit-Halloween-Bits-1.0 addons/kaykit_halloween_bits/Assets/gltf/ "$OUT/halloween" "$HALLOWEEN"
+fetch KayKit-Dungeon-Remastered-1.0 addons/kaykit_dungeon_remastered/Assets/gltf/ "$OUT/dungeon" "$DUNGEON"
 
 echo "assets/models/kaykit: $(du -sh "$OUT" | cut -f1)  (sources: $GH)"
