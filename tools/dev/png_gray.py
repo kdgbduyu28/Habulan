@@ -10,6 +10,16 @@ Visual only: collision, the solver and the navmesh never read it.
 
 Stdlib only (zlib + struct), no Godot needed:
     python3 tools/dev/png_gray.py data/levels/1-1.json [more layouts...]
+
+A NEW heightmap must be imported as Image, not as a texture (HeightField loads it with
+`load(path) as Image`; a Texture2D would need a GPU readback on GLES exports). After the first
+Godot import, edit data/levels/<id>_height.png.import so its [remap] section reads
+    importer="image"
+    type="Image"
+(keep the uid line, delete path/dest_files and the [params] keys), then run
+    Godot --headless --path . --import
+to regenerate it (or pick Import As: Image in the editor's Import dock). Godot has no per-folder
+import default; re-running this script on an existing PNG keeps its .import as is.
 """
 import json
 import math

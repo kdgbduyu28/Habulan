@@ -41,15 +41,23 @@ static func load_for(l: LevelLayout) -> HeightField:
 		if FileAccess.file_exists(path):
 			img = Image.load_from_file(path)
 	elif ResourceLoader.exists(path):
-		var tex := load(path) as Texture2D
-		if tex != null:
-			img = tex.get_image()
-			if img != null and img.is_compressed():
-				img.decompress()
+		# res:// heightmaps are imported as Image (see their .import files), so this is a CPU
+		# copy on every renderer; a Texture2D readback would hit the GPU on GLES (Android/Web).
+		var res: Resource = load(path)
+		if res is Image:
+			img = res as Image
+		elif res is Texture2D:
+			push_warning("heightmap '%s' is imported as a texture; reimport it as Image" % l.heightmap)
+			img = (res as Texture2D).get_image()
 	if img == null or img.is_empty():
 		push_warning("heightmap '%s' could not be loaded" % l.heightmap)
 		return null
 	return from_image(img)
+
+
+## The image's size in pixels (one per grid cell).
+func size() -> Vector2i:
+	return _img.get_size()
 
 
 ## Height in metres of the pixel for a cell, clamped to the image.

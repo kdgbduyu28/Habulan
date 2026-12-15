@@ -3,10 +3,12 @@ extends GutTest
 
 
 func _image(values: Array, w: int) -> Image:
-	var img := Image.create(w, values.size() / w, false, Image.FORMAT_RGB8)
-	for i in values.size():
-		var v: float = values[i]
-		img.set_pixel(i % w, i / w, Color(v, v, v))
+	var h := ceili(values.size() / float(w))
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	for y in h:
+		for x in w:
+			var v: float = values[y * w + x]
+			img.set_pixel(x, y, Color(v, v, v))
 	return img
 
 
@@ -49,3 +51,18 @@ func test_no_field_means_null() -> void:
 	var l := _layout()
 	assert_eq(l.heightmap, "")
 	assert_null(HeightField.load_for(l))
+
+
+func test_shipped_heightmap_loads_as_image() -> void:
+	# The World 1 heightmaps are imported as Image (no GPU readback on GLES exports).
+	var l := LevelLayout.load_level("1-1")
+	assert_false(l.heightmap.is_empty(), "1-1 has a heightmap")
+	assert_true(load(HeightField.resolve_path(l.heightmap)) is Image, "imported as Image")
+	var hf := HeightField.load_for(l)
+	assert_not_null(hf)
+	assert_eq(hf.size(), Vector2i(l.width, l.depth), "one pixel per cell")
+	var top := 0.0
+	for r in l.depth:
+		for c in l.width:
+			top = maxf(top, hf.raw_at(c, r))
+	assert_gt(top, 0.0, "the hills are not flat")
