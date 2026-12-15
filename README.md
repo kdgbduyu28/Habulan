@@ -72,4 +72,4 @@ Smoke-run every scene headless (fails on any script error):
 
 ## Licence
 
-Assets are CC0 (see CREDITS.md). A licence for the code has not been chosen yet.
+Code: MIT (see LICENSE). Assets are CC0 (see CREDITS.md).
