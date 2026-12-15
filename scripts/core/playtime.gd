@@ -27,10 +27,11 @@ static func estimate_minutes(l: LevelLayout, hero_id: String) -> float:
 	var combat_s := 0.0
 	var other_s := 0.0
 	for m in l.markers_of("enemy"):
-		var brain := str(Db.enemies().get(str(m.get("kind", "")), {}).get("brain", ""))
+		var kind: Dictionary = Db.enemies().get(str(m.get("kind", "")), {})
+		var brain := str(kind.get("brain", ""))
 		if brain.begins_with("boss"):
 			combat_s += PER_BOSS_S
-		elif bool(m.get("elite", false)) or brain == "nest":
+		elif bool(m.get("elite", false)) or bool(kind.get("elite", false)) or brain == "nest":
 			combat_s += PER_ELITE_S
 		else:
 			combat_s += PER_ENEMY_S

@@ -40,3 +40,8 @@ func test_world1_within_targets() -> void:
 		for hero in ["totoy", "nene", "teks"]:
 			var m := Playtime.estimate_minutes(l, hero)
 			assert_true(m >= t[0] and m <= t[1], "%s %s: %.2f min not in %d-%d" % [id, hero, m, t[0], t[1]])
+
+
+func test_slower_heroes_take_longer_in_combat() -> void:
+	assert_gt(Playtime.estimate_minutes(_hand_layout(), "nene"), Playtime.estimate_minutes(_hand_layout(), "totoy"))
+	assert_gt(Playtime.estimate_minutes(_hand_layout(), "teks"), Playtime.estimate_minutes(_hand_layout(), "totoy"))
