@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-godot
 
@@ -55,12 +55,12 @@ jobs:
 
       - name: Upload smoke logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-logs
           path: build/smoke
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-build
           path: build/web
@@ -87,13 +87,13 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN == ''
         run: echo "::notice::CLOUDFLARE_API_TOKEN secret is not set; skipping the deploy."
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: env.CLOUDFLARE_API_TOKEN != ''
         with:
           name: web-build
           path: build/web
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: env.CLOUDFLARE_API_TOKEN != ''
         with:
           node-version: '22'
