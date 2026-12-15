@@ -5,6 +5,11 @@ jump through the barrios, shoot the halimaws and their kin, rescue villagers, an
 the bosses at the end of each stage. Spend the coins you earn on gear from Misteryosong Tao
 and Ermitanyo's quests; there are no timers, energy or ads. World 1 has four stages.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Habulan on a desktop browser" width="72%">
+  <img src="docs/screenshot-mobile.png" alt="Habulan on a phone" width="22%">
+</p>
+
 Built with **Godot 4.7.2** (Compatibility renderer) for Android and the web.
 
 > **Version 0.2.0-alpha.3 (branch `habulan-3d`):** the 3D third-person rewrite. The game boots
