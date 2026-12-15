@@ -360,3 +360,30 @@ func test_hint_decor_built() -> void:
 		if c.is_in_group("hints"):
 			n += 1
 	assert_eq(n, 3, "one node per hint kind in the hints group")
+
+
+func test_wall_collision_clears_raised_floors() -> void:
+	# Level pass R10: from an h2 floor a jump (~1.33 m) would clear a 3 m wall. The wall's box
+	# grows by the highest neighbouring floor; one touching only h0 floors stays 3 m.
+	var d := _dict()
+	d.legend["="] = {"piece": "floor", "h": 2}
+	d.grid = ["#######", "#.#=..#", "#.#...#", "#######"]
+	var l := LevelLayout.parse(d)
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 2, 0), Kit.WALL_HEIGHT + 2.0, 0.001,
+			"a wall touching an h2 floor is 5 m")
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 2, 1), 5.0, 0.001, "diagonal/side h2 counts")
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 0, 1), Kit.WALL_HEIGHT, 0.001,
+			"a wall touching only h0 floors stays 3 m")
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 0, 0), Kit.WALL_HEIGHT, 0.001)
+	var root := _build(l)
+	var body := root.get_node("Geometry/WallBody") as StaticBody3D
+	var tallest := 0.0
+	for child in body.get_children():
+		var cs := child as CollisionShape3D
+		if cs == null:
+			continue
+		var box := cs.shape as BoxShape3D
+		tallest = maxf(tallest, box.size.y)
+		assert_almost_eq(cs.position.y - box.size.y / 2.0, 0.0, 0.001, "every wall box stands on y 0")
+		assert_almost_eq(box.size.x, l.cell, 0.001, "full cell footprint")
+	assert_almost_eq(tallest, 5.0, 0.001, "the walls by the h2 floor are 5 m tall")

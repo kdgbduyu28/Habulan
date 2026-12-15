@@ -156,7 +156,9 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 						_add_themed_wall(l, groups, col, row, centre, size, hf)
 					else:
 						_group_add(groups, "wall", "wall_h0", Transform3D(Basis.IDENTITY, centre))
-					_shape(body, Kit.shape("wall", size), centre + Vector3(0, 1.5, 0))
+					# Taller than Kit.WALL_HEIGHT next to raised floors, so no jump from them clears it.
+					var wh := wall_collision_height(l, col, row)
+					_shape(body, _wall_box(wh, size), centre + Vector3(0, wh / 2.0, 0))
 				"floor":
 					if themed:
 						_add_themed_floor(l, floor_tools, groups, col, row, c, fh, centre, size)
@@ -416,6 +418,26 @@ static func near_walkable(l: LevelLayout, col: int, row: int, reach: int) -> boo
 	return false
 
 
+## Height (m) of wall cell (col, row)'s collision box: Kit.WALL_HEIGHT plus the highest floor
+## among its 8 walkable neighbours (a ramp counts its top, h + 1), so a hero on an h2/h3 floor
+## can't jump onto the wall's top (jump apex ~1.33 m). Visuals keep Kit.WALL_HEIGHT. Hut cells
+## follow the same rule (their neighbours are h0 floors, so they stay at 3 m).
+static func wall_collision_height(l: LevelLayout, col: int, row: int) -> float:
+	var top := 0
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if dx == 0 and dz == 0:
+				continue
+			if not l.is_walkable(col + dx, row + dz):
+				continue
+			var c: Dictionary = l.cell_at(col + dx, row + dz)
+			var h := floor_height(c)
+			if str(c.get("piece", "")) == "ramp":
+				h += 1
+			top = maxi(top, h)
+	return Kit.WALL_HEIGHT + float(top)
+
+
 static func is_cliff(l: LevelLayout, col: int, row: int) -> bool:
 	var heights: Dictionary = {}
 	for dz in [-1, 0, 1]:
@@ -548,6 +570,19 @@ static func _multimesh_instance(key: String, group: Dictionary, size: float) -> 
 
 
 static var _floor_boxes: Dictionary = {}
+static var _wall_boxes: Dictionary = {}
+
+
+## A wall cell's collision box of height `h` (the plain Kit wall shape at Kit.WALL_HEIGHT).
+static func _wall_box(h: float, size: float) -> Shape3D:
+	if is_equal_approx(h, Kit.WALL_HEIGHT):
+		return Kit.shape("wall", size)
+	var key := "%s|%s" % [h, size]
+	if not _wall_boxes.has(key):
+		var b := BoxShape3D.new()
+		b.size = Vector3(size, h, size)
+		_wall_boxes[key] = b
+	return _wall_boxes[key]
 
 
 ## Box spanning y -0.4 .. fh, centred on the cell; the caller offsets it by (fh - 0.4) / 2.
