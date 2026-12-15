@@ -40,6 +40,8 @@ var theme := "dev"
 var scatter_seed := 0
 ## The raw level JSON, for keys only the Level reads (intro_dialogue).
 var data: Dictionary = {}
+## Optional greyscale heightmap for visual hills (level key `heightmap`, see HeightField).
+var heightmap := ""
 
 var _cells: Array[Array] = []
 var _markers: Array = []
@@ -68,6 +70,9 @@ static func parse(d: Dictionary) -> LevelLayout:
 	if l.cell <= 0.0:
 		l.errors.append("cell must be positive, got %s" % l.cell)
 		l.cell = 2.0
+	l.heightmap = str(d.get("heightmap", ""))
+	if not l.heightmap.is_empty() and not HeightField.file_exists(l.heightmap):
+		l.errors.append("heightmap '%s' not found" % l.heightmap)
 	var legend: Dictionary = _resolve_legend(l, d.get("legend"))
 	l._parse_grid(d.get("grid"), legend)
 	l._parse_path(d.get("path"))
