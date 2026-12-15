@@ -344,6 +344,16 @@ func test_secret_switch_needs_no_hint() -> void:
 	assert_false(_has_error(errs, "has no hint"), ", ".join(errs))
 
 
+func test_unknown_hint_kind_fails_even_when_not_required() -> void:
+	for required in [true, false]:
+		var errs := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [4, 1]},
+				{"id": "h1", "type": "hint", "kind": "sparkle", "at": [3, 1]}], required))
+		assert_true(_has_error(errs, "hint 'h1' has unknown kind 'sparkle'"), ", ".join(errs))
+	var ok := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [4, 1]},
+			{"id": "h1", "type": "hint", "kind": "prints", "at": [3, 1]}], false))
+	assert_false(_has_error(ok, "unknown kind"), ", ".join(ok))
+
+
 func test_hints_not_required_by_default() -> void:
 	var errs := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [4, 1]}], false))
 	assert_false(_has_error(errs, "has no hint"), ", ".join(errs))

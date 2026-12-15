@@ -114,9 +114,16 @@ static func _check_main_path(l: LevelLayout, exits: Array, out: PackedStringArra
 					out.append("encounter '%s' enemy '%s' can't be reached by %s" % [eid, str(x), id])
 
 
-## With `hints_required`, every switch, barrier and lever (unless `"secret": true`) needs a `hint`
-## marker within HINT_RANGE cells (Chebyshev).
+## Every `hint` marker's `kind` must be one LevelBuilder draws (LevelLayout.HINT_KINDS); this is
+## always checked. With `hints_required`, every switch, barrier and lever (unless `"secret": true`)
+## also needs a `hint` marker within HINT_RANGE cells (Chebyshev). Plates, braziers and seed spots
+## need none: each is its own visible clue (a plate on the floor, an unlit brazier, a soil patch),
+## whereas a switch, barrier or lever doesn't say what it does or that it matters.
 static func _check_hints(l: LevelLayout, out: PackedStringArray) -> void:
+	for h in l.markers_of("hint"):
+		var kind := str((h as Dictionary).get("kind", "glow"))
+		if not LevelLayout.HINT_KINDS.has(kind):
+			out.append("hint '%s' has unknown kind '%s'" % [str((h as Dictionary).get("id", "")), kind])
 	if not l.hints_required:
 		return
 	var hints: Array[Vector2i] = []

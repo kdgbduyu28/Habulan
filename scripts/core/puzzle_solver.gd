@@ -26,8 +26,8 @@ extends RefCounted
 const MELEE_RANGE := 1.0001
 ## Teks's gust reach in cells (kit gust_range 4 m over 2 m cells).
 const GUST_RANGE := 2.0
-## Heights (m) for line of sight, matching Kit.WALL_HEIGHT, Gate.HEIGHT and Barrier.HEIGHT.
-const WALL_TOP := 3.0
+## Heights (m) for line of sight, matching Gate.HEIGHT and Barrier.HEIGHT. Walls use
+## LevelLayout.wall_top (their collision height), which grows next to raised floors.
 const GATE_TOP := 3.0
 const BARRIER_TOP := 3.0
 
@@ -345,7 +345,8 @@ static func line_cells(a: Vector2i, b: Vector2i) -> Array:
 
 
 ## How high cell `c` stands for line of sight: a closed gate or barrier's top, a wall's
-## WALL_HEIGHT, a floor's height; void, water and bridges never block.
+## LevelLayout.wall_top (the same height as its collision box), a floor's height; void, water
+## and bridges never block.
 static func _top(l: LevelLayout, c: Vector2i, tops: Dictionary) -> float:
 	if tops.has(c):
 		return float(tops[c])
@@ -354,7 +355,7 @@ static func _top(l: LevelLayout, c: Vector2i, tops: Dictionary) -> float:
 		return -INF
 	match str(cell.get("piece", "")):
 		"wall":
-			return WALL_TOP
+			return l.wall_top(c.x, c.y)
 		"water", "bridge":
 			return -INF
 	return float(_floor_h(cell))

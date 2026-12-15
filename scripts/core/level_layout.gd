@@ -13,6 +13,10 @@ const THEMES: PackedStringArray = ["dev", "forest", "shrine"]
 ## Decoration markers: built by LevelBuilder, ignored by the validator (beyond being in the grid).
 const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint"]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
+## Height (m) of a plain wall (Kit.WALL_HEIGHT reads this).
+const WALL_HEIGHT: float = 3.0
+## Hint marker `kind`s LevelBuilder knows how to draw.
+const HINT_KINDS: PackedStringArray = ["glow", "scratch", "prints"]
 const MARKER_TYPES: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "camera_volume",
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
@@ -257,6 +261,30 @@ func cell_at(col: int, row: int) -> Dictionary:
 func is_walkable(col: int, row: int) -> bool:
 	var c: Dictionary = cell_at(col, row)
 	return not c.is_empty() and WALKABLE.has(str(c.piece))
+
+
+## Top (m) of wall cell (col, row) for collision and line of sight: WALL_HEIGHT plus the highest
+## surface among its 8 walkable neighbours (a ramp counts its top, h + 1; a ladder its top,
+## base + h), so a hero on a raised floor can't jump onto the wall (jump apex ~1.33 m).
+## LevelBuilder sizes the wall's collision box with it and PuzzleSolver uses it for sight lines;
+## the wall's visuals stay WALL_HEIGHT.
+func wall_top(col: int, row: int) -> float:
+	var top := 0
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if dx == 0 and dz == 0:
+				continue
+			if not is_walkable(col + dx, row + dz):
+				continue
+			var c: Dictionary = cell_at(col + dx, row + dz)
+			var h := int(c.get("h", 0))
+			match str(c.get("piece", "")):
+				"ramp":
+					h += 1
+				"ladder":
+					h += int(c.get("base", 0))
+			top = maxi(top, h)
+	return WALL_HEIGHT + float(top)
 
 
 ## Centre of a cell in world space. A negative `h` means "the floor height of that cell".

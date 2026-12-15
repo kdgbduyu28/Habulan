@@ -4,7 +4,7 @@ extends RefCounted
 ## instances and collision shapes can reuse them. Every mesh is centred on its cell in X/Z.
 
 const FLOOR_THICKNESS: float = 0.4
-const WALL_HEIGHT: float = 3.0
+const WALL_HEIGHT: float = LevelLayout.WALL_HEIGHT
 const CRAWL_CEILING: float = 0.9
 const CRAWL_SLAB: float = 0.2
 const RAMP_RISE: float = 1.0

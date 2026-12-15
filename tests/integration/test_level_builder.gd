@@ -360,6 +360,47 @@ func test_terrain_vertex_count() -> void:
 	assert_eq((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 6 * walls)
 
 
+func test_wall_top_counts_ladder_top() -> void:
+	# A ladder's walkable top is base + h, not its base: the wall beside an h2 ladder from h1
+	# grows to 3 + 3 m.
+	var d := _dict()
+	d.legend["H"] = {"piece": "ladder", "dir": "n", "h": 2, "base": 1}
+	var l := LevelLayout.parse(d)
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 2, 3), Kit.WALL_HEIGHT + 3.0, 0.001,
+			"wall south of the ladder (2,2) counts its top")
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 2, 0), Kit.WALL_HEIGHT + 1.0, 0.001,
+			"wall by the h1 floor only")
+
+
+func test_decor_on_wall_rides_the_hill() -> void:
+	# Lanterns and shrine stones on wall cells sit on the terrain, like rocks and logs do.
+	var grid: Array = []
+	for r in 7:
+		grid.append(".######" if r == 0 else "#######")
+	var d := {
+		"id": "t_hill_decor", "name": "T", "cell": 2.0, "kill_y": -10.0, "theme": "forest", "seed": 1,
+		"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}},
+		"grid": grid,
+		"markers": [
+			{"id": "start", "type": "start", "at": [0, 0], "facing": 0},
+			{"id": "hill_lamp", "type": "lantern", "at": [3, 3]},
+			{"id": "hill_stone", "type": "shrine_stone", "at": [4, 4]},
+		],
+		"links": [],
+		"heightmap": "user://t_height.png",
+	}
+	_hilly()  # writes the all-white PNG
+	var l := LevelLayout.parse(d)
+	var hf := HeightField.load_for(l)
+	var root := _build(l)
+	for id in ["hill_lamp", "hill_stone"]:
+		var n := root.get_node("Decor/" + id) as Node3D
+		var at := LevelBuilder._marker_cell(l.marker(id))
+		var lift := LevelBuilder.wall_lift(l, hf, at.x, at.y)
+		assert_gt(lift, 1.0, "%s's cell is up a hill" % id)
+		assert_gte(n.position.y, lift - 0.01, "%s stands on the hill" % id)
+
+
 func test_hint_decor_built() -> void:
 	var d := _dict()
 	(d.markers as Array).append_array([
@@ -388,6 +429,8 @@ func test_wall_collision_clears_raised_floors() -> void:
 	assert_almost_eq(LevelBuilder.wall_collision_height(l, 0, 1), Kit.WALL_HEIGHT, 0.001,
 			"a wall touching only h0 floors stays 3 m")
 	assert_almost_eq(LevelBuilder.wall_collision_height(l, 0, 0), Kit.WALL_HEIGHT, 0.001)
+	assert_almost_eq(LevelBuilder.wall_collision_height(l, 2, 0), l.wall_top(2, 0), 0.001,
+			"collision and the solver's sight line share LevelLayout.wall_top")
 	var root := _build(l)
 	var body := root.get_node("Geometry/WallBody") as StaticBody3D
 	var tallest := 0.0

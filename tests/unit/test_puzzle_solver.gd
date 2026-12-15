@@ -320,11 +320,17 @@ func test_wall_blocks_shot() -> void:
 
 
 func test_low_wall_does_not_block_from_cliff() -> void:
-	# From the h2 cliff (1-2, 1) the h3 wall (3,1) is no higher than the cliff + 1.
-	var l := _gate_room("#TT#...#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
+	# From the h2 cliff (1-2, 1) a 3 m wall (4,1) that touches only h0 floors is no higher than
+	# the cliff + 1. (A void cell (3,1) keeps the wall off the cliff.)
+	var l := _gate_room("#TT #...#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
 	assert_true(PuzzleSolver.sees(l, Vector2i(2, 1), Vector2i(5, 1)), "over the wall from the cliff")
 	assert_true(_reaches(l, "nene", Vector2i(1, 3)), "Nene's shot from the cliff")
 	assert_true(_reaches(l, "totoy", Vector2i(1, 3)), "and Totoy's lid")
+	# A wall right beside the cliff grows to 3 + 2 m (LevelLayout.wall_top, its collision
+	# height), so it blocks the same shot, as the collision box does in game.
+	var beside := _gate_room("#TT#...#", [_m("sw", "switch", 5, 1)], [["sw", "gate"]])
+	assert_almost_eq(beside.wall_top(3, 1), 5.0, 0.001)
+	assert_false(PuzzleSolver.sees(beside, Vector2i(2, 1), Vector2i(5, 1)), "the raised wall blocks")
 	# From the floor below the same wall blocks.
 	var low := _gate_room("#..#...#", [], [])
 	assert_false(PuzzleSolver.sees(low, Vector2i(2, 1), Vector2i(5, 1)), "not from the floor")

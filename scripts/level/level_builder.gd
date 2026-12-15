@@ -53,8 +53,8 @@ static func build(l: LevelLayout) -> Node3D:
 	var geometry := Node3D.new()
 	geometry.name = "Geometry"
 	root.add_child(geometry)
-	_build_geometry(l, geometry)
 	var hf := forest_height_field(l)
+	_build_geometry(l, geometry, hf)
 	var markers := Node3D.new()
 	markers.name = "Markers"
 	root.add_child(markers)
@@ -114,7 +114,7 @@ static func floor_height(c: Dictionary) -> int:
 	return int(c.get("h", 0))
 
 
-static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
+static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = null) -> void:
 	var size: float = l.cell
 	var themed := l.theme != "dev"
 	# (name) -> {piece, transforms}: MultiMesh groups keyed by piece + height.
@@ -125,7 +125,6 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 	var floor_tools: Dictionary = {}
 	var water: WaterZone = null
 	var huts := hut_cells(l)
-	var hf := forest_height_field(l)
 	for piece in BODY_NAMES:
 		var body := StaticBody3D.new()
 		body.name = BODY_NAMES[piece]
@@ -428,24 +427,11 @@ static func near_walkable(l: LevelLayout, col: int, row: int, reach: int) -> boo
 	return false
 
 
-## Height (m) of wall cell (col, row)'s collision box: Kit.WALL_HEIGHT plus the highest floor
-## among its 8 walkable neighbours (a ramp counts its top, h + 1), so a hero on an h2/h3 floor
-## can't jump onto the wall's top (jump apex ~1.33 m). Visuals keep Kit.WALL_HEIGHT. Hut cells
-## follow the same rule (their neighbours are h0 floors, so they stay at 3 m).
+## Height (m) of wall cell (col, row)'s collision box: LevelLayout.wall_top (Kit.WALL_HEIGHT plus
+## the highest neighbouring walkable surface). Visuals keep Kit.WALL_HEIGHT. Hut cells follow the
+## same rule (their neighbours are h0 floors, so they stay at 3 m).
 static func wall_collision_height(l: LevelLayout, col: int, row: int) -> float:
-	var top := 0
-	for dz in [-1, 0, 1]:
-		for dx in [-1, 0, 1]:
-			if dx == 0 and dz == 0:
-				continue
-			if not l.is_walkable(col + dx, row + dz):
-				continue
-			var c: Dictionary = l.cell_at(col + dx, row + dz)
-			var h := floor_height(c)
-			if str(c.get("piece", "")) == "ramp":
-				h += 1
-			top = maxi(top, h)
-	return Kit.WALL_HEIGHT + float(top)
+	return l.wall_top(col, row)
 
 
 static func is_cliff(l: LevelLayout, col: int, row: int) -> bool:
@@ -704,19 +690,19 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, dec
 static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node3D, groups: Dictionary,
 		hf: HeightField = null) -> void:
 	var cell := _marker_cell(m)
-	# On a heightmapped level, rocks and logs standing on wall cells ride the hills.
-	var lift := Vector3.ZERO
-	if hf != null and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
-		lift.y = wall_lift(l, hf, cell.x, cell.y)
+	# On a heightmapped level, decor standing on a wall cell rides the hills (huts excepted: the
+	# heightmap keeps hut cells flat and the terrain has no quad under them).
+	if hf != null and str(m.type) != "hut" and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
+		pos += Vector3(0, wall_lift(l, hf, cell.x, cell.y), 0)
 	var rng := scatter_rng(l, cell.x, cell.y, 7)
 	match str(m.type):
 		"rock":
 			var sc := rng.randf_range(0.7, 1.4) * float(m.get("scale", 1.0))
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.8, sc))
-			_group_add(groups, "decor_rock", "decor_rock", Transform3D(b, pos + lift + Vector3(0, 0.15 * sc, 0)))
+			_group_add(groups, "decor_rock", "decor_rock", Transform3D(b, pos + Vector3(0, 0.15 * sc, 0)))
 		"log":
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3(0, 0, 1), PI / 2.0)
-			_group_add(groups, "decor_log", "decor_log", Transform3D(b, pos + lift + Vector3(0, 0.22, 0)))
+			_group_add(groups, "decor_log", "decor_log", Transform3D(b, pos + Vector3(0, 0.22, 0)))
 		"lantern":
 			var n := Node3D.new()
 			n.name = str(m.id)
@@ -847,11 +833,13 @@ static func _make_hint(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node3
 			orb.name = "Orb"
 			orb.material_override = Toon.material(LANTERN_FLAME, false, LANTERN_FLAME)
 			n.add_child(orb)
-			# Nodes aren't in the tree while building: start the bob once the orb enters it.
+			# Nodes aren't in the tree while building: start the bob the first time the orb enters
+			# it (one-shot, so re-entering the tree doesn't stack another tween).
 			orb.tree_entered.connect(func() -> void:
 				var tw := orb.create_tween().set_loops()
 				tw.tween_property(orb, "position:y", 1.3, 0.9).set_trans(Tween.TRANS_SINE)
-				tw.tween_property(orb, "position:y", 1.1, 0.9).set_trans(Tween.TRANS_SINE))
+				tw.tween_property(orb, "position:y", 1.1, 0.9).set_trans(Tween.TRANS_SINE),
+					CONNECT_ONE_SHOT)
 	decor.add_child(n)
 
 
