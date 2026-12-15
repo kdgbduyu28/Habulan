@@ -5,3 +5,13 @@ export_credentials.cfg
 .DS_Store
 .superpowers/
 *.translation
+
+# Secrets and local settings
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+.wrangler/
+.claude/settings.local.json
+!.env.example
