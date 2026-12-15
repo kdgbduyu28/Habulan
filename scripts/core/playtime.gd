@@ -12,7 +12,7 @@ const PER_PUZZLE_S := 45.0
 const PER_NPC_S := 20.0
 const PER_BOSS_S := 150.0
 const DEFAULT_RUN_SPEED := 5.5
-## Hero kill-speed multiplier: scales combat time only (a faster killer spends less of it).
+## Hero combat-time multiplier: scales combat time only (above 1.0 means fights take longer than for totoy).
 const KILL_SPEED := {"totoy": 1.0, "nene": 1.15, "teks": 1.1}
 const PUZZLE_TYPES: PackedStringArray = ["switch", "plate", "block", "lever", "brazier"]
 const TARGETS := {
@@ -40,7 +40,7 @@ static func estimate_minutes(l: LevelLayout, hero_id: String) -> float:
 	for t in PUZZLE_TYPES:
 		other_s += l.markers_of(t).size() * PER_PUZZLE_S
 	other_s += l.markers_of("npc").size() * PER_NPC_S
-	return (walk_s + combat_s / kill_mult + other_s) / 60.0
+	return (walk_s + combat_s * kill_mult + other_s) / 60.0
 
 
 static func _path_cells(l: LevelLayout) -> int:
