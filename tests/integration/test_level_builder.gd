@@ -317,7 +317,20 @@ func test_terrain_node_only_with_heightmap() -> void:
 
 
 func test_tree_stands_on_hill() -> void:
-	var l := _hilly()
+	# A 7x7 forest with one floor cell in a corner, so most walls are deep forest.
+	var grid: Array = []
+	for r in 7:
+		grid.append(".######" if r == 0 else "#######")
+	var d := {
+		"id": "t_hill", "name": "T", "cell": 2.0, "kill_y": -10.0, "theme": "forest", "seed": 1,
+		"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}},
+		"grid": grid,
+		"markers": [{"id": "start", "type": "start", "at": [0, 0], "facing": 0}],
+		"links": [],
+		"heightmap": "user://t_height.png",
+	}
+	_hilly()  # writes the all-white PNG
+	var l := LevelLayout.parse(d)
 	var hf := HeightField.load_for(l)
 	assert_not_null(hf)
 	var huts := LevelBuilder.hut_cells(l)
