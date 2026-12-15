@@ -400,3 +400,14 @@ func test_wall_collision_clears_raised_floors() -> void:
 		assert_almost_eq(cs.position.y - box.size.y / 2.0, 0.0, 0.001, "every wall box stands on y 0")
 		assert_almost_eq(box.size.x, l.cell, 0.001, "full cell footprint")
 	assert_almost_eq(tallest, 5.0, 0.001, "the walls by the h2 floor are 5 m tall")
+
+
+func test_terrain_blocks_only_the_camera() -> void:
+	assert_null(_build(_forest()).get_node_or_null("Geometry/Terrain/TerrainCameraBody"), "no heightmap, no body")
+	var body := _build(_hilly()).get_node_or_null("Geometry/Terrain/TerrainCameraBody") as StaticBody3D
+	assert_not_null(body, "the hills have a camera body")
+	assert_eq(body.collision_layer, LevelBuilder.LAYER_CAMERA_BLOCK, "camera layer only, not the world")
+	assert_eq(body.collision_mask, 0)
+	var cs := body.get_child(0) as CollisionShape3D
+	assert_true(cs.shape is ConcavePolygonShape3D)
+	assert_gt((cs.shape as ConcavePolygonShape3D).get_faces().size(), 0)

@@ -223,6 +223,16 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 		terrain.name = "Terrain"
 		terrain.mesh = terrain_mesh(l, hf)
 		terrain.material_override = Toon.material(Kit.color("floor").darkened(0.15))
+		# Visual hills only block the follow camera (never the hero, enemies or the navmesh bake,
+		# which reads layer 1 only), so the spring arm doesn't end up inside them.
+		var cam_body := StaticBody3D.new()
+		cam_body.name = "TerrainCameraBody"
+		cam_body.collision_layer = LAYER_CAMERA_BLOCK
+		cam_body.collision_mask = 0
+		var cam_cs := CollisionShape3D.new()
+		cam_cs.shape = terrain.mesh.create_trimesh_shape()
+		cam_body.add_child(cam_cs)
+		terrain.add_child(cam_body)
 		geometry.add_child(terrain)
 	if themed:
 		_add_abyss(l, geometry)
