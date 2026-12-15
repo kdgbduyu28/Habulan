@@ -14,6 +14,9 @@ const SOURCE_TYPES: PackedStringArray = [
 	"switch", "plate", "brazier", "seed_spot", "nest", "barrier", "spirit_lantern_post", "lever",
 ]
 
+## How close (cells, Chebyshev) a hint must be to its puzzle.
+const HINT_RANGE := 3
+
 
 static func validate(l: LevelLayout) -> PackedStringArray:
 	var out := PackedStringArray(l.errors)
@@ -35,6 +38,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 	_check_encounters(l, out)
 	_check_source_cells(l, out)
 	_check_boss_rewards(l, out)
+	_check_hints(l, out)
 	for link in l.links:
 		var known := true
 		for end in (link as Array):
@@ -108,6 +112,32 @@ static func _check_main_path(l: LevelLayout, exits: Array, out: PackedStringArra
 			for id in heroes:
 				if not (((heroes[id] as Dictionary).solved as Dictionary).reached as Dictionary).has(c):
 					out.append("encounter '%s' enemy '%s' can't be reached by %s" % [eid, str(x), id])
+
+
+## With `hints_required`, every switch, barrier and lever (unless `"secret": true`) needs a `hint`
+## marker within HINT_RANGE cells (Chebyshev).
+static func _check_hints(l: LevelLayout, out: PackedStringArray) -> void:
+	if not l.hints_required:
+		return
+	var hints: Array[Vector2i] = []
+	for h in l.markers_of("hint"):
+		var hc := _cell_of(h)
+		if hc.x >= 0:
+			hints.append(hc)
+	for type in ["switch", "barrier", "lever"]:
+		for m in l.markers_of(type):
+			if bool((m as Dictionary).get("secret", false)):
+				continue
+			var at := _cell_of(m)
+			if at.x < 0 or not _in_grid(l, at):
+				continue  # already reported by the parser
+			var near := false
+			for hc in hints:
+				if maxi(absi(hc.x - at.x), absi(hc.y - at.y)) <= HINT_RANGE:
+					near = true
+					break
+			if not near:
+				out.append("puzzle '%s' has no hint within %d cells" % [str((m as Dictionary).get("id", "")), HINT_RANGE])
 
 
 ## A hut is solid (LevelBuilder gives it collision), so every cell it covers must be a wall cell.

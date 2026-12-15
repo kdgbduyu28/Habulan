@@ -11,13 +11,13 @@ const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl", "bridge
 ## (the forest look with stone walls and a roof).
 const THEMES: PackedStringArray = ["dev", "forest", "shrine"]
 ## Decoration markers: built by LevelBuilder, ignored by the validator (beyond being in the grid).
-const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave"]
+const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint"]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 const MARKER_TYPES: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "camera_volume",
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
-	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave",
+	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint",
 	"npc", "quest_item", "trap", "secret",
 	"spirit_lantern_post", "key_item", "lever", "encounter",
 ]
@@ -32,6 +32,8 @@ var errors: PackedStringArray = PackedStringArray()
 var links: Array = []
 ## Whether the validator demands a hero-only extra for every hero (level JSON `extras_required`).
 var extras_required := true
+## Whether every non-secret switch/barrier/lever needs a `hint` marker within 3 cells (`hints_required`).
+var hints_required := false
 ## The level JSON's `objective` line for the HUD (when no objective marker or main quest names one).
 var objective := ""
 ## Look of the level (THEMES).
@@ -59,6 +61,8 @@ static func parse(d: Dictionary) -> LevelLayout:
 	l.kill_y = _num(d.get("kill_y"), -10.0)
 	var er: Variant = d.get("extras_required", true)
 	l.extras_required = er if er is bool else true
+	var hr: Variant = d.get("hints_required", false)
+	l.hints_required = hr if hr is bool else false
 	l.objective = str(d.get("objective", ""))
 	l.data = d
 	l.theme = str(d.get("theme", "dev"))

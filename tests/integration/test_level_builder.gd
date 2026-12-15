@@ -345,3 +345,18 @@ func test_terrain_vertex_count() -> void:
 				walls += 1
 	var arrays := LevelBuilder.terrain_mesh(l, hf).surface_get_arrays(0)
 	assert_eq((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 6 * walls)
+
+
+func test_hint_decor_built() -> void:
+	var d := _dict()
+	(d.markers as Array).append_array([
+		{"id": "h_glow", "type": "hint", "kind": "glow", "at": [1, 1]},
+		{"id": "h_scratch", "type": "hint", "kind": "scratch", "at": [1, 2]},
+		{"id": "h_prints", "type": "hint", "kind": "prints", "dir": "e", "at": [3, 1]},
+	])
+	var root := _build(LevelLayout.parse(d))
+	var n := 0
+	for c in root.get_node("Decor").get_children():
+		if c.is_in_group("hints"):
+			n += 1
+	assert_eq(n, 3, "one node per hint kind in the hints group")

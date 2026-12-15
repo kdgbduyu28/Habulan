@@ -312,3 +312,38 @@ func test_lever_and_post_cells() -> void:
 	assert_false(_has_error(errs, "lever 'lv'"), "a lever may sit on a wall cell")
 	assert_false(_has_error(errs, "p_ok"))
 	assert_true(_has_error(errs, "spirit_lantern_post 'p_void' at [3, 1] must be on a walkable or wall cell"))
+
+
+# --- World 1 level pass: puzzle hints ----------------------------------------------------------
+
+
+func _hint_level(markers: Array, required: bool = true) -> LevelLayout:
+	return LevelLayout.parse({"id": "t", "legend": _legend(),
+			"grid": ["##########", "#........#", "##########"],
+			"markers": [_start(1, 1), _exit(8)] + markers, "links": [],
+			"extras_required": false, "hints_required": required})
+
+
+func test_unhinted_switch_fails() -> void:
+	var errs := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [4, 1]}]))
+	assert_true(_has_error(errs, "puzzle 'sw' has no hint within 3 cells"), ", ".join(errs))
+
+
+func test_hint_within_3_ok() -> void:
+	var errs := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [5, 1]},
+			{"id": "h1", "type": "hint", "kind": "glow", "at": [2, 1]}]))
+	assert_false(_has_error(errs, "has no hint"), ", ".join(errs))
+	var far := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [6, 1]},
+			{"id": "h1", "type": "hint", "kind": "glow", "at": [2, 1]}]))
+	assert_true(_has_error(far, "puzzle 'sw' has no hint"), "4 cells away is too far")
+
+
+func test_secret_switch_needs_no_hint() -> void:
+	var errs := LayoutValidator.validate(_hint_level([
+			{"id": "sw", "type": "switch", "secret": true, "at": [4, 1]}]))
+	assert_false(_has_error(errs, "has no hint"), ", ".join(errs))
+
+
+func test_hints_not_required_by_default() -> void:
+	var errs := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [4, 1]}], false))
+	assert_false(_has_error(errs, "has no hint"), ", ".join(errs))

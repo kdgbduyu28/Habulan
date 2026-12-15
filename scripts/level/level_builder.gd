@@ -744,6 +744,8 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			var yaw := _dir_yaw(m) + rng.randf_range(-0.2, 0.2)
 			_group_add_mesh(groups, "grave_" + rel.get_file().get_basename(), gm,
 					Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), pos))
+		"hint":
+			_make_hint(l, m, pos, decor)
 		"shrine_stone":
 			var n := Node3D.new()
 			n.name = str(m.id)
@@ -753,6 +755,59 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			glow.material_override = Toon.material(SPIRIT_LIGHT, false, SPIRIT_LIGHT)
 			n.add_child(glow)
 			decor.add_child(n)
+
+
+## A puzzle hint (decor only, no collision, group `hints`): `glow` is a bobbing warm orb, `scratch`
+## three dark slabs on the nearest wall face, `prints` four dark ovals stepping along `dir`.
+static func _make_hint(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node3D) -> void:
+	var n := Node3D.new()
+	n.name = str(m.id)
+	n.position = pos
+	n.add_to_group("hints")
+	var dark := Color("#1a1410")
+	match str(m.get("kind", "glow")):
+		"scratch":
+			# Face the nearest wall cell (n/e/s/w); default to the marker's own dir.
+			var cell := _marker_cell(m)
+			var dirs := {"n": Vector2i(0, -1), "e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0)}
+			var face := str(m.get("dir", "n"))
+			for d in ["n", "e", "s", "w"]:
+				var c: Vector2i = cell + (dirs[d] as Vector2i)
+				if str(l.cell_at(c.x, c.y).get("piece", "")) == "wall":
+					face = d
+					break
+			var off: Vector2i = dirs.get(face, Vector2i(0, -1))
+			var dist := l.cell * 0.5 - 0.03
+			n.rotation.y = atan2(float(off.x), float(off.y))
+			for k in 3:
+				var slab := _box_mesh(Vector3(0.05, 0.6, 0.02), Vector3((float(k) - 1.0) * 0.18, 1.0, dist), dark)
+				slab.rotation.z = deg_to_rad(-20.0)
+				n.add_child(slab)
+		"prints":
+			n.rotation.y = _dir_yaw(m)
+			for k in 4:
+				var side := -1.0 if k % 2 == 0 else 1.0
+				var oval := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.12
+				cm.bottom_radius = 0.12
+				cm.height = 0.01
+				oval.mesh = cm
+				oval.scale = Vector3(0.8, 1.0, 1.4)
+				oval.position = Vector3(side * 0.12, 0.03, (float(k) - 1.5) * 0.4)
+				oval.material_override = Toon.material(dark)
+				n.add_child(oval)
+		_:
+			var orb := _box_mesh(Vector3(0.22, 0.22, 0.22), Vector3(0, 1.2, 0), LANTERN_FLAME)
+			orb.name = "Orb"
+			orb.material_override = Toon.material(LANTERN_FLAME, false, LANTERN_FLAME)
+			n.add_child(orb)
+			# Nodes aren't in the tree while building: start the bob once the orb enters it.
+			orb.tree_entered.connect(func() -> void:
+				var tw := orb.create_tween().set_loops()
+				tw.tween_property(orb, "position:y", 1.3, 0.9).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(orb, "position:y", 1.1, 0.9).set_trans(Tween.TRANS_SINE))
+	decor.add_child(n)
 
 
 ## The yaw for a decor marker's `dir` (n/e/s/w) or `facing` (degrees).
