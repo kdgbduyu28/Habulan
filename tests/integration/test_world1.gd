@@ -2,9 +2,13 @@ extends GutTest
 ## Plan 4 Tasks 7-12: the six World 1 layouts. Each `test_<id>_validates` asserts 0 validator
 ## errors (extras required), the checkpoint count, a hero-only extra per hero, the enemies the
 ## level must hold and the size limit. Each `test_<id>_builds` loads the level scene on a fresh
-## save (intro marked seen, since an intro pauses the tree).
+## save (intro marked seen, since an intro pauses the tree). The level pass (2026-12-15) adds
+## hints, relief (heightmap, h0..h2+ paths, a bridged ravine) and fight variety per level.
 
-const OUTDOOR := Vector2i(64, 40)
+## Size limit for the outdoor levels (the level pass grew them past 64x40).
+const OUTDOOR := Vector2i(88, 48)
+const WORLD1 := ["1-1", "1-2", "1-3", "1-4", "1-D", "1-B"]
+const FOREST := ["1-1", "1-2", "1-3", "1-4"]
 
 var level: Level
 var _real_save: SaveGame = null
@@ -227,3 +231,79 @@ func test_1_B_validates() -> void:
 
 func test_1_B_builds() -> void:
 	await _builds("1-B")
+
+
+# --- level pass: hints, relief, variety -------------------------------------------------------
+
+func test_world1_hints_required() -> void:
+	for id in WORLD1:
+		var l := LevelLayout.parse(Db.level(id))
+		assert_true(l.hints_required, "%s demands a hint by every puzzle" % id)
+
+
+func test_outdoor_levels_have_relief() -> void:
+	for id in FOREST:
+		var l := LevelLayout.parse(Db.level(id))
+		assert_ne(l.heightmap, "", "%s has a heightmap" % id)
+		var has_low := false
+		var has_high := false
+		var bridged_void := false
+		for r in l.depth:
+			for c in l.width:
+				if not l.is_walkable(c, r):
+					continue
+				var cell := l.cell_at(c, r)
+				var h := int(cell.get("h", 0))
+				if str(cell.piece) == "ladder":
+					h = int(cell.get("base", 0))
+				has_low = has_low or h == 0
+				has_high = has_high or h >= 2
+				if str(cell.piece) != "bridge":
+					continue
+				for d in LayoutValidator.NEIGHBOURS:
+					var n: Vector2i = Vector2i(c, r) + d
+					if n.x >= 0 and n.y >= 0 and n.x < l.width and n.y < l.depth and l.cell_at(n.x, n.y).is_empty():
+						bridged_void = true
+		assert_true(has_low, "%s has walkable ground at h0" % id)
+		assert_true(has_high, "%s has walkable ground at h2 or higher" % id)
+		assert_true(bridged_void, "%s has a ravine (void) crossed by a bridge" % id)
+
+
+func test_variety_per_level() -> void:
+	for id in ["1-1", "1-2", "1-3", "1-4", "1-D"]:
+		var l := LevelLayout.parse(Db.level(id))
+		var gated := false
+		var mixed := false
+		for e in l.markers_of("encounter"):
+			var gates: Variant = (e as Dictionary).get("gates", [])
+			if gates is Array and not (gates as Array).is_empty():
+				gated = true
+			var melee := false
+			var ranged := false
+			var ids: Variant = (e as Dictionary).get("enemies", [])
+			if not ids is Array:
+				continue
+			for x in (ids as Array):
+				var kind := str(l.marker(str(x)).get("kind", ""))
+				var roster: Dictionary = Db.enemies().get(kind, {})
+				var brain := str(roster.get("brain", ""))
+				melee = melee or brain == "melee"
+				ranged = ranged or brain == "ranged" or brain == "flier"
+			mixed = mixed or (melee and ranged)
+		assert_true(gated, "%s has an encounter that locks gates" % id)
+		assert_true(mixed, "%s has a mixed group (melee + ranged or flier)" % id)
+		var elite_ok := false
+		var enemies := l.markers_of("enemy")
+		for m in enemies:
+			if not bool((m as Dictionary).get("elite", false)):
+				continue
+			var at := LayoutValidator.cell_of(m)
+			var helpers := 0
+			for o in enemies:
+				if str((o as Dictionary).get("id", "")) == str((m as Dictionary).get("id", "")):
+					continue
+				var oc := LayoutValidator.cell_of(o)
+				if maxi(absi(oc.x - at.x), absi(oc.y - at.y)) <= 4:
+					helpers += 1
+			elite_ok = elite_ok or helpers >= 2
+		assert_true(elite_ok, "%s has an elite with at least 2 helpers within 4 cells" % id)
