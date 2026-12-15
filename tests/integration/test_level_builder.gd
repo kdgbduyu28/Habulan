@@ -293,3 +293,55 @@ func test_forest_theme_is_deterministic() -> void:
 	assert_eq(LevelBuilder.corner_jitter(l, 3, 2, 0), LevelBuilder.corner_jitter(_forest(), 3, 2, 0), "floor jitter too")
 	assert_between(LevelBuilder.corner_jitter(l, 3, 2, 0), -LevelBuilder.FLOOR_JITTER, LevelBuilder.FLOOR_JITTER)
 	assert_true(differs, "another seed scatters differently")
+
+
+# --- World 1 level pass Task 2: forest hills --------------------------------------------------
+
+
+## test-forest with a white heightmap (written to user://) switched on.
+func _hilly(white := true) -> LevelLayout:
+	var d: Dictionary = (Db.level("test-forest") as Dictionary).duplicate(true)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(Color.WHITE if white else Color.BLACK)
+	img.save_png("user://t_height.png")
+	d["heightmap"] = "user://t_height.png"
+	return LevelLayout.parse(d)
+
+
+func test_terrain_node_only_with_heightmap() -> void:
+	assert_null(_build(_forest()).get_node_or_null("Geometry/Terrain"), "no heightmap, no terrain")
+	var root := _build(_hilly())
+	var terrain := root.get_node_or_null("Geometry/Terrain") as MeshInstance3D
+	assert_not_null(terrain, "heightmap adds Terrain")
+	assert_eq(terrain.mesh.get_surface_count(), 1)
+
+
+func test_tree_stands_on_hill() -> void:
+	var l := _hilly()
+	var hf := HeightField.load_for(l)
+	assert_not_null(hf)
+	var huts := LevelBuilder.hut_cells(l)
+	var checked := 0
+	for r in l.depth:
+		for c in l.width:
+			if str(l.cell_at(c, r).get("piece", "")) != "wall" or huts.has(Vector2i(c, r)):
+				continue
+			if LevelBuilder.near_walkable(l, c, r, 1):
+				continue
+			for t in LevelBuilder.tree_transforms(l, c, r, hf):
+				checked += 1
+				assert_gte(((t as Array)[0] as Transform3D).origin.y, 8.0 - 0.01, "tree on the hilltop")
+	assert_gt(checked, 0, "some deep forest cell was checked")
+
+
+func test_terrain_vertex_count() -> void:
+	var l := _hilly()
+	var hf := HeightField.load_for(l)
+	var huts := LevelBuilder.hut_cells(l)
+	var walls := 0
+	for r in l.depth:
+		for c in l.width:
+			if str(l.cell_at(c, r).get("piece", "")) == "wall" and not huts.has(Vector2i(c, r)):
+				walls += 1
+	var arrays := LevelBuilder.terrain_mesh(l, hf).surface_get_arrays(0)
+	assert_eq((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 6 * walls)

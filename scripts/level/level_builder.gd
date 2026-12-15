@@ -54,6 +54,7 @@ static func build(l: LevelLayout) -> Node3D:
 	geometry.name = "Geometry"
 	root.add_child(geometry)
 	_build_geometry(l, geometry)
+	var hf := forest_height_field(l)
 	var markers := Node3D.new()
 	markers.name = "Markers"
 	root.add_child(markers)
@@ -63,7 +64,7 @@ static func build(l: LevelLayout) -> Node3D:
 	var decor := Node3D.new()
 	decor.name = "Decor"
 	root.add_child(decor)
-	_build_markers(l, markers, objects, decor)
+	_build_markers(l, markers, objects, decor, hf)
 	var nav := NavigationRegion3D.new()
 	nav.name = "Nav"
 	nav.navigation_mesh = new_nav_mesh()
@@ -124,6 +125,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 	var floor_tools: Dictionary = {}
 	var water: WaterZone = null
 	var huts := hut_cells(l)
+	var hf := forest_height_field(l)
 	for piece in BODY_NAMES:
 		var body := StaticBody3D.new()
 		body.name = BODY_NAMES[piece]
@@ -151,7 +153,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 						else:
 							_add_floor_like(groups, "floor", 0, centre, size)
 					elif themed:
-						_add_themed_wall(l, groups, col, row, centre, size)
+						_add_themed_wall(l, groups, col, row, centre, size, hf)
 					else:
 						_group_add(groups, "wall", "wall_h0", Transform3D(Basis.IDENTITY, centre))
 					_shape(body, Kit.shape("wall", size), centre + Vector3(0, 1.5, 0))
@@ -214,6 +216,12 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 		mi.mesh = (floor_tools[key] as SurfaceTool).commit()
 		mi.material_override = Toon.material(Kit.color("path" if str(key) == "path" else "floor"))
 		geometry.add_child(mi)
+	if hf != null:
+		var terrain := MeshInstance3D.new()
+		terrain.name = "Terrain"
+		terrain.mesh = terrain_mesh(l, hf)
+		terrain.material_override = Toon.material(Kit.color("floor").darkened(0.15))
+		geometry.add_child(terrain)
 	if themed:
 		_add_abyss(l, geometry)
 	for piece in BODY_NAMES:
@@ -222,6 +230,49 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D) -> void:
 			geometry.add_child(body)
 		else:
 			body.free()
+
+
+## The layout's heightmap for a forest level (visual hills), or null: no heightmap, a missing
+## file, or any other theme.
+static func forest_height_field(l: LevelLayout) -> HeightField:
+	if l.theme != "forest":
+		return null
+	return HeightField.load_for(l)
+
+
+## How far the terrain lifts wall cell (col, row): the average of its 4 corners, the middle of
+## its quad, so trees and rocks sit on the ground instead of floating.
+static func wall_lift(l: LevelLayout, hf: HeightField, col: int, row: int) -> float:
+	if hf == null:
+		return 0.0
+	return (hf.corner_height(l, col, row) + hf.corner_height(l, col + 1, row)
+			+ hf.corner_height(l, col, row + 1) + hf.corner_height(l, col + 1, row + 1)) * 0.25
+
+
+## The forest hills: one quad per wall cell that is not under a hut (6 vertices each), its
+## corners at HeightField.corner_height. Flat-shaded; coloured by the caller's material.
+static func terrain_mesh(l: LevelLayout, hf: HeightField) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var huts := hut_cells(l)
+	var size := l.cell
+	for row in l.depth:
+		for col in l.width:
+			if str(l.cell_at(col, row).get("piece", "")) != "wall" or huts.has(Vector2i(col, row)):
+				continue
+			var x0 := float(col) * size
+			var x1 := float(col + 1) * size
+			var z0 := float(row) * size
+			var z1 := float(row + 1) * size
+			var a := Vector3(x0, hf.corner_height(l, col, row), z0)
+			var b := Vector3(x1, hf.corner_height(l, col + 1, row), z0)
+			var c := Vector3(x1, hf.corner_height(l, col + 1, row + 1), z1)
+			var d := Vector3(x0, hf.corner_height(l, col, row + 1), z1)
+			# Clockwise seen from above, so the top faces up.
+			for v in [a, b, c, a, c, d]:
+				st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
 
 
 ## Every cell a `hut` marker covers ({Vector2i: true}): `size` 1 or 2 cells square from its `at`.
@@ -278,20 +329,21 @@ static func _add_themed_floor(l: LevelLayout, tools: Dictionary, groups: Diction
 ## A forest wall cell: 2-3 cone trees (seeded), or a rock face where it borders floors of
 ## different heights, so ledges still read. The shrine theme draws stone blocks.
 static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: int,
-		centre: Vector3, size: float) -> void:
+		centre: Vector3, size: float, hf: HeightField = null) -> void:
 	if l.theme == "shrine":
 		_group_add(groups, "stone_wall", "stone_wall", Transform3D(Basis.IDENTITY, centre))
 		_add_shrine_wall_faces(l, groups, col, row, centre, size)
 		return
 	if is_cliff(l, col, row):
-		_group_add(groups, "rock_face", "rock_face", Transform3D(Basis.IDENTITY, centre))
+		var lifted := centre + Vector3(0, wall_lift(l, hf, col, row), 0)
+		_group_add(groups, "rock_face", "rock_face", Transform3D(Basis.IDENTITY, lifted))
 		return
 	# Detailed KayKit pines only where the player sees them up close: within PINE_REACH cells
 	# of walkable ground. Deeper forest keeps the cheap cones (dark silhouettes in the fog);
 	# pines everywhere put 1-1 at ~4,000 trees / 2M+ triangles, far too heavy for phones.
-	var pines := pine_transforms(l, col, row) if near_walkable(l, col, row, PINE_REACH) else []
+	var pines := pine_transforms(l, col, row, hf) if near_walkable(l, col, row, PINE_REACH) else []
 	if pines.is_empty():
-		for t in tree_transforms(l, col, row):
+		for t in tree_transforms(l, col, row, hf):
 			_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
 			_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
 		return
@@ -307,10 +359,10 @@ static func _tree_mesh(rel: String) -> Mesh:
 ## [[model rel, Transform3D], ...] for wall cell (col, row): the same seeded spots, turns and
 ## sizes as tree_transforms, each tree a KayKit pine (or a dead tree, 1 in 5) scaled to
 ## TREE_HEIGHT x its size. [] when the models are missing (the cone trees stand in).
-static func pine_transforms(l: LevelLayout, col: int, row: int) -> Array:
+static func pine_transforms(l: LevelLayout, col: int, row: int, hf: HeightField = null) -> Array:
 	var out: Array = []
 	var i := 0
-	for t in tree_transforms(l, col, row):
+	for t in tree_transforms(l, col, row, hf):
 		var trunk: Transform3D = (t as Array)[0]
 		var sc := trunk.basis.get_scale().x
 		var base := trunk.origin - Vector3(0, Kit.TREE_TRUNK_H * 0.5 * sc, 0)
@@ -376,10 +428,10 @@ static func is_cliff(l: LevelLayout, col: int, row: int) -> bool:
 
 
 ## [[trunk, canopy], ...] for the 2-3 trees of wall cell (col, row), seeded from the cell.
-static func tree_transforms(l: LevelLayout, col: int, row: int) -> Array:
+static func tree_transforms(l: LevelLayout, col: int, row: int, hf: HeightField = null) -> Array:
 	var size := l.cell
 	var rng := scatter_rng(l, col, row)
-	var centre := Vector3((float(col) + 0.5) * size, 0.0, (float(row) + 0.5) * size)
+	var centre := Vector3((float(col) + 0.5) * size, wall_lift(l, hf, col, row), (float(row) + 0.5) * size)
 	var out: Array = []
 	for i in 2 + rng.randi_range(0, 1):
 		var off := Vector3(rng.randf_range(-0.3, 0.3) * size, 0.0, rng.randf_range(-0.3, 0.3) * size)
@@ -570,7 +622,8 @@ static func _marker_cell(m: Dictionary) -> Vector2i:
 	return Vector2i(int(floorf(float(at[0]))), int(floorf(float(at[1]))))
 
 
-static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, decor: Node3D = null) -> void:
+static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, decor: Node3D = null,
+		hf: HeightField = null) -> void:
 	var all: Array = []
 	for t in LevelLayout.MARKER_TYPES:
 		all.append_array(l.markers_of(t))
@@ -588,7 +641,7 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, dec
 		markers.add_child(node)
 		if LevelLayout.DECOR_TYPES.has(str(m.type)):
 			if decor != null:
-				_make_decor(l, m, pos, decor, decor_groups)
+				_make_decor(l, m, pos, decor, decor_groups, hf)
 			continue
 		var obj: Node3D = _make_object(l, m, pos, fh)
 		if obj != null:
@@ -603,17 +656,22 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, dec
 
 ## Decoration (no gameplay). Rocks and logs are batched into MultiMeshes; lanterns, huts and
 ## shrine stones are small node groups.
-static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node3D, groups: Dictionary) -> void:
+static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node3D, groups: Dictionary,
+		hf: HeightField = null) -> void:
 	var cell := _marker_cell(m)
+	# On a heightmapped level, rocks and logs standing on wall cells ride the hills.
+	var lift := Vector3.ZERO
+	if hf != null and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
+		lift.y = wall_lift(l, hf, cell.x, cell.y)
 	var rng := scatter_rng(l, cell.x, cell.y, 7)
 	match str(m.type):
 		"rock":
 			var sc := rng.randf_range(0.7, 1.4) * float(m.get("scale", 1.0))
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.8, sc))
-			_group_add(groups, "decor_rock", "decor_rock", Transform3D(b, pos + Vector3(0, 0.15 * sc, 0)))
+			_group_add(groups, "decor_rock", "decor_rock", Transform3D(b, pos + lift + Vector3(0, 0.15 * sc, 0)))
 		"log":
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3(0, 0, 1), PI / 2.0)
-			_group_add(groups, "decor_log", "decor_log", Transform3D(b, pos + Vector3(0, 0.22, 0)))
+			_group_add(groups, "decor_log", "decor_log", Transform3D(b, pos + lift + Vector3(0, 0.22, 0)))
 		"lantern":
 			var n := Node3D.new()
 			n.name = str(m.id)
