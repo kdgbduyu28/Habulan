@@ -74,6 +74,17 @@ func snap() -> void:
 	_has_focus = false
 
 
+## Stands behind the hero right now, without waiting for a physics frame: an opening dialogue
+## pauses the tree before the first one.
+func place() -> void:
+	snap()
+	if target == null or not is_instance_valid(target) or not target.is_inside_tree() or not is_inside_tree():
+		return
+	global_position = target.global_position + Vector3(0.0, _focus_h, 0.0)
+	_apply_rotation()
+	camera.position = Vector3(0.0, 0.0, arm.spring_length)
+
+
 ## Snaps behind the hero over RECENTER_TIME. LockOn calls this when nothing gets locked.
 func recenter_now() -> void:
 	_recenter_left = RECENTER_TIME

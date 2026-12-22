@@ -199,3 +199,16 @@ func test_pillars_stay_under_the_floor() -> void:
 	LevelBuilder._add_pillar(groups, 2, Vector3.ZERO, 2.0)
 	var t: Transform3D = groups["pillar_h2"].transforms[0]
 	assert_lt(t.basis.y.y, 2.0 - LevelBuilder.FLOOR_JITTER, "no pillar top pokes through the jittered floor")
+
+
+func test_camera_is_behind_the_hero_during_the_opening_dialogue() -> void:
+	_real_save = Game.save
+	Game.save = SaveGame.new()
+	var level := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("1-1", "totoy")
+	await wait_process_frames(2)
+	assert_true(get_tree().paused, "the intro pauses the level")
+	var cam := level.follow_cam.camera.global_position
+	assert_between(cam.distance_to(level.hero.global_position), 2.0, 9.0, "camera at %s" % cam)
+	assert_gt(cam.y, level.hero.global_position.y)

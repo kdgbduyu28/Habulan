@@ -137,6 +137,8 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 
 ## The level's `intro_dialogue`, once per save (save.seen) when the level first loads.
 func _play_intro() -> void:
+	if follow_cam != null:
+		follow_cam.place()
 	var id := str(layout.data.get("intro_dialogue", "")) if layout != null else ""
 	var s := _save()
 	if id == "" or s == null or s.seen.has(id) or not Db.dialogue().has(id):
