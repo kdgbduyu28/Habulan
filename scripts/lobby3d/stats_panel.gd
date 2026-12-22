@@ -10,17 +10,13 @@ var rows: Dictionary = {}
 
 func setup(p_save: SaveGame) -> void:
 	save = p_save
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(scroll)
-	var body := UiKit.vbox(10)
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(body)
+	var body := MenuKit.scroll_body(self)
 	if save.level_stats.is_empty():
 		body.add_child(UiKit.label("No runs recorded yet.", 22, UiKit.MUTED))
 	for id in save.level_stats:
 		var l := UiKit.body(row_text(str(id), save.level_stats[id]), 19)
-		body.add_child(l)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MenuKit.row(body).add_child(l)
 		rows[str(id)] = l
 
 

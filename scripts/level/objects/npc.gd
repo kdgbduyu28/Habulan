@@ -71,6 +71,8 @@ func setup(m: Dictionary) -> void:
 	else:
 		_figure.setup(color, 1.05)
 	_label = Label3D.new()
+	if UiKit.font() != null:
+		_label.font = UiKit.font()
 	_label.name = "Name"
 	_label.text = display_name
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

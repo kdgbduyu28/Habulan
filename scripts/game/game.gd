@@ -64,8 +64,7 @@ func _parse_cli() -> void:
 
 
 func apply_settings() -> void:
-	var q: String = str(save.settings.get("quality", ""))
-	Display.apply_profile(q if q != "" else Display.default_profile())
+	Display.apply_settings(save.settings)
 	Audio.apply_settings(save.settings)
 
 
@@ -103,7 +102,7 @@ func start_level(id: String) -> void:
 
 ## The end of a level run (clear panel Continue, pause Quit to lobby): applies the result
 ## to the save, clears the resume record, persists, then goes to the lobby, which shows the
-## summary ({xp, levels_gained, first_clear, gold, mats}) once as a toast and reopens the map.
+## summary (LevelResult.apply) once as a toast and reopens the map.
 func finish_level(r: LevelResult) -> Dictionary:
 	var summary := apply_result(r)
 	leave_to_lobby(summary)
@@ -129,12 +128,18 @@ func apply_result(r: LevelResult) -> Dictionary:
 	return summary
 
 
-## One line for the lobby toast, e.g. "Level clear  +50 XP  +34 gold  Level up!".
+## One line for the lobby toast. After a clear the level-end screen has already shown the
+## finds and the XP, so only what is left to do in the camp is said; a quit lists what was kept.
 func summary_text(summary: Dictionary) -> String:
 	if summary.is_empty():
 		return ""
-	var parts: PackedStringArray = []
-	parts.append("Level clear" if str(summary.get("outcome", "")) == "clear" else "Progress kept")
+	var claim := ""
+	for id in summary.get("quests_done", []):
+		if not QuestBook.is_npc_quest(str(id)):
+			claim = "Quest complete! Claim it from Ermitanyo"
+	if str(summary.get("outcome", "")) == "clear":
+		return claim
+	var parts: PackedStringArray = ["Progress kept"]
 	parts.append("+%d XP" % int(summary.get("xp", 0)))
 	if int(summary.get("gold", 0)) > 0:
 		parts.append("+%d gold" % int(summary.get("gold", 0)))
@@ -145,9 +150,8 @@ func summary_text(summary: Dictionary) -> String:
 				parts.append("+%d %s" % [int(mats[m]), str(m).replace("_", " ")])
 	if int(summary.get("levels_gained", 0)) > 0:
 		parts.append("Level up!")
-	var done: Variant = summary.get("quests_done", [])
-	if done is Array and not (done as Array).is_empty():
-		parts.append("Quest complete!")
+	if claim != "":
+		parts.append(claim)
 	return "  ".join(parts)
 
 

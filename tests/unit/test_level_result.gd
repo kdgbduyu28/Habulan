@@ -143,17 +143,29 @@ func test_heart_container_once() -> void:
 	assert_eq(Array(back.opened), ["boss_heart"])
 
 
-func test_preview_includes_new_extra_rewards() -> void:
+func test_summary_carries_the_level_end_screen_numbers() -> void:
 	var s := SaveGame.new()
+	s.profile.xp = 50
 	var r := _run("1-1", "clear")
+	r.time = 61.5
 	r.add_find("gold", 5)
 	r.add_extra("extra_totoy", {"gold": 20, "wood": 2})
-	var p := r.preview_finds(s)
-	assert_eq(int(p.gold), 25)
-	assert_eq(int(p.mats.wood), 2)
-	s.extras["1-1:extra_totoy"] = true
-	assert_eq(int(r.preview_finds(s).gold), 5, "an extra found before pays nothing")
+	r.add_secret("sec_folklore_1")
+	var sum := r.apply(s)
+	assert_eq(sum.before, {"level": 1, "xp": 50}, "the profile before")
+	assert_eq(sum.after, {"level": s.profile.level, "xp": s.profile.xp}, "and after")
+	assert_gt(int(sum.after.level), 1, "a level was gained")
+	assert_eq(int(sum.gold), 25, "a new extra's reward is counted")
+	assert_eq(int(sum.mats.wood), 2)
+	assert_eq(sum.extras, ["extra_totoy"])
+	assert_eq(sum.secrets, ["sec_folklore_1"])
+	assert_eq(float(sum.time), 61.5)
 
+
+func test_totals_count_extras_and_secrets() -> void:
+	var t := LevelResult.totals(LevelLayout.parse(Db.level("1-1")))
+	assert_eq(int(t.secrets), 1, "1-1 hides one secret")
+	assert_eq(int(t.extras), LevelLayout.parse(Db.level("1-1")).markers_of("extra").size())
 
 
 func test_clearing_1_4_grants_shrine_key() -> void:

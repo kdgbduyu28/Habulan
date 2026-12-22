@@ -4,6 +4,8 @@ shader_type spatial;
 // R path, G forest edge, B water, A village yard.
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform vec2 mask_size = vec2(100.0, 100.0); // level size in metres
+// World position of the grid's corner (levels start at 0, 0; the lobby's camp does not).
+uniform vec2 mask_origin = vec2(0.0, 0.0);
 uniform vec3 grass_a : source_color = vec3(0.16, 0.27, 0.18);
 uniform vec3 grass_b : source_color = vec3(0.22, 0.35, 0.2);
 uniform vec3 dirt : source_color = vec3(0.4, 0.31, 0.22);
@@ -45,7 +47,7 @@ void fragment() {
 	// Low noise bends the trails, high noise frays their edges.
 	vec2 warp = (vec2(big, vnoise(p * 0.23 + 40.0)) - 0.5) * 1.5
 			+ (vec2(med, vnoise(p * 0.9 + 70.0)) - 0.5) * 0.9;
-	vec4 m = texture(mask, (p + warp) / mask_size);
+	vec4 m = texture(mask, (p - mask_origin + warp) / mask_size);
 
 	vec3 col = mix(grass_a, grass_b, smoothstep(0.42, 0.5, big * 0.6 + med * 0.4));
 	col *= mix(0.9, 1.08, step(0.55, fine));

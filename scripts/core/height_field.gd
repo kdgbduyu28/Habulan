@@ -33,6 +33,10 @@ static func file_exists(value: String) -> bool:
 ## The layout's heightmap, or null when it has none or the file is missing/unreadable
 ## (a warning is pushed in the latter cases; the builder then keeps a flat surround).
 static func load_for(l: LevelLayout) -> HeightField:
+	# A layout made in code (the lobby's camp) carries its heightmap as an Image.
+	var made: Variant = l.data.get("height_image")
+	if made is Image:
+		return from_image(made)
 	if l.heightmap.is_empty():
 		return null
 	var path := resolve_path(l.heightmap)

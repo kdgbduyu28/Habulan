@@ -40,9 +40,11 @@ drawing get portraits rendered from their own game models.
   a soft red edge (`low_health_pulse`).
 - **Damage numbers:** default on for new saves only; heavy hits bigger and gold.
 - **Messages:** up to three stacked. Objective sits on a brush backing. No empty-slot ring on desktop.
-- **Control tips:** 1-1 teaches move, camera, attack, dodge, guard/aim, skill, lock-on and interact, one at a
-  time, worded for keyboard, pad or touch, using the player's bindings; each clears when done; once
-  per save (`seen`), off with `control_tips`.
+- **Tutorial (owner, 2026-12-22):** a first-time player's first run of 1-1 is a tutorial phase: a short
+  welcome, then steps with progress ("2 / 8") for move, camera, attack, dodge, guard/aim, skill, lock-on
+  and interact, worded for keyboard, pad or touch with the player's own bindings, each ticked when done.
+  A Skip button is always available (click, touch, key and pad). Finished or skipped is remembered
+  (`seen.tips_done`) and it never returns by itself. `control_tips` off means no tutorial.
 - **Level end:** XP bar filling, level-up, finds, quests finished, hero extras and secrets found.
 - **Menus:** dev rooms only in debug builds; PLAY focused, name shown once; Tao filters by hero with
   missing costs in red; fonts match.

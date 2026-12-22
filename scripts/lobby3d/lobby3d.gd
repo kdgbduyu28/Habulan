@@ -1,8 +1,8 @@
 class_name Lobby3D
 extends Node3D
-## The home screen: a campfire clearing at night. The three heroes sit around Ermitanyo's fire;
+## The home screen: a campfire clearing at night (Camp, drawn like the levels). The three heroes sit around Ermitanyo's fire;
 ## Tao sits at his cart at the edge. Tap / click a hero (or left / right, d-pad) to select them:
-## they stand up (a model cheers, then idles), and a gold ring and a "P1" label appear; the choice goes to
+## they stand up (a model cheers, then idles), a gold ring marks their seat and their drawing fills the left side; the choice goes to
 ## save.selected_hero. The overlay has the top bar (gold, materials, level + XP), the hero card,
 ## the right menu (Journal, Upgrades, Equipment, Settings, Exit) with red dots, and START
 ## ADVENTURE (the world map). Panels are modal PanelFrames on a stack: Back / Esc / Android back
@@ -12,22 +12,26 @@ extends Node3D
 ## Tests drive it without mouse raycasts: select_hero(), activate(), start_adventure(),
 ## open_journal() ..., back(), top_content().
 
-const FLOOR_COLOR := Color("#3b4a3f")
-const FLOOR_RADIUS := 7.0
 const STAND_TIME := 0.3
 const SIT_SCALE := Vector3(1.0, 0.72, 1.0)
 const SWAY_DEG := 2.0
 const SWAY_PERIOD := 10.0
 const GOLD := Color("#e0b040")
-const TREE_COUNT := 16
 ## Seat positions around the fire (the fire is at the origin, the camera looks from +Z).
 const SEAT_POS := {
-	"totoy": Vector3(-2.3, 0.0, 0.9), "nene": Vector3(0.0, 0.0, -2.2), "teks": Vector3(2.3, 0.0, 0.9),
+	"totoy": Vector3(-1.9, 0.0, 0.6), "nene": Vector3(1.3, 0.0, -2.1), "teks": Vector3(2.3, 0.0, 0.9),
 }
-const ERMITANYO_POS := Vector3(-1.5, 0.0, -1.9)
-const TAO_POS := Vector3(4.2, 0.0, -2.6)
-const CAMERA_POS := Vector3(0.0, 3.6, 8.2)
-const CAMERA_LOOK := Vector3(0.0, 0.7, -0.6)
+const ERMITANYO_POS := Vector3(-1.1, 0.0, -2.3)
+const TAO_POS := Vector3(3.0, 0.0, -3.2)
+const CAMERA_POS := Vector3(0.0, 2.7, 8.6)
+const CAMERA_LOOK := Vector3(0.0, 1.08, 0.0)
+const CAMERA_FOV := 46.0
+## Where the fire stands across the screen (0 left, 1 right).
+const FIRE_AT := 0.615
+## Windows narrower than this widen the lens instead of cropping the group.
+const CAMERA_MIN_ASPECT := 1.7
+
+const MATERIAL_ICONS := {"wood": "wood", "metal_scraps": "scrap", "spirit_dust": "dust"}
 
 ## Fakeable web check: Exit is hidden and Back never asks "Exit?" on web.
 var is_web: bool = OS.has_feature("web")
@@ -35,6 +39,7 @@ var is_web: bool = OS.has_feature("web")
 var seats: Dictionary = {}
 ## "ermitanyo" / "tao" -> Node3D.
 var npcs: Dictionary = {}
+var camp: Camp
 var campfire: Campfire
 var camera: Camera3D
 ## True when this lobby played the intro dialogue.
@@ -52,13 +57,13 @@ var resume_prompt: PanelFrame = null
 var _selected := ""
 var _pivot: Node3D
 var _ring: MeshInstance3D
-var _p1: Label3D
 var _layer: CanvasLayer
 var _overlay: Control
 var _panel_root: Control
 var _stack: Array[PanelFrame] = []
 var _gold_label: Label
-var _mats_label: Label
+## Material id -> its value label in the top bar.
+var _mat_labels: Dictionary = {}
 var _level_label: Label
 var _xp_bar: ProgressBar
 var _toast: Label
@@ -95,39 +100,8 @@ func _save() -> SaveGame:
 # --- the 3D clearing ---------------------------------------------------------------------------
 
 func _build_world() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#0b0a14")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#2a2f4a")
-	env.ambient_light_energy = 0.45
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("#10131f")
-	env.fog_depth_begin = 9.0
-	env.fog_depth_end = 22.0
-	var we := WorldEnvironment.new()
-	we.name = "Environment"
-	we.environment = env
-	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.name = "Moon"
-	moon.light_color = Color("#9fb0ff")
-	moon.light_energy = 0.35
-	moon.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
-	add_child(moon)
-	var ground := MeshInstance3D.new()
-	ground.name = "Clearing"
-	var disc := CylinderMesh.new()
-	disc.top_radius = FLOOR_RADIUS
-	disc.bottom_radius = FLOOR_RADIUS
-	disc.height = 0.1
-	disc.radial_segments = 48
-	ground.mesh = disc
-	ground.material_override = Toon.material(FLOOR_COLOR, false)
-	ground.position = Vector3(0.0, -0.05, 0.0)
-	add_child(ground)
-	_build_trees()
+	camp = Camp.new()
+	add_child(camp)
 	campfire = Campfire.new()
 	campfire.name = "Campfire"
 	add_child(campfire)
@@ -159,24 +133,15 @@ func _build_world() -> void:
 	_ring.material_override = Toon.material(GOLD, false, GOLD)
 	_ring.position.y = 0.03
 	add_child(_ring)
-	_p1 = Label3D.new()
-	_p1.name = "P1"
-	_p1.text = "P1"
-	_p1.font_size = 64
-	_p1.modulate = GOLD
-	_p1.outline_size = 12
-	_p1.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_p1.no_depth_test = true
-	add_child(_p1)
 	_pivot = Node3D.new()
 	_pivot.name = "CameraPivot"
 	add_child(_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera"
-	camera.fov = 50.0
 	_pivot.add_child(camera)
-	camera.look_at_from_position(CAMERA_POS, CAMERA_LOOK, Vector3.UP)
 	camera.current = true
+	_frame_camera()
+	get_viewport().size_changed.connect(_frame_camera)
 
 
 ## Nose (-Z) toward the fire at the origin.
@@ -187,39 +152,21 @@ func _face_fire(n: Node3D) -> void:
 		n.rotation.y = atan2(-to.x, -to.z)
 
 
-func _build_trees() -> void:
-	var trunk_col := Color("#4a3426")
-	for i in TREE_COUNT:
-		var a := TAU * float(i) / float(TREE_COUNT) + 0.2 * sin(float(i) * 2.3)
-		var r := FLOOR_RADIUS + 0.8 + 1.2 * absf(sin(float(i) * 1.7))
-		var at := Vector3(cos(a) * r, 0.0, sin(a) * r)
-		# Leave the camera's side of the ring open: a tree there puts the camera inside it.
-		if Vector2(at.x, at.z).distance_to(Vector2(CAMERA_POS.x, CAMERA_POS.z)) < 4.5:
-			continue
-		var tree := Node3D.new()
-		tree.name = "Tree%d" % i
-		tree.position = at
-		var h := 1.0 + 0.4 * absf(cos(float(i) * 3.1))
-		var trunk := MeshInstance3D.new()
-		var tm := CylinderMesh.new()
-		tm.top_radius = 0.14
-		tm.bottom_radius = 0.2
-		tm.height = 1.4
-		trunk.mesh = tm
-		trunk.material_override = Toon.material(trunk_col)
-		trunk.position.y = 0.7
-		tree.add_child(trunk)
-		for k in 2:
-			var cone := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.0
-			cm.bottom_radius = (1.1 - 0.3 * k) * h
-			cm.height = 2.0 * h
-			cone.mesh = cm
-			cone.material_override = Toon.material(Color("#1f3a2a").lightened(0.06 * k))
-			cone.position.y = 1.4 + (0.9 * k + 0.9) * h
-			tree.add_child(cone)
-		add_child(tree)
+## Fits the view: the fire stands at FIRE_AT of the width, right of the big hero illustration and
+## left of the menu column. Narrower windows widen the lens so everyone round the fire stays in.
+func _frame_camera() -> void:
+	if camera == null or not is_inside_tree():
+		return
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var half := tan(deg_to_rad(CAMERA_FOV) * 0.5)
+	if aspect < CAMERA_MIN_ASPECT:
+		half *= CAMERA_MIN_ASPECT / aspect
+	camera.fov = minf(rad_to_deg(atan(half)) * 2.0, 100.0)
+	camera.look_at_from_position(CAMERA_POS, CAMERA_LOOK, Vector3.UP)
+	# Slide the camera sideways instead of turning it, so the group keeps its shape.
+	half = tan(deg_to_rad(camera.fov) * 0.5)
+	camera.h_offset = -(FIRE_AT * 2.0 - 1.0) * half * aspect * CAMERA_POS.distance_to(CAMERA_LOOK)
 
 
 func _process(delta: float) -> void:
@@ -239,7 +186,7 @@ func selected() -> String:
 	return _selected
 
 
-## Selects `id`: it stands up (0.3 s), the ring and "P1" move to it, the previous one sits down,
+## Selects `id`: it stands up (0.3 s), the ring moves to it, the previous one sits down,
 ## and the choice is saved (Game.select_hero persists it).
 func select_hero(id: String, animate := true) -> void:
 	if not seats.has(id):
@@ -252,7 +199,6 @@ func select_hero(id: String, animate := true) -> void:
 	_set_standing(id, true, animate)
 	var seat: Node3D = seats[id]
 	_ring.position = Vector3(seat.position.x, 0.03, seat.position.z)
-	_p1.position = seat.position + Vector3(0.0, 1.75, 0.0)
 	if hero_card != null:
 		hero_card.show_hero(_save(), id)
 
@@ -328,76 +274,75 @@ func _build_overlay() -> void:
 	add_child(_layer)
 	_overlay = _full_rect()
 	_layer.add_child(_overlay)
-	# Top bar.
-	var top := UiKit.panel(Color(UiKit.PANEL, 0.85), 16, 12)
-	top.anchor_left = 0.0
-	top.anchor_right = 1.0
-	top.offset_left = 16
-	top.offset_right = -16
-	top.offset_top = 12
-	_overlay.add_child(top)
-	var bar := UiKit.hbox(24)
-	top.add_child(bar)
-	_gold_label = UiKit.label("", 26, UiKit.ACCENT)
-	bar.add_child(_gold_label)
-	_mats_label = UiKit.label("", 22, UiKit.TEXT)
-	_mats_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(_mats_label)
-	_level_label = UiKit.label("", 24, UiKit.TEXT)
-	bar.add_child(_level_label)
-	_xp_bar = UiKit.bar(UiKit.ACCENT, 18)
-	_xp_bar.custom_minimum_size = Vector2(220, 18)
+	# The hero's side first, so everything else draws over it.
+	hero_card = HeroCard.new()
+	hero_card.hero_picked.connect(func(id: String) -> void: select_hero(id))
+	_overlay.add_child(hero_card)
+	var title := UiKit.brush_label("HABULAN", 58, "red")
+	title.name = "Title"
+	title.position = Vector2(26, 34)
+	title.rotation_degrees = -3.0
+	_overlay.add_child(title)
+	# Wallet and level, top right.
+	var bar := UiKit.hbox(10)
+	bar.name = "TopBar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.anchor_left = 1.0
+	bar.anchor_right = 1.0
+	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bar.offset_right = -20
+	bar.offset_top = 16
+	_overlay.add_child(bar)
+	_gold_label = _pill(bar, "coin", "Gold")
+	for m in Wallet.MATERIALS:
+		_mat_labels[str(m)] = _pill(bar, str(MATERIAL_ICONS.get(str(m), "star")), str(m).replace("_", " ").capitalize())
+	_level_label = _pill(bar, "star", "Level")
+	_xp_bar = UiKit.bar(UiKit.ACCENT, 14)
+	_xp_bar.custom_minimum_size = Vector2(120, 14)
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_child(_xp_bar)
+	_level_label.get_parent().add_child(_xp_bar)
 	# Toast under the bar.
 	_toast = UiKit.label("", 24, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-	_toast.anchor_left = 0.0
-	_toast.anchor_right = 1.0
-	_toast.offset_top = 86
+	_toast.anchor_left = 0.36
+	_toast.anchor_right = 0.86
+	_toast.offset_top = 78
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(_toast)
-	# Hero card, bottom left.
-	hero_card = HeroCard.new()
-	hero_card.anchor_top = 1.0
-	hero_card.anchor_bottom = 1.0
-	hero_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hero_card.offset_left = 16
-	hero_card.offset_top = -16
-	hero_card.offset_bottom = -16
-	_overlay.add_child(hero_card)
-	# Right menu.
-	var menu := UiKit.vbox(10)
+	# Right menu: a name and an inked icon tile per entry.
+	var menu := UiKit.vbox(8)
 	menu.anchor_left = 1.0
 	menu.anchor_right = 1.0
-	menu.anchor_top = 0.5
-	menu.anchor_bottom = 0.5
 	menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	menu.offset_left = -16
-	menu.offset_right = -16
+	menu.offset_left = -20
+	menu.offset_right = -20
+	menu.offset_top = 88
 	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(menu)
-	var entries := [["journal", "Journal", open_journal], ["upgrades", "Upgrades (Tao)", open_upgrades],
-			["equipment", "Equipment", open_equipment], ["settings", "Settings", open_settings],
-			["exit", "Exit", open_exit_prompt]]
+	var entries := [["journal", "Journal", "journal", open_journal], ["upgrades", "Tao's cart", "cart", open_upgrades],
+			["equipment", "Equipment", "shield", open_equipment], ["settings", "Settings", "gear", open_settings],
+			["exit", "Exit", "exit", open_exit_prompt]]
 	for e in entries:
-		var b := UiKit.button(str(e[1]), UiKit.PANEL_LIGHT, 22, 230)
-		b.focus_mode = Control.FOCUS_ALL
-		b.pressed.connect(e[2])
+		var b := _menu_button(str(e[1]), str(e[2]))
+		b.pressed.connect(e[3])
 		menu.add_child(b)
 		menu_buttons[str(e[0])] = b
 		if str(e[0]) == "journal" or str(e[0]) == "upgrades":
-			var dot := Panel.new()
-			dot.add_theme_stylebox_override("panel", UiKit.box(UiKit.DANGER, 9, 2, Color.WHITE, 0))
-			dot.size = Vector2(18, 18)
-			dot.position = Vector2(222, -4)
+			var dot := PanelContainer.new()
+			dot.add_theme_stylebox_override("panel", UiKit.box(Color("#e2352e"), 12, 3, UiKit.INK, 0))
+			dot.custom_minimum_size = Vector2(24, 24)
+			dot.anchor_left = 1.0
+			dot.anchor_right = 1.0
+			dot.offset_left = -16
+			dot.offset_top = -5
+			dot.add_child(UiKit.label("!", 15, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			dot.visible = false
 			b.add_child(dot)
 			dots[str(e[0])] = dot
 	exit_button = menu_buttons["exit"]
 	# START ADVENTURE, bottom right.
-	start_button = UiKit.button("START ADVENTURE", UiKit.ACCENT, 34, 360)
-	start_button.custom_minimum_size = Vector2(360, 84)
+	start_button = UiKit.brush_button("START ADVENTURE", 38, Vector2(420, 108))
 	start_button.focus_mode = Control.FOCUS_ALL
 	start_button.anchor_left = 1.0
 	start_button.anchor_right = 1.0
@@ -405,15 +350,62 @@ func _build_overlay() -> void:
 	start_button.anchor_bottom = 1.0
 	start_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	start_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	start_button.offset_left = -16
+	start_button.offset_left = -20
 	start_button.offset_top = -16
-	start_button.offset_right = -16
+	start_button.offset_right = -20
 	start_button.offset_bottom = -16
 	start_button.pressed.connect(start_adventure)
 	_overlay.add_child(start_button)
 	# Panels sit above everything else in the overlay.
 	_panel_root = _full_rect()
 	_layer.add_child(_panel_root)
+
+
+## A small inked pill in the top bar: icon and value. Returns the value label.
+static func _pill(bar: HBoxContainer, icon: String, tip: String) -> Label:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.INK, 0.8), 20, 2, UiKit.EMBER, 10))
+	p.tooltip_text = tip
+	bar.add_child(p)
+	var row := UiKit.hbox(7)
+	p.add_child(row)
+	row.add_child(UiKit.icon_rect(icon, 26))
+	var l := UiKit.label("0", 21)
+	row.add_child(l)
+	return l
+
+
+## A right-menu entry: the name beside an icon tile; the whole row is the button.
+static func _menu_button(text: String, icon: String) -> Button:
+	var b := Button.new()
+	b.name = icon
+	b.custom_minimum_size = Vector2(236, 70)
+	b.focus_mode = Control.FOCUS_ALL
+	for state in ["normal", "disabled"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var glow := UiKit.box(Color(UiKit.ACCENT, 0.18), 20, 0)
+	b.add_theme_stylebox_override("hover", glow)
+	b.add_theme_stylebox_override("pressed", UiKit.box(Color(UiKit.ACCENT, 0.32), 20, 0))
+	b.add_theme_stylebox_override("focus", UiKit.focus_ring(20))
+	b.pressed.connect(func() -> void: Audio.sfx("ui_click"))
+	var row := UiKit.hbox(12)
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	var l := UiKit.label(text, 24)
+	l.add_theme_constant_override("outline_size", 9)
+	l.add_theme_color_override("font_outline_color", UiKit.INK)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	var tile := PanelContainer.new()
+	tile.add_theme_stylebox_override("panel", UiKit.inked(Color("#4a2529"), 18, 10))
+	tile.custom_minimum_size = Vector2(66, 66)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(UiKit.icon_rect(icon, 40))
+	row.add_child(tile)
+	return b
 
 
 ## A full-screen Control that lets clicks through to the 3D scene.
@@ -429,11 +421,9 @@ func refresh() -> void:
 	var s := _save()
 	if s == null:
 		return
-	_gold_label.text = "Gold %d" % s.wallet.gold
-	var parts := PackedStringArray()
-	for m in Wallet.MATERIALS:
-		parts.append("%s %d" % [str(m).replace("_", " ").capitalize(), s.wallet.amount(str(m))])
-	_mats_label.text = "   ".join(parts)
+	_gold_label.text = str(s.wallet.gold)
+	for m in _mat_labels:
+		(_mat_labels[m] as Label).text = str(s.wallet.amount(m))
 	_level_label.text = "Lv %d" % s.profile.level
 	_xp_bar.max_value = Profile.xp_to_next(s.profile.level)
 	_xp_bar.value = s.profile.xp
@@ -669,6 +659,7 @@ func play_dialogue(id: String) -> void:
 	var box := DialogueBox.new()
 	add_child(box)
 	_dialogues += 1
+	_overlay.visible = false  # the speaker takes the stage
 	set_overlay_focus(false)
 	box.finished.connect(_on_dialogue_finished.bind(box))
 	box.play(v)
@@ -677,6 +668,7 @@ func play_dialogue(id: String) -> void:
 func _on_dialogue_finished(box: DialogueBox) -> void:
 	_dialogues = maxi(0, _dialogues - 1)
 	box.queue_free()
+	_overlay.visible = _dialogues == 0
 	_focus_start()
 
 

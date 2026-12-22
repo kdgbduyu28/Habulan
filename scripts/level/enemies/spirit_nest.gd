@@ -86,6 +86,11 @@ func lock_point() -> Vector3:
 	return global_position + Vector3(0, 0.9, 0)
 
 
+## Over the dome: the HUD's hp bar sits here while it is locked and asleep.
+func bar_point() -> Vector3:
+	return global_position + Vector3(0, DOME_RADIUS * 1.6 + 0.4, 0)
+
+
 func is_alive() -> bool:
 	return not _dead
 
@@ -158,7 +163,7 @@ func take_hit(info: HitInfo) -> void:
 		_clink_t = CLINK_TIME
 		return
 	hp = maxi(0, hp - info.damage)
-	HUD3D.damage_number(self, lock_point(), info.damage)
+	HUD3D.damage_number(self, lock_point(), info.damage, info.heavy)
 	Audio.sfx("enemy_hit")
 	rules.on_damage(hp)
 	if rules.phase == "dead":

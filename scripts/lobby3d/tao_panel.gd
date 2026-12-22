@@ -1,29 +1,69 @@
 class_name TaoPanel
 extends VBoxContainer
 ## Misteryosong Tao's cart (lobby panel): his fixed upgrades (one-time, per hero or shared),
-## charms and consumables, each with its cost and a Buy button that is disabled unless the
-## wallet covers the whole cost. Every buy is persisted; `changed` tells the lobby.
+## charms and consumables. The tabs filter the upgrades: a hero's tab (the selected hero's at
+## first) shows what works for that hero, shared ones included. Each cost part has its icon and
+## is red when the wallet is short; under it is why Buy is off. Every buy is persisted;
+## `changed` tells the lobby.
 
 signal changed
 
+const FILTERS: PackedStringArray = ["all", "totoy", "nene", "teks", "shared"]
+
 var save: SaveGame
-var _wallet: Label
+var filter := "all"
+var _tabs: Dictionary = {}
+var _wallet: HBoxContainer
 var _body: VBoxContainer
 
 
 func setup(p_save: SaveGame) -> void:
 	save = p_save
 	add_theme_constant_override("separation", 10)
-	_wallet = UiKit.label("", 22, UiKit.ACCENT)
-	add_child(_wallet)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_body = UiKit.vbox(8)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
+	var bar := UiKit.hbox(8)
+	add_child(bar)
+	for id in FILTERS:
+		var hero := Db.HERO_IDS.has(id)
+		var b := MenuKit.tab(_who(id), 110 if hero else 90, id if hero else "")
+		b.pressed.connect(show_filter.bind(id))
+		bar.add_child(b)
+		_tabs[id] = b
+	_wallet = UiKit.hbox(16)
+	_wallet.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	bar.add_child(_wallet)
+	_body = MenuKit.scroll_body(self)
+	show_filter(Game.selected_hero if Db.HERO_IDS.has(Game.selected_hero) else "all")
+
+
+func initial_focus() -> Control:
+	return _tabs[filter]
+
+
+func show_filter(id: String) -> void:
+	filter = id
+	for k in _tabs:
+		MenuKit.select_tab(_tabs[k], k == id)
 	_rebuild()
+
+
+## The upgrades the current tab lists, in shop order.
+func listed_upgrades() -> Array:
+	return Upgrades.stock(save, Upgrades.open_world(save)).filter(func(d: Dictionary) -> bool:
+		match filter:
+			"all":
+				return true
+			"shared":
+				return _is_shared(d)
+		return Upgrades.applies_to(d, filter))
+
+
+static func _is_shared(d: Dictionary) -> bool:
+	return str(d.get("hero", "")) == "shared" or bool(d.get("shared_effect", false))
+
+
+## A tab's or an upgrade's owner by first name: "Totoy", "Nene", "Teks", "Shared", "All".
+static func _who(id: String) -> String:
+	return id.capitalize()
 
 
 func buy_upgrade(id: String) -> bool:
@@ -49,65 +89,63 @@ func _after(ok: bool) -> bool:
 
 func _rebuild() -> void:
 	var idx := UiKit.focus_index(_body)
-	_wallet.text = wallet_text(save)
-	for c in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
+	for box in [_wallet, _body]:
+		for c in (box as Control).get_children():
+			(box as Control).remove_child(c)
+			c.queue_free()
+	var have := {"gold": save.wallet.gold}
+	have.merge(save.wallet.mats)
+	_wallet.add_child(MenuKit.amounts(have, null, 22))
 	_body.add_child(UiKit.label("Upgrades", 26, UiKit.ACCENT))
-	for e in Upgrades.stock(save, Upgrades.open_world(save)):
-		var d: Dictionary = e
+	for d: Dictionary in listed_upgrades():
 		var id := str(d.get("id", ""))
-		var who := str(d.get("hero", ""))
-		var who_name := "Shared" if who == "shared" else str(Db.hero_def(who).get("name", who))
-		_add_row("%s  (%s)" % [str(d.get("name", id)), who_name], str(d.get("text", "")),
-				d.get("cost", {}), Upgrades.owned(save, id), Upgrades.can_buy(save, id), buy_upgrade.bind(id))
+		var owner_id := "shared" if _is_shared(d) else str(d.get("hero", ""))
+		_add_row(owner_id, str(d.get("name", id)), str(d.get("text", "")), d.get("cost", {}),
+				Upgrades.owned(save, id), Upgrades.can_buy(save, id), buy_upgrade.bind(id))
 	_body.add_child(UiKit.label("Charms", 26, UiKit.ACCENT))
 	for cid in Db.charms():
 		var c: Dictionary = Db.charms()[cid]
-		_add_row(str(c.get("name", cid)), str(c.get("text", "")), c.get("cost", {}),
+		_add_row("", str(c.get("name", cid)), str(c.get("text", "")), c.get("cost", {}),
 				Charms.owned(save, str(cid)), Charms.can_buy(save, str(cid)), buy_charm.bind(str(cid)))
-	_body.add_child(UiKit.label("Supplies (carry up to %d)" % Consumables.CARRY_LIMIT, 26, UiKit.ACCENT))
+	_body.add_child(UiKit.label("Supplies", 26, UiKit.ACCENT))
 	for e in Consumables.stock():
 		var d: Dictionary = e
 		var id := str(d.get("id", ""))
-		_add_row("%s  x%d" % [str(d.get("name", id)), Consumables.count(save, id)], str(d.get("text", "")),
-				d.get("cost", {}), false, Consumables.can_buy(save, id), buy_consumable.bind(id))
+		var n := Consumables.count(save, id)
+		_add_row("", "%s  %d / %d" % [str(d.get("name", id)), n, Consumables.CARRY_LIMIT],
+				str(d.get("text", "")), d.get("cost", {}), false, Consumables.can_buy(save, id),
+				buy_consumable.bind(id), "You can't carry more" if n >= Consumables.CARRY_LIMIT else "")
 	UiKit.restore_focus(_body, idx)
 
 
-func _add_row(title: String, text: String, cost: Variant, owned: bool, can: bool, on_buy: Callable) -> void:
-	var row := UiKit.hbox(12)
-	_body.add_child(row)
-	var col := UiKit.vbox(2)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(col)
-	col.add_child(UiKit.label(title, 22, UiKit.MUTED if owned else UiKit.TEXT))
+## `who`: a hero id or "shared" (an upgrade's owner), "" for goods anyone uses. `full` is the
+## reason it can't be bought besides its cost.
+func _add_row(who: String, title: String, text: String, cost: Variant, owned: bool, can: bool,
+		on_buy: Callable, full := "") -> void:
+	var row := MenuKit.row(_body)
+	if Db.HERO_IDS.has(who):
+		row.add_child(MenuKit.face(who, 52))
+	var col := MenuKit.text_col(row)
+	col.add_child(UiKit.label(title + ("  (every hero)" if who == "shared" else ""), 22,
+			UiKit.MUTED if owned else UiKit.TEXT))
 	col.add_child(UiKit.body(text, 17, UiKit.MUTED))
 	if owned:
-		row.add_child(UiKit.label("Owned", 22, UiKit.OK))
+		row.add_child(MenuKit.chip("check", "Owned", 20, UiKit.OK))
 		return
-	var b := UiKit.button(cost_text(cost), UiKit.ACCENT if can else UiKit.PANEL_LIGHT, 20, 190)
+	var price := UiKit.vbox(2)
+	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(price)
+	var parts := MenuKit.amounts(cost, save.wallet, 20)
+	parts.alignment = BoxContainer.ALIGNMENT_END
+	price.add_child(parts)
+	var why := full if full != "" else MenuKit.shortfall(cost, save.wallet)
+	if not can and why != "":
+		var l := UiKit.label(why, 15, UiKit.DANGER.lightened(0.2), HORIZONTAL_ALIGNMENT_RIGHT)
+		l.name = "Why"
+		price.add_child(l)
+	var b := UiKit.button("Buy", UiKit.ACCENT if can else UiKit.PANEL, 20, 100)
 	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not can
 	b.pressed.connect(on_buy)
 	row.add_child(b)
-
-
-## "Gold 120  Wood 3".
-static func wallet_text(s: SaveGame) -> String:
-	if s == null:
-		return ""
-	var parts := PackedStringArray(["Gold %d" % s.wallet.gold])
-	for m in Wallet.MATERIALS:
-		parts.append("%s %d" % [str(m).replace("_", " ").capitalize(), s.wallet.amount(str(m))])
-	return "   ".join(parts)
-
-
-## "120 gold + 3 wood".
-static func cost_text(cost: Variant) -> String:
-	if not cost is Dictionary or (cost as Dictionary).is_empty():
-		return "Free"
-	var parts := PackedStringArray()
-	for k in cost:
-		parts.append("%d %s" % [int(cost[k]), str(k).replace("_", " ")])
-	return " + ".join(parts)

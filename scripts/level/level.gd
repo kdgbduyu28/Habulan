@@ -25,6 +25,8 @@ var hero: Hero = null
 var follow_cam: FollowCamera = null
 var lock_on: LockOn = null
 var hud: HUD3D = null
+## The control tutorial of a first run of 1-1; null otherwise. It frees itself when over.
+var tutorial: Tutorial = null
 var touch: TouchControls3D = null
 ## Hit-stop, camera shake, sparks and the hurt flash (null in a Level built without UI).
 var feedback: Feedback = null
@@ -131,8 +133,16 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 	_wire_encounters()
 	if not resume.is_empty():
 		_apply_resume(resume)
+	_start_tutorial(resume)
 	_loaded = true
 	_play_intro()
+
+
+## A first-time player's first 1-1 teaches the controls (Tutorial decides; it can be skipped).
+func _start_tutorial(resume: Dictionary) -> void:
+	tutorial = Tutorial.start_for(self, _save(), str(resume.get("checkpoint_id", "")) != "")
+	if tutorial != null:
+		_own(tutorial)
 
 
 ## The level's `intro_dialogue`, once per save (save.seen) when the level first loads.
@@ -1311,8 +1321,8 @@ func _on_exit(body: Node3D) -> void:
 	touch.visible = false
 	touch.process_mode = Node.PROCESS_MODE_DISABLED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_show_clear_panel()
 	_bank_clear()
+	_show_clear_panel()
 
 
 ## The clear is applied to the save as soon as the exit is reached (Game.apply_result also
@@ -1327,49 +1337,12 @@ func _bank_clear() -> void:
 
 
 func _show_clear_panel() -> void:
-	_clear_panel = CanvasLayer.new()
-	_clear_panel.name = "ClearPanel"
-	_clear_panel.layer = 40
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_clear_panel.add_child(root)
-	root.add_child(UiKit.dimmer(0.6))
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
-	var panel := UiKit.panel(UiKit.PANEL, 20, 28)
-	center.add_child(panel)
-	var v := UiKit.vbox(14)
-	v.custom_minimum_size = Vector2(340, 0)
-	panel.add_child(v)
-	v.add_child(UiKit.label("Level clear", 44, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UiKit.label(layout.name, 28, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UiKit.label("Time  %s" % format_time(elapsed), 26, UiKit.MUTED,
-			HORIZONTAL_ALIGNMENT_CENTER))
-	var preview := result.preview_finds(_save()) if result != null else {}
-	if not preview.is_empty() and (int(preview.gold) > 0 or not (preview.mats as Dictionary).is_empty()):
-		v.add_child(UiKit.label(_finds_line(), 24, UiKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	var cont := UiKit.button("Continue", UiKit.ACCENT, 28)
-	cont.focus_mode = Control.FOCUS_ALL
-	cont.pressed.connect(_continue)
-	v.add_child(cont)
-	var replay := UiKit.button("Replay", UiKit.PANEL_LIGHT, 24)
-	replay.focus_mode = Control.FOCUS_ALL
-	replay.pressed.connect(_replay)
-	v.add_child(replay)
-	_own(_clear_panel)
-	cont.grab_focus.call_deferred()
-
-
-## "Gold 34  Wood 2" for the clear panel.
-func _finds_line() -> String:
-	var f := result.preview_finds(_save())
-	var parts: PackedStringArray = ["Gold %d" % int(f.gold)]
-	for m in Wallet.MATERIALS:
-		var n := int((f.mats as Dictionary).get(m, 0))
-		if n > 0:
-			parts.append("%s %d" % [str(m).replace("_", " ").capitalize(), n])
-	return "  ".join(parts)
+	var panel := ClearPanel.new()
+	panel.setup(layout, _clear_summary, _save())
+	panel.continue_pressed.connect(_continue)
+	panel.replay_pressed.connect(_replay)
+	_clear_panel = panel
+	_own(panel)
 
 
 ## Clear panel "Continue": the result goes to the save, then back to the lobby.

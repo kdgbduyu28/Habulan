@@ -32,6 +32,9 @@ const BED_DB := -12.0
 const BED_FADE := 1.5
 ## Minimum seconds between two plays of the same sound (fast fire would otherwise be a buzz).
 const MIN_GAP := 0.05
+## Two buses made at start, so a volume change reaches sounds and fades already playing.
+const MUSIC_BUS := "Music"
+const SFX_BUS := "Sfx"
 
 var sfx_on := true
 var music_on := true
@@ -48,14 +51,20 @@ var _beds := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for bus in [MUSIC_BUS, SFX_BUS]:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	for i in MAX_VOICES:
 		var p := AudioStreamPlayer.new()
+		p.bus = SFX_BUS
 		p.volume_db = -6.0
 		add_child(p)
 		_voices.append(p)
 	_music_a = AudioStreamPlayer.new()
 	_music_b = AudioStreamPlayer.new()
 	for m in [_music_a, _music_b]:
+		m.bus = MUSIC_BUS
 		m.volume_db = -80.0
 		add_child(m)
 
@@ -73,6 +82,8 @@ func _exit_tree() -> void:
 
 
 func apply_settings(settings: Dictionary) -> void:
+	_set_volume(MUSIC_BUS, float(settings.get("music_vol", 1.0)))
+	_set_volume(SFX_BUS, float(settings.get("sfx_vol", 1.0)))
 	sfx_on = bool(settings.get("sfx", true))
 	var was := music_on
 	music_on = bool(settings.get("music", true))
@@ -83,6 +94,13 @@ func apply_settings(settings: Dictionary) -> void:
 		var t := _track
 		_track = ""
 		music(t)
+
+
+## `volume` 0..1; 0 is silent.
+func _set_volume(bus: String, volume: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_mute(i, volume <= 0.0)
+	AudioServer.set_bus_volume_db(i, linear_to_db(clampf(volume, 0.001, 1.0)))
 
 
 ## Sets the ambient beds to {name: loudness 0..1}; every bed not named fades out. {} = silence.
@@ -99,6 +117,7 @@ func ambience_level(bed: String, level: float) -> void:
 		if level <= 0.0:
 			return
 		var p := AudioStreamPlayer.new()
+		p.bus = SFX_BUS
 		p.volume_db = -80.0
 		add_child(p)
 		_beds[bed] = {"player": p, "want": 0.0, "level": 0.0}

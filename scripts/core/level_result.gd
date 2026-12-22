@@ -107,24 +107,6 @@ func add_opened(marker_id: String) -> void:
 		opened.append(marker_id)
 
 
-## Gold and materials this run will pay at apply(): the finds plus the rewards of extras
-## `save` hasn't seen yet. {"gold": n, "mats": {kind: n}} (the clear panel's line).
-func preview_finds(save: SaveGame) -> Dictionary:
-	var g := gold
-	var m := mats.duplicate()
-	for id in extras:
-		if save != null and save.extras.has(marker_key(level_id, id)):
-			continue
-		var reward: Variant = extra_rewards.get(id, {})
-		if reward is Dictionary:
-			var r := LevelResult.new()
-			r.add_contents(reward)
-			g += r.gold
-			for k in r.mats:
-				m[k] = int(m.get(k, 0)) + int(r.mats[k])
-	return {"gold": g, "mats": m}
-
-
 ## Adds a find: "gold", a material, "heart_piece" or "heart_container".
 func add_find(kind: String, n := 1) -> void:
 	if n <= 0:
@@ -207,11 +189,23 @@ func is_dev_room() -> bool:
 	return Db.DEV_LEVELS.has(level_id)
 
 
-## Applies the run to the save and returns {xp, levels_gained, first_clear, gold, mats}.
+## How many hero extras and secrets the level has: {"extras": n, "secrets": n}.
+static func totals(layout: LevelLayout) -> Dictionary:
+	var hidden := layout.markers_of("secret").size()
+	for type in ["chest", "folklore", "heart", "key_item"]:
+		for m in layout.markers_of(type):
+			hidden += int(bool((m as Dictionary).get("secret", false)))
+	return {"extras": layout.markers_of("extra").size(), "secrets": hidden}
+
+
+## Applies the run to the save and returns its summary: {xp, levels_gained, first_clear, gold,
+## mats, outcome, hero_id, time, extras, secrets, before, after}. `extras` and `secrets` are
+## this run's marker ids; `before` and `after` are the profile's {level, xp} (the XP bar).
 ## Finds, kills (bestiary too) and level_stats always count; a clear marks the level cleared
 ## (never a dev room) and adds the clear XP. Extras and secrets found before pay nothing again.
 func apply(save: SaveGame) -> Dictionary:
 	var gain := xp
+	var before := {"level": save.profile.level, "xp": save.profile.xp}
 	var total_gold := gold
 	var total_mats := mats.duplicate()
 	save.wallet.add("gold", gold)
@@ -265,7 +259,9 @@ func apply(save: SaveGame) -> Dictionary:
 	_record_stats(save)
 	var gained := save.profile.add_xp(gain)
 	return {"xp": gain, "levels_gained": gained, "first_clear": first, "gold": total_gold,
-			"mats": total_mats, "outcome": outcome}
+			"mats": total_mats, "outcome": outcome, "hero_id": hero_id, "time": time,
+			"extras": Array(extras), "secrets": Array(secrets), "before": before,
+			"after": {"level": save.profile.level, "xp": save.profile.xp}}
 
 
 ## Playtest numbers per level (the hidden stats screen).

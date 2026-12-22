@@ -1,7 +1,7 @@
 class_name JournalPanel
 extends VBoxContainer
 ## Ermitanyo's journal (lobby panel): Quests (offered ones to accept, accepted ones with their
-## step, reward and state, Claim when done), Bestiary and Folklore pages. Every change goes to
+## giver, progress bar and reward, Claim when done), Bestiary and Folklore pages. Every change goes to
 ## the save and is persisted; `changed` tells the lobby to refresh its bar and dots.
 
 signal changed
@@ -22,26 +22,23 @@ func setup(p_save: SaveGame) -> void:
 	var bar := UiKit.hbox(10)
 	add_child(bar)
 	for t in TABS:
-		var b := UiKit.button(t.capitalize(), UiKit.PANEL_LIGHT, 22, 150)
-		b.focus_mode = Control.FOCUS_ALL
+		var b := MenuKit.tab(t.capitalize(), 150)
 		b.pressed.connect(show_tab.bind(t))
 		bar.add_child(b)
 		_tabs[t] = b
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_body = UiKit.vbox(10)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
+	_body = MenuKit.scroll_body(self)
 	show_tab("quests")
 
 
 func show_tab(t: String) -> void:
 	tab = t
 	for k in _tabs:
-		(_tabs[k] as Button).modulate = Color.WHITE if k == t else Color(1, 1, 1, 0.5)
+		MenuKit.select_tab(_tabs[k], k == t)
 	_rebuild()
+
+
+func initial_focus() -> Control:
+	return _tabs[tab]
 
 
 func accept(id: String) -> bool:
@@ -80,40 +77,68 @@ func _rebuild() -> void:
 	UiKit.restore_focus(_body, idx)
 
 
+## What can be claimed comes first, then what is offered, then the rest; paid ones are last.
 func _build_quests() -> void:
+	var list := QuestBook.journal(save)
+	_quest_rows(list, "claim")
 	for id in QuestBook.available(save):
 		var d := QuestBook.def(str(id))
-		var row := _row()
-		var col := _text_col(row)
+		var row := MenuKit.row(_body, true)
+		row.add_child(MenuKit.face("ermitanyo", 64))
+		var col := MenuKit.text_col(row, 4)
 		col.add_child(UiKit.label("New: " + str(d.get("title", id)), 24, UiKit.ACCENT))
 		col.add_child(UiKit.body(str(d.get("text", "")), 18))
-		col.add_child(UiKit.label("Reward: " + reward_text(d.get("reward", {})), 17, UiKit.MUTED))
-		var b := UiKit.button("Accept", UiKit.ACCENT, 22, 130)
-		b.focus_mode = Control.FOCUS_ALL
-		b.pressed.connect(accept.bind(str(id)))
-		row.add_child(b)
-	var list := QuestBook.journal(save)
+		col.add_child(MenuKit.amounts(d.get("reward", {}), null, 18))
+		row.add_child(_action("Accept", UiKit.ACCENT, accept.bind(str(id))))
 	if list.is_empty() and QuestBook.available(save).is_empty():
 		_body.add_child(UiKit.label("No quests yet.", 22, UiKit.MUTED))
-	for e in list:
-		var q: Dictionary = e
-		var row := _row()
-		var col := _text_col(row)
-		var done_text := "Done: return to the villager" if QuestBook.is_npc_quest(str(q.id)) else "Done: claim it"
-		var state := "Claimed" if q.claimed else (done_text if q.done else "%d / %d" % [int(q.progress), int(q.count)])
-		col.add_child(UiKit.label("%s  [%s]" % [str(q.title), str(q.kind).capitalize()], 24,
-				UiKit.MUTED if q.claimed else UiKit.TEXT))
-		col.add_child(UiKit.body(str(q.text), 18, UiKit.MUTED))
-		col.add_child(UiKit.label("%s    Reward: %s" % [state, reward_text(q.get("reward", {}))], 17,
-				UiKit.OK if q.done else UiKit.MUTED))
-		if q.done and not q.claimed and QuestBook.is_npc_quest(str(q.id)):
-			# In-level quests are paid by their NPC, not Ermitanyo.
-			row.add_child(UiKit.label("Return to the villager", 18, UiKit.MUTED))
-		elif q.done and not q.claimed:
-			var b := UiKit.button("Claim", UiKit.OK, 22, 130)
-			b.focus_mode = Control.FOCUS_ALL
-			b.pressed.connect(claim.bind(str(q.id)))
-			row.add_child(b)
+	_quest_rows(list, "active")
+	_quest_rows(list, "claimed")
+
+
+func _quest_rows(list: Array, stage: String) -> void:
+	for q: Dictionary in list:
+		if stage == ("claimed" if q.claimed else ("claim" if q.done else "active")):
+			_quest_row(q)
+
+
+func _quest_row(q: Dictionary) -> void:
+	var id := str(q.id)
+	var npc := str(QuestBook.def(id).get("npc", ""))
+	var row := MenuKit.row(_body, q.done and not q.claimed)
+	row.add_child(MenuKit.face(npc if npc != "" else "ermitanyo", 64))
+	var col := MenuKit.text_col(row, 4)
+	col.add_child(UiKit.label("%s  [%s]" % [str(q.title), str(q.kind).capitalize()], 24,
+			UiKit.MUTED if q.claimed else UiKit.TEXT))
+	if q.claimed:
+		row.add_child(MenuKit.chip("check", "Claimed", 20, UiKit.OK))
+		return
+	col.add_child(UiKit.body(str(q.text), 18, UiKit.MUTED))
+	var progress := UiKit.hbox(10)
+	col.add_child(progress)
+	var bar := UiKit.bar(UiKit.OK if q.done else UiKit.ACCENT, 14)
+	bar.name = "Progress"
+	bar.max_value = int(q.count)
+	bar.value = int(q.count) if q.done else int(q.progress)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	progress.add_child(bar)
+	progress.add_child(UiKit.label("Done" if q.done else "%d / %d" % [int(q.progress), int(q.count)], 18,
+			UiKit.OK if q.done else UiKit.TEXT))
+	col.add_child(MenuKit.amounts(q.get("reward", {}), null, 18))
+	if q.done and npc != "":
+		# In-level quests are paid by their NPC, not Ermitanyo.
+		row.add_child(UiKit.label("Return to the villager", 18, UiKit.ACCENT))
+	elif q.done:
+		row.add_child(_action("Claim", UiKit.OK, claim.bind(id)))
+
+
+func _action(text: String, color: Color, on_press: Callable) -> Button:
+	var b := UiKit.button(text, color, 22, 130)
+	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(on_press)
+	return b
 
 
 func _build_bestiary() -> void:
@@ -121,53 +146,23 @@ func _build_bestiary() -> void:
 	if list.is_empty():
 		_body.add_child(UiKit.label("Defeat a halimaw to learn about it.", 22, UiKit.MUTED))
 	for e in list:
-		var row := _row()
-		row.add_child(UiKit.portrait(str(e.kind), 56))
-		var col := _text_col(row)
-		col.add_child(UiKit.label("%s  x%d" % [str(e.name), int(e.kills)], 24))
+		var row := MenuKit.row(_body)
+		row.add_child(MenuKit.face(str(e.kind), 80))
+		var col := MenuKit.text_col(row)
+		col.add_child(UiKit.label(str(e.name), 24))
 		col.add_child(UiKit.body(str(e.lore), 18, UiKit.MUTED))
+		row.add_child(UiKit.label("Defeated %d" % int(e.kills), 20, UiKit.ACCENT))
 
 
 func _build_folklore() -> void:
 	var list := QuestBook.folklore_pages(save)
+	_body.add_child(UiKit.label("Pages found  %d / %d" % [list.size(), Db.folklore().size()], 22, UiKit.ACCENT))
 	if list.is_empty():
 		_body.add_child(UiKit.label("Folklore pages are hidden in the levels.", 22, UiKit.MUTED))
 	for e in list:
 		var d: Dictionary = e if e is Dictionary else {}
-		var row := _row()
-		var col := _text_col(row)
+		var row := MenuKit.row(_body)
+		row.add_child(UiKit.icon_rect("journal", 52))
+		var col := MenuKit.text_col(row)
 		col.add_child(UiKit.label(str(d.get("title", "")), 24, UiKit.ACCENT))
 		col.add_child(UiKit.body(str(d.get("text", "")), 18))
-
-
-func _row() -> HBoxContainer:
-	var row := UiKit.hbox(12)
-	_body.add_child(row)
-	return row
-
-
-func _text_col(row: HBoxContainer) -> VBoxContainer:
-	var col := UiKit.vbox(2)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(col)
-	return col
-
-
-## "60 XP, 40 gold, Wind charm".
-static func reward_text(reward: Variant) -> String:
-	if not reward is Dictionary:
-		return ""
-	var parts := PackedStringArray()
-	var r: Dictionary = reward
-	if r.has("xp"):
-		parts.append("%d XP" % int(r.xp))
-	for k in r:
-		var key := str(k)
-		if key == "xp":
-			continue
-		if key == "charm":
-			var c: Variant = Db.charms().get(str(r[k]), {})
-			parts.append(str((c as Dictionary).get("name", r[k])) if c is Dictionary else str(r[k]))
-		else:
-			parts.append("%d %s" % [int(r[k]), key.replace("_", " ")])
-	return ", ".join(parts)

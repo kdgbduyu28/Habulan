@@ -1,8 +1,8 @@
 class_name EquipmentPanel
 extends VBoxContainer
-## Equipment (lobby panel), per hero: the owned upgrades, the charm slots (equip / take off
-## owned charms) and the quick slots (each cycles through the carried consumables). Changes are
-## persisted; `changed` tells the lobby.
+## Equipment (lobby panel), per hero: the quick slots (each cycles through the carried
+## consumables), the charm slots (equip / take off owned charms) and the owned upgrades, each
+## with what it does. Changes are persisted; `changed` tells the lobby.
 
 signal changed
 
@@ -19,26 +19,23 @@ func setup(p_save: SaveGame, p_hero: String) -> void:
 	var bar := UiKit.hbox(10)
 	add_child(bar)
 	for id in Db.HERO_IDS:
-		var b := UiKit.button(str(Db.hero_def(id).get("name", id)), UiKit.PANEL_LIGHT, 20, 170)
-		b.focus_mode = Control.FOCUS_ALL
+		var b := MenuKit.tab(str(Db.hero_def(id).get("name", id)), 210, id)
 		b.pressed.connect(show_hero.bind(id))
 		bar.add_child(b)
 		_tabs[id] = b
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_body = UiKit.vbox(8)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
+	_body = MenuKit.scroll_body(self)
 	show_hero(hero_id)
 
 
 func show_hero(id: String) -> void:
 	hero_id = id
 	for k in _tabs:
-		(_tabs[k] as Button).modulate = Color.WHITE if k == id else Color(1, 1, 1, 0.5)
+		MenuKit.select_tab(_tabs[k], k == id)
 	_rebuild()
+
+
+func initial_focus() -> Control:
+	return _tabs[hero_id]
 
 
 ## Equips an owned charm on the shown hero (the oldest comes off when full), or takes it off.
@@ -53,10 +50,7 @@ func toggle_charm(id: String) -> void:
 ## Puts the next carried consumable (or nothing) in quick slot `slot`.
 func cycle_quick(slot: int) -> void:
 	var options: Array[String] = [""]
-	for e in Consumables.stock():
-		var id := str((e as Dictionary).get("id", ""))
-		if Consumables.count(save, id) > 0:
-			options.append(id)
+	options.append_array(_carried())
 	var cur := quick_item(slot)
 	var i := options.find(cur)
 	Consumables.assign_quick(save, hero_id, slot, options[(i + 1) % options.size()])
@@ -81,11 +75,11 @@ func _rebuild() -> void:
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
-	var owned := HeroCard.owned_upgrade_names(save, hero_id)
-	_body.add_child(UiKit.label("Upgrades", 26, UiKit.ACCENT))
-	_body.add_child(UiKit.body(", ".join(owned) if not owned.is_empty() else "None yet: visit Tao.", 18, UiKit.MUTED))
+	_body.add_child(UiKit.label("Quick slots", 26, UiKit.ACCENT))
+	for slot in Upgrades.quick_slots(save):
+		_quick_row(slot)
 	var eq := Charms.equipped(save, hero_id)
-	_body.add_child(UiKit.label("Charms (%d / %d slots)" % [eq.size(), Charms.slots(save)], 26, UiKit.ACCENT))
+	_body.add_child(UiKit.label("Charms  %d / %d worn" % [eq.size(), Charms.slots(save)], 26, UiKit.ACCENT))
 	var any := false
 	for cid in Db.charms():
 		if not Charms.owned(save, str(cid)):
@@ -93,32 +87,62 @@ func _rebuild() -> void:
 		any = true
 		var c: Dictionary = Db.charms()[cid]
 		var on := eq.has(str(cid))
-		var row := UiKit.hbox(12)
-		_body.add_child(row)
-		var col := UiKit.vbox(2)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(col)
-		col.add_child(UiKit.label(str(c.get("name", cid)), 22, UiKit.OK if on else UiKit.TEXT))
+		var row := MenuKit.row(_body, on)
+		row.add_child(UiKit.icon_rect("shield", 40))
+		var col := MenuKit.text_col(row)
+		col.add_child(UiKit.label(str(c.get("name", cid)), 22, UiKit.ACCENT if on else UiKit.TEXT))
 		col.add_child(UiKit.body(str(c.get("text", "")), 17, UiKit.MUTED))
-		var b := UiKit.button("Take off" if on else "Equip", UiKit.PANEL_LIGHT if on else UiKit.ACCENT, 20, 150)
+		var b := UiKit.button("Take off" if on else "Equip", UiKit.PANEL if on else UiKit.ACCENT, 20, 150)
 		b.focus_mode = Control.FOCUS_ALL
 		b.pressed.connect(toggle_charm.bind(str(cid)))
 		row.add_child(b)
 	if not any:
 		_body.add_child(UiKit.body("No charms yet: Tao sells them.", 18, UiKit.MUTED))
-	_body.add_child(UiKit.label("Quick slots", 26, UiKit.ACCENT))
-	for slot in Upgrades.quick_slots(save):
-		var id := quick_item(slot)
-		var row := UiKit.hbox(12)
-		_body.add_child(row)
-		var what := "Empty"
-		if id != "":
-			what = "%s  x%d" % [str(Consumables.def(id).get("name", id)), Consumables.count(save, id)]
-		var l := UiKit.label("Slot %d: %s" % [slot + 1, what], 22)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var b := UiKit.button("Change", UiKit.PANEL_LIGHT, 20, 150)
-		b.focus_mode = Control.FOCUS_ALL
-		b.pressed.connect(cycle_quick.bind(slot))
-		row.add_child(b)
+	_body.add_child(UiKit.label("Upgrades", 26, UiKit.ACCENT))
+	any = false
+	for e in Db.upgrades():
+		var d: Dictionary = e
+		if not Upgrades.owned(save, str(d.get("id", ""))) or not Upgrades.applies_to(d, hero_id):
+			continue
+		any = true
+		var row := MenuKit.row(_body)
+		row.add_child(UiKit.icon_rect("check", 32))
+		var col := MenuKit.text_col(row)
+		col.add_child(UiKit.label(str(d.get("name", "")), 22))
+		col.add_child(UiKit.body(str(d.get("text", "")), 17, UiKit.MUTED))
+	if not any:
+		_body.add_child(UiKit.body("None yet: visit Tao.", 18, UiKit.MUTED))
 	UiKit.restore_focus(_body, idx)
+
+
+func _quick_row(slot: int) -> void:
+	var id := quick_item(slot)
+	var row := MenuKit.row(_body, id != "")
+	row.add_child(UiKit.icon_rect("use", 40))
+	var col := MenuKit.text_col(row)
+	var what := "Slot %d: empty" % (slot + 1)
+	var text := "Buy supplies from Tao, then put one here to use it in a level."
+	if id != "":
+		what = "%s  x%d" % [str(Consumables.def(id).get("name", id)), Consumables.count(save, id)]
+		text = str(Consumables.def(id).get("text", ""))
+	elif not _carried().is_empty():
+		text = "Press Change to put one of your supplies here."
+	col.add_child(UiKit.label(what, 22))
+	var note := UiKit.body(text, 17, UiKit.MUTED)
+	note.name = "What"
+	col.add_child(note)
+	var b := UiKit.button("Change", UiKit.PANEL, 20, 150)
+	b.focus_mode = Control.FOCUS_ALL
+	b.disabled = id == "" and _carried().is_empty()
+	b.pressed.connect(cycle_quick.bind(slot))
+	row.add_child(b)
+
+
+## Ids of the consumables carried right now, in shop order.
+func _carried() -> Array[String]:
+	var out: Array[String] = []
+	for e in Consumables.stock():
+		var id := str((e as Dictionary).get("id", ""))
+		if Consumables.count(save, id) > 0:
+			out.append(id)
+	return out

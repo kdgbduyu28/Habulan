@@ -5,7 +5,7 @@ Habulan's code, story and design are original. The third-party assets below are 
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
-| Hero and monster art | The owner | docs/concept | The owner's own |
+| Hero and monster art, and the menu faces and skill pictures cut from it (`tools/ui/cut_art.sh`) | The owner | docs/concept | The owner's own |
 | 50 RPG Sound Effects | Kenney (kenney.nl) | https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 |
 | Interface Sounds | Kenney (kenney.nl) | https://opengameart.org/content/interface-sounds | CC0 1.0 |
 | KayKit Character Pack: Adventurers (heroes, villagers, Ermitanyo, Tao) | Kay Lousberg (www.kaylousberg.com) | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | CC0 1.0 |

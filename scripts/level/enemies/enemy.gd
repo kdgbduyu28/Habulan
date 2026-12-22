@@ -21,6 +21,8 @@ const LUNGE_SPEED := 10.0
 const KNOCK_DECAY := 12.0
 const HEAD_HEIGHT := 0.7
 const FIGURE_HEIGHT := 0.8
+## The hp bar's height over the figure (m).
+const BAR_GAP := 0.3
 const FLASH_TIME := 0.08
 const DEATH_TIME := 0.6
 ## Closer than this, chase straight at the target instead of following the path.
@@ -36,6 +38,8 @@ var hp: int = 1
 ## Full hp (the HUD's boss bar and lock bar read it).
 var max_hp: int = 1
 var poise: int = 1
+## Full poise: poise returns to it each time it breaks (the HUD's stagger line reads both).
+var max_poise: int = 1
 ## Size multiplier from the definition's `scale` (body, figure and hurtbox).
 var size_mult := 1.0
 ## The hero; set by Level.
@@ -79,6 +83,7 @@ func setup(p_kind: String) -> void:
 	hp = int(_def.get("hp", 1))
 	max_hp = maxi(1, hp)
 	poise = int(_def.get("poise", 1))
+	max_poise = maxi(1, poise)
 	size_mult = maxf(0.1, float(_def.get("scale", 1.0)))
 	_def_fast = _def.duplicate()
 	# The combo's second windup is half-length, but long enough that its hit lands after the
@@ -96,6 +101,11 @@ func windup_time() -> float:
 
 func lock_point() -> Vector3:
 	return global_position + Vector3(0, HEAD_HEIGHT * size_mult, 0)
+
+
+## Just over its head: the HUD's hp bar sits here.
+func bar_point() -> Vector3:
+	return global_position + Vector3(0, _figure_height() + BAR_GAP, 0)
 
 
 func is_alive() -> bool:
@@ -126,6 +136,9 @@ func mark_elite() -> void:
 	l.outline_size = 10
 	l.pixel_size = 0.01
 	l.position = Vector3(0, 2.0 * size_mult, 0)
+	l.outline_modulate = UiKit.INK
+	if UiKit.font() != null:
+		l.font = UiKit.font()
 	add_child(l)
 
 
@@ -217,8 +230,12 @@ func _ready() -> void:
 	_label.no_depth_test = true
 	_label.font_size = 96
 	_label.pixel_size = 0.01
-	_label.position = Vector3(0, 1.3 * size_mult, 0)
+	_label.position = Vector3(0, 0.65 + 1.3 * size_mult, 0)  # clear of the hp bar
 	_label.visible = false
+	if UiKit.font() != null:
+		_label.font = UiKit.font()
+	_label.outline_modulate = UiKit.INK
+	_label.outline_size = 24
 	add_child(_label)
 
 	_state_label = Label3D.new()
@@ -228,8 +245,10 @@ func _ready() -> void:
 	_state_label.font_size = 48
 	_state_label.pixel_size = 0.01
 	_state_label.modulate = Color("#d9c8ff")
-	_state_label.position = Vector3(0, 1.7 * size_mult, 0)
+	_state_label.position = Vector3(0, 0.65 + 1.7 * size_mult, 0)
 	_state_label.visible = false
+	if UiKit.font() != null:
+		_state_label.font = UiKit.font()
 	add_child(_state_label)
 
 	if _uses_nav():
@@ -464,7 +483,7 @@ func take_hit(info: HitInfo) -> void:
 	if not _alive:
 		return
 	hp -= info.damage
-	HUD3D.damage_number(self, lock_point(), info.damage)
+	HUD3D.damage_number(self, lock_point(), info.damage, info.heavy)
 	Audio.sfx("enemy_hit")
 	poise -= info.stagger
 	if info.slow > 0.0:

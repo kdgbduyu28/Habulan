@@ -1,11 +1,15 @@
 class_name UiKit
 extends RefCounted
-## Shared look: dark earthy panels, warm accents, big touch targets (>= 56 px).
+## Shared look, after the owner's concept sheets: ink outlines, brush-stroke plates, ember colours,
+## drawn portraits, big touch targets (>= 56 px). Art lives in assets/ui (tools/ui/*.sh make it);
+## every texture getter returns null when a file is missing, and callers fall back to plain shapes.
 
+const INK := Color("#0c070a")
+const EMBER := Color("#a85c3f")
 const BG := Color("#1b1214")
 const PANEL := Color("#2a1d1f")
 const PANEL_LIGHT := Color("#3a2a2c")
-const ACCENT := Color("#e0a54a")
+const ACCENT := Color("#ffb52e")
 const TEXT := Color("#f4ead8")
 const MUTED := Color("#b8a891")
 const DANGER := Color("#d9534f")
@@ -18,7 +22,92 @@ const NPC_COLORS := {
 }
 
 
+const UI_DIR := "res://assets/ui/"
+## Side of a brush plate kept unstretched (texture px).
+const BRUSH_EDGE := 58.0
+## Each hero's brush colour (the name tags on the concept sheet).
+const HERO_BRUSH := {"totoy": "gold", "nene": "pink", "teks": "purple"}
+const BRUSH_COLORS := {"gold": Color("#ffb52e"), "pink": Color("#ff6fae"), "purple": Color("#b98aff"),
+		"red": Color("#ff7a66"), "green": Color("#8fd98a"), "blue": Color("#8fb8ff")}
+
 static var _font: Font
+
+
+# --- art ------------------------------------------------------------------------------------
+
+static func _tex(path: String) -> Texture2D:
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## A face for `id` (hero, monster, enemy kind or villager), or null.
+static func portrait_texture(id: String) -> Texture2D:
+	return _tex(UI_DIR + "faces/%s.png" % id)
+
+
+## The hero's full drawing, or null.
+static func hero_art(id: String) -> Texture2D:
+	return _tex(UI_DIR + "art/%s.png" % id)
+
+
+## A menu / HUD icon (assets/ui/icons), or null.
+static func icon(id: String) -> Texture2D:
+	return _tex(UI_DIR + "icons/%s.svg" % id)
+
+
+## An icon as a Control of `size` px that ignores the mouse.
+static func icon_rect(id: String, size := 32) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = icon(id)
+	r.custom_minimum_size = Vector2(size, size)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## A brush-stroke plate: red gold pink purple green blue (ink with that rim), ink, solid_gold or
+## solid_red. It stretches in the middle; the ragged ends keep their width.
+static func brush(style: String, pad_x := 34.0, pad_y := 12.0) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = _tex(UI_DIR + "brush/%s.png" % style)
+	s.texture_margin_left = BRUSH_EDGE
+	s.texture_margin_right = BRUSH_EDGE
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	return s
+
+
+static func brush_label(text: String, size: int, style: String, color := TEXT) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", brush(style, 26.0 + size * 0.5, 5.0 + size * 0.22))
+	var l := label(text, size, color, HORIZONTAL_ALIGNMENT_CENTER)
+	l.name = "Text"
+	p.add_child(l)
+	return p
+
+
+## The big call to action: a solid gold brush stroke.
+static func brush_button(text: String, size := 34, min_size := Vector2(320, 92)) -> Button:
+	var b := button(text, ACCENT, size)
+	b.custom_minimum_size = min_size
+	var plain := brush("solid_gold")
+	var lit := brush("solid_gold")
+	lit.modulate_color = Color(1.12, 1.12, 1.05)
+	var down := brush("solid_gold")
+	down.modulate_color = Color(0.8, 0.75, 0.7)
+	b.add_theme_stylebox_override("normal", plain)
+	b.add_theme_stylebox_override("hover", lit)
+	b.add_theme_stylebox_override("pressed", down)
+	var ring := brush("solid_gold")
+	ring.modulate_color = Color(1.25, 1.2, 1.1, 0.35)
+	b.add_theme_stylebox_override("focus", ring)
+	return b
+
+
+# --- text, boxes, buttons --------------------------------------------------------------------
 
 
 static func font() -> Font:
@@ -72,18 +161,37 @@ static func button(text: String, color := ACCENT, size := 24, min_w := 0) -> But
 	b.add_theme_color_override("font_color", text_col)
 	b.add_theme_color_override("font_hover_color", text_col)
 	b.add_theme_color_override("font_pressed_color", text_col)
+	b.add_theme_color_override("font_hover_pressed_color", text_col)
+	b.add_theme_color_override("font_focus_color", text_col)
 	b.add_theme_color_override("font_disabled_color", Color(text_col, 0.45))
-	b.add_theme_stylebox_override("normal", box(color, 14))
-	b.add_theme_stylebox_override("hover", box(color.lightened(0.1), 14))
-	b.add_theme_stylebox_override("pressed", box(color.darkened(0.2), 14))
-	b.add_theme_stylebox_override("disabled", box(color.darkened(0.55), 14))
+	b.add_theme_stylebox_override("normal", inked(color))
+	b.add_theme_stylebox_override("hover", inked(color.lightened(0.12)))
+	b.add_theme_stylebox_override("pressed", inked(color.darkened(0.2)))
+	b.add_theme_stylebox_override("disabled", inked(color.darkened(0.55)))
+	b.add_theme_stylebox_override("focus", focus_ring())
 	b.pressed.connect(func(): Audio.sfx("ui_click"))
 	return b
 
 
+## A filled shape with the drawings' thick ink outline and a small drop shadow.
+static func inked(color: Color, radius := 14, pad := 14) -> StyleBoxFlat:
+	var s := box(color, radius, 4, INK, pad)
+	s.shadow_color = Color(INK, 0.55)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(2, 4)
+	return s
+
+
+static func focus_ring(radius := 16) -> StyleBoxFlat:
+	var s := box(Color.TRANSPARENT, radius, 3, Color("#ffe9b8"), 0)
+	s.draw_center = false
+	s.set_expand_margin_all(3.0)
+	return s
+
+
 static func panel(color := PANEL, radius := 18, pad := 18) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(color, radius, 2, Color(1, 1, 1, 0.08), pad))
+	p.add_theme_stylebox_override("panel", inked(color, radius, pad))
 	return p
 
 
@@ -129,14 +237,56 @@ static func portrait(id: String, size := 64) -> Control:
 	elif Db.enemies().has(id):
 		col = Db.hex_color(Db.enemy(id).get("color", "#777777")).darkened(0.2)
 		initial = Db.enemy(id).name.substr(0, 1)
+	var face := portrait_texture(id)
+	if face != null:
+		return _face(face, col, size)
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(size, size)
-	p.add_theme_stylebox_override("panel", box(col, size / 2, 3, Color(1, 1, 1, 0.5), 0))
+	p.add_theme_stylebox_override("panel", box(col, size / 2, 4, INK, 0))
 	var l := label(initial, int(size * 0.5), TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p
+
+
+const FACE_SHADER := """
+shader_type canvas_item;
+uniform vec4 back : source_color = vec4(0.4, 0.2, 0.2, 1.0);
+uniform vec4 ink : source_color = vec4(0.05, 0.03, 0.04, 1.0);
+uniform float rim = 0.06;
+varying float fade;
+void vertex() {
+	fade = COLOR.a;
+}
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float aa = fwidth(d);
+	vec4 t = texture(TEXTURE, UV);
+	vec3 c = mix(back.rgb * (1.15 - 0.45 * UV.y), t.rgb, t.a);
+	c = mix(c, ink.rgb, smoothstep(1.0 - rim * 2.0 - aa, 1.0 - rim * 2.0, d));
+	COLOR = vec4(c, (1.0 - smoothstep(1.0 - aa, 1.0, d)) * fade);
+}
+"""
+static var _face_shader: Shader
+
+
+## A drawn face in an inked disc.
+static func _face(tex: Texture2D, back: Color, size: int) -> Control:
+	if _face_shader == null:
+		_face_shader = Shader.new()
+		_face_shader.code = FACE_SHADER
+	var r := TextureRect.new()
+	r.texture = tex
+	r.custom_minimum_size = Vector2(size, size)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = _face_shader
+	m.set_shader_parameter("back", back.darkened(0.25))
+	r.material = m
+	return r
 
 
 # --- focus helpers (keyboard / gamepad) ----------------------------------------------------

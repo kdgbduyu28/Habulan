@@ -97,6 +97,8 @@ static func blob_shadow() -> MeshInstance3D:
 
 func _make_label(text: String, colour: Color, size: int, y: float) -> Label3D:
 	var l := Label3D.new()
+	if UiKit.font() != null:
+		l.font = UiKit.font()
 	l.text = text
 	l.modulate = colour
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

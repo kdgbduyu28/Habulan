@@ -10,8 +10,8 @@ const STICK_ZONE := 0.4
 const STICK_RADIUS := 90.0
 const CAM_RAD_PER_PX := 0.006
 const LOCK_SWIPE := 60.0
-const BUTTON_COLOR := Color(0.1, 0.07, 0.07, 0.45)
-const BUTTON_ON := Color(0.88, 0.65, 0.29, 0.6)
+const BUTTON_COLOR := Color(0.13, 0.08, 0.09, 0.55)
+const BUTTON_ON := Color(1.0, 0.71, 0.18, 0.6)
 const MARGIN := 28.0
 const ATTACK_SIZE := 150.0
 const QUICK_SIZE := 64.0
@@ -341,27 +341,80 @@ func _rebuild() -> void:
 		_canvas.queue_redraw()
 
 
+## The icon for a button: the hero's own tool on Guard/Aim and Skill.
+func icon_for(id: String) -> String:
+	match id:
+		"guard":
+			return {"Aim": "aim", "Cast": "aim"}.get(hero_label, "guard")
+		"skill":
+			return {"Lid": "lid", "Ammo": "slingshot", "Spell": "card"}.get(skill_label, "star")
+		"interact":
+			return "use"
+		"attack", "dodge", "jump", "lock", "pause":
+			return id
+	return ""
+
+
+func label_for(id: String) -> String:
+	match id:
+		"attack", "dodge", "jump", "lock":
+			return id.capitalize()
+		"guard":
+			return hero_label
+		"skill":
+			return skill_label
+		"interact":
+			return interact_label
+	return ""
+
+
 func _draw_ui() -> void:
 	if not touch_active:
 		return
 	if _stick_finger != -1:
-		_canvas.draw_circle(_stick_origin, STICK_RADIUS, Color(1, 1, 1, 0.10))
-		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0)
-		_canvas.draw_circle(_stick_origin + move * STICK_RADIUS, 34.0, Color(1, 1, 1, 0.35))
-	var labels := {"attack": "Attack", "dodge": "Dodge", "guard": hero_label, "skill": skill_label,
-			"jump": "Jump", "interact": interact_label, "lock": "Lock", "quick_1": "", "quick_2": "", "quick_3": "",
-			"pause": "II"}
+		_canvas.draw_circle(_stick_origin, STICK_RADIUS, Color(UiKit.INK, 0.28))
+		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 48, Color(UiKit.INK, 0.8), 8.0, true)
+		_canvas.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 48, Color(UiKit.EMBER, 0.9), 3.0, true)
+		var knob := _stick_origin + move * STICK_RADIUS
+		_canvas.draw_circle(knob, 36.0, Color(UiKit.INK, 0.85))
+		_canvas.draw_circle(knob, 31.0, Color(UiKit.ACCENT, 0.75))
 	for id in _rects:
-		var r: Rect2 = _rects[id]
 		var on: bool = (id == "attack" and _attack_finger != -1) or held.has(id) \
 				or (id == "lock" and _lock_finger != -1)
-		_canvas.draw_circle(r.get_center(), r.size.x * 0.5, BUTTON_ON if on else BUTTON_COLOR)
-		_canvas.draw_arc(r.get_center(), r.size.x * 0.5, 0.0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)
-		if id == "attack" and _attack_finger != -1 and not _attack_heavy:
-			var f := clampf(_attack_time / PressClassifier.HOLD, 0.0, 1.0)
-			_canvas.draw_arc(r.get_center(), r.size.x * 0.5 + 6.0, -PI / 2.0, -PI / 2.0 + TAU * f,
-					32, UiKit.ACCENT, 4.0)
-		var font: Font = UiKit.font() if UiKit.font() != null else ThemeDB.fallback_font
-		var fs := 26 if id == "attack" else 20
-		_canvas.draw_string(font, Vector2(r.position.x, r.get_center().y + fs * 0.35),
-				labels[id], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, UiKit.TEXT)
+		_draw_button(id, _rects[id], on)
+
+
+## An inked disc with an ember rim, its icon and a small label (just the label without art).
+func _draw_button(id: String, r: Rect2, on: bool) -> void:
+	var c := r.get_center()
+	var rad := r.size.x * 0.5
+	if id.begins_with("quick_"):
+		# The HUD draws the item under this one; only the press shows here.
+		if on:
+			_canvas.draw_circle(c, rad, BUTTON_ON)
+		return
+	var lit := on or (id == "lock" and has_lock)
+	_canvas.draw_circle(c, rad - 2.0, BUTTON_ON if on else BUTTON_COLOR)
+	_canvas.draw_arc(c, rad - 3.0, 0.0, TAU, 48, Color(UiKit.INK, 0.9), 7.0, true)
+	_canvas.draw_arc(c, rad - 6.0, 0.0, TAU, 48, UiKit.ACCENT if lit else Color(UiKit.EMBER, 0.95), 2.5, true)
+	if id == "attack" and _attack_finger != -1 and not _attack_heavy:
+		var f := clampf(_attack_time / PressClassifier.HOLD, 0.0, 1.0)
+		_canvas.draw_arc(c, rad + 6.0, -PI / 2.0, -PI / 2.0 + TAU * f, 32, UiKit.ACCENT, 5.0, true)
+	var text := label_for(id)
+	var tex := HUD3D.icon_tex(icon_for(id))
+	var font: Font = UiKit.font() if UiKit.font() != null else ThemeDB.fallback_font
+	var fs := 22 if id == "attack" else 17
+	if tex != null:
+		var s := rad * (1.0 if text != "" else 1.1)
+		var up := rad * 0.2 if text != "" else 0.0
+		_canvas.draw_texture_rect(tex, Rect2(c - Vector2(s * 0.5, s * 0.5 + up), Vector2(s, s)), false)
+	elif text == "":
+		text = "II"
+	if text == "":
+		return
+	# A long prompt ("Too heavy") shrinks to stay inside the disc.
+	while fs > 11 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 16.0:
+		fs -= 1
+	var at := Vector2(r.position.x, c.y + (rad * 0.66 if tex != null else fs * 0.35))
+	_canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, 6, UiKit.INK)
+	_canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, UiKit.TEXT)

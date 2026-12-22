@@ -31,30 +31,31 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
-	var panel := UiKit.panel(UiKit.PANEL, 20, 28)
-	center.add_child(panel)
-	var v := UiKit.vbox(14)
-	v.custom_minimum_size = Vector2(340, 0)
-	panel.add_child(v)
-	v.add_child(UiKit.label("PAUSED", 48, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
-	_resume = UiKit.button("Resume", UiKit.ACCENT, 28)
+	var v := UiKit.vbox(12)
+	v.custom_minimum_size = Vector2(400, 0)
+	center.add_child(v)
+	v.add_child(UiKit.brush_label("PAUSED", 48, "red"))
+	v.add_child(UiKit.label(str(Db.level(Game.level_id).get("name", "")), 24, UiKit.MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER))
+	_resume = UiKit.brush_button("RESUME", 34, Vector2(400, 88))
+	_resume.focus_mode = Control.FOCUS_ALL
 	_resume.pressed.connect(func(): resume_pressed.emit())
 	v.add_child(_resume)
-	var checkpoint := UiKit.button("Restart from checkpoint", UiKit.PANEL_LIGHT, 24)
-	checkpoint.pressed.connect(func(): checkpoint_pressed.emit())
-	v.add_child(checkpoint)
-	var restart := UiKit.button("Restart level", UiKit.DANGER, 24)
-	restart.pressed.connect(func(): restart_pressed.emit())
-	v.add_child(restart)
-	var settings := UiKit.button("Settings", UiKit.PANEL_LIGHT, 24)
-	settings.pressed.connect(open_settings)
-	v.add_child(settings)
-	var quit := UiKit.button("Quit to lobby", UiKit.PANEL_LIGHT, 24)
-	quit.pressed.connect(func(): quit_pressed.emit())
-	v.add_child(quit)
-	for b: Button in [_resume, checkpoint, restart, settings, quit]:
-		b.focus_mode = Control.FOCUS_ALL
+	_add_button(v, "Restart from checkpoint", "restart", func(): checkpoint_pressed.emit())
+	_add_button(v, "Restart level", "restart", func(): restart_pressed.emit())
+	_add_button(v, "Settings", "gear", open_settings)
+	_add_button(v, "Quit to lobby", "exit", func(): quit_pressed.emit())
 	_resume.grab_focus.call_deferred()
+
+
+func _add_button(parent: Control, text: String, icon: String, on_press: Callable) -> void:
+	var b := UiKit.button(text, UiKit.PANEL_LIGHT, 24)
+	b.icon = UiKit.icon(icon)
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 30)
+	b.focus_mode = Control.FOCUS_ALL
+	b.pressed.connect(on_press)
+	parent.add_child(b)
 
 
 ## The same settings panel as the lobby's, over the pause menu.

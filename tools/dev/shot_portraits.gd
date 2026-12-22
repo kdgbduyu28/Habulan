@@ -1,0 +1,94 @@
+extends SceneTree
+## Dev tool: renders a bust of each character that has no drawing on the concept sheets (villagers,
+## Ermitanyo, Tao, the small enemies) from its own game model into assets/ui/faces/<id>.png.
+##   godot --path . --disable-vsync -s res://tools/dev/shot_portraits.gd -- --test-save
+## Run `godot --headless --import` after it.
+
+const SIZE := 384
+## id -> [look, height (m), camera target height, camera distance]
+const PEOPLE := {
+	"tao": ["tao", 1.1, 0.72, 2.0], "lola_ines": ["villager_a", 1.05, 0.72, 1.7],
+	"mang_tonyo": ["villager_b", 1.05, 0.72, 1.7], "aling_rosa": ["villager_c", 1.05, 0.72, 1.7],
+}
+const ENEMIES: PackedStringArray = ["forest_imp", "root_husk", "root_husk_elite", "shadow_bat",
+	"lantern_wisp", "spirit_nest"]
+
+
+func _initialize() -> void:
+	call_deferred("_go")
+
+
+func _go() -> void:
+	for id in PEOPLE:
+		var p: Array = PEOPLE[id]
+		var fig := Figure.new()
+		await _bust(id, fig, func() -> void:
+			fig.setup_model(str(p[0]), float(p[1])), float(p[2]), float(p[3]))
+	var erm: Node3D = load("res://scripts/lobby3d/campfire.gd").make_ermitanyo()
+	# Its own material fades out this close to the camera.
+	var plain := StandardMaterial3D.new()
+	plain.vertex_color_use_as_albedo = true
+	plain.vertex_color_is_srgb = true
+	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+	(erm.find_child("Beard", true, false) as MeshInstance3D).material_override = plain
+	await _bust("ermitanyo", erm, Callable(), 0.68, 1.9)
+	for kind in ENEMIES:
+		var def := Db.enemy(kind)
+		var fig := Figure.new()
+		await _bust(kind, fig, func() -> void:
+			var body := fig.setup_empty(1.0)
+			var look := EnemyLook.for_kind(kind, def)
+			body.add_child(look)
+			look.build(def, Figure.BASE_HEIGHT), 0.0, 0.0)
+	quit()
+
+
+## Frames the head (`at_y`, `dist`), or the whole thing when `dist` is 0.
+func _bust(id: String, node: Node3D, build: Callable, at_y: float, dist: float) -> void:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(SIZE, SIZE)
+	sv.transparent_bg = true
+	sv.own_world_3d = true
+	sv.msaa_3d = Viewport.MSAA_4X
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(sv)
+	sv.add_child(node)
+	if build.is_valid():
+		build.call()
+	var we := WorldEnvironment.new()
+	we.environment = Environment.new()
+	we.environment.background_mode = Environment.BG_CLEAR_COLOR
+	we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	we.environment.ambient_light_color = Color("#a08a98")
+	we.environment.ambient_light_energy = 1.0
+	sv.add_child(we)
+	var key := DirectionalLight3D.new()
+	key.light_color = Color("#ffd2a0")
+	key.light_energy = 1.4
+	key.rotation_degrees = Vector3(-28.0, 205.0, 0.0)
+	sv.add_child(key)
+	for i in 6:
+		await process_frame
+	if dist <= 0.0:
+		var box := AABB()
+		var first := true
+		for m in node.find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			if not mi.is_visible_in_tree():
+				continue
+			var b := mi.global_transform * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		at_y = box.get_center().y
+		dist = maxf(box.size.y, maxf(box.size.x, box.size.z)) / (2.0 * tan(deg_to_rad(15.0))) * 1.0
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	sv.add_child(cam)
+	cam.look_at_from_position(Vector3(-0.35 * dist, at_y + 0.12 * dist, -0.92 * dist), Vector3(0, at_y, 0))
+	cam.current = true
+	for i in 6:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	sv.get_texture().get_image().save_png("res://assets/ui/faces/%s.png" % id)
+	print("PORTRAIT ", id)
+	sv.queue_free()

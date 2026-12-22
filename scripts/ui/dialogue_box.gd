@@ -1,18 +1,30 @@
 class_name DialogueBox
 extends CanvasLayer
-## Dialogue player for a simple list of {speaker, text} lines: portrait, speaker, text.
+## Dialogue player for a simple list of {speaker, text} lines: the speaker's picture and brush name
+## tag over a low torn-paper panel, with the player's hero listening, dimmed, on the right.
 ## Tap / ui_accept to advance, Skip to finish. Pauses the game while open (works paused).
 
 signal finished
 
 ## Group of every dialogue that is on screen (StageFlow won't open the pause menu over one).
 const OPEN_GROUP := "dialogue_open"
+const HEIGHT := 206.0
+const PORTRAIT := 290.0
+const LISTENER := 190.0
+## Brush colour of each speaker's name tag (heroes: UiKit.HERO_BRUSH).
+const TAGS := {"tao": "blue", "lola_ines": "pink", "mang_tonyo": "green", "aling_rosa": "red",
+		"aswang": "red"}
 
 var _lines: Array = []
 var _i := 0
 var _panel: PanelContainer
-var _portrait_slot: Control
-var _speaker: Label
+var _portrait_slot: TextureRect
+var _listener: TextureRect
+var _tag_slot: Control
+var _count: Label
+var _arrow: Label
+var _shown := ""
+var _t := 0.0
 var _text: Label
 var _was_paused := false
 
@@ -21,38 +33,91 @@ func _ready() -> void:
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	var dim := UiKit.dimmer(0.35)
+	var dim := UiKit.dimmer(0.25)
 	dim.gui_input.connect(_on_tap)
 	add_child(dim)
-	_panel = UiKit.panel(Color(0.1, 0.07, 0.08, 0.95), 20, 22)
+	_listener = _bottom_art(1.0)
+	_listener.name = "Listener"
+	_listener.flip_h = true
+	_listener.modulate = Color(0.42, 0.36, 0.42)
+	add_child(_listener)
+	_panel = PanelContainer.new()
+	_panel.name = "Panel"
+	var edge := UiKit.brush("panel")
+	edge.texture_margin_left = 0.0
+	edge.texture_margin_right = 0.0
+	edge.texture_margin_top = 60.0
+	edge.content_margin_left = PORTRAIT + 46.0
+	edge.content_margin_right = 34.0
+	edge.content_margin_top = 58.0
+	edge.content_margin_bottom = 14.0
+	_panel.add_theme_stylebox_override("panel", edge)
 	_panel.anchor_left = 0.0
 	_panel.anchor_right = 1.0
 	_panel.anchor_top = 1.0
 	_panel.anchor_bottom = 1.0
-	_panel.offset_left = 18
-	_panel.offset_right = -18
-	_panel.offset_top = -420
-	_panel.offset_bottom = -40
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_top = -HEIGHT
 	_panel.gui_input.connect(_on_tap)
 	add_child(_panel)
-	var col := UiKit.vbox(12)
+	var col := UiKit.vbox(4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(col)
-	var head := UiKit.hbox(14)
-	col.add_child(head)
-	_portrait_slot = Control.new()
-	_portrait_slot.custom_minimum_size = Vector2(84, 84)
-	head.add_child(_portrait_slot)
-	_speaker = UiKit.label("", 28, UiKit.ACCENT)
-	_speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_speaker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(_speaker)
-	var skip := UiKit.button("Skip", UiKit.PANEL_LIGHT, 20, 96)
-	skip.pressed.connect(_finish)
-	head.add_child(skip)
-	_text = UiKit.body("", roundi(26.0 * subtitle_scale()))
+	_text = UiKit.body("", roundi(28.0 * subtitle_scale()))
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_text)
-	col.add_child(UiKit.label("Tap to continue", 18, UiKit.MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+	var foot := UiKit.hbox(12)
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(foot)
+	_count = UiKit.label("", 17, UiKit.MUTED)
+	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_count)
+	foot.add_child(UiKit.label("Tap to continue", 17, UiKit.MUTED))
+	_arrow = UiKit.label("\u25bc", 22, UiKit.ACCENT)
+	foot.add_child(_arrow)
+	_portrait_slot = _bottom_art(0.0)
+	_portrait_slot.name = "Speaker"
+	add_child(_portrait_slot)
+	_tag_slot = Control.new()
+	_tag_slot.anchor_top = 1.0
+	_tag_slot.anchor_bottom = 1.0
+	_tag_slot.offset_left = PORTRAIT + 24.0
+	_tag_slot.offset_top = -HEIGHT - 30.0
+	_tag_slot.rotation_degrees = -2.0
+	_tag_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tag_slot)
+	var skip_button := UiKit.button("Skip", UiKit.PANEL_LIGHT, 20, 110)
+	skip_button.anchor_left = 1.0
+	skip_button.anchor_right = 1.0
+	skip_button.offset_left = -134.0
+	skip_button.offset_right = -24.0
+	skip_button.offset_top = 22.0
+	skip_button.offset_bottom = 22.0 + UiKit.TOUCH
+	skip_button.pressed.connect(_finish)
+	add_child(skip_button)
+
+
+## A character picture standing on the bottom edge, at the left (0) or right (1).
+static func _bottom_art(side: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.anchor_left = side
+	r.anchor_right = side
+	r.anchor_top = 1.0
+	r.anchor_bottom = 1.0
+	if side == 0.0:
+		r.offset_left = 14.0
+		r.offset_right = 14.0 + PORTRAIT
+		r.offset_top = -PORTRAIT - 6.0
+		r.offset_bottom = -6.0
+	else:
+		r.offset_left = -LISTENER - 24.0
+		r.offset_right = -24.0
+		r.offset_top = -HEIGHT - LISTENER + 26.0
+		r.offset_bottom = -HEIGHT + 26.0
+	return r
 
 
 ## Text scale from settings.subtitle_size: small 0.85, normal 1.0, large 1.25.
@@ -99,15 +164,47 @@ static func show_lines(parent: Node, lines: Array) -> void:
 
 func _show() -> void:
 	var line: Dictionary = _lines[_i]
-	for c in _portrait_slot.get_children():
+	var who := portrait_id(line)
+	var fresh := who != _shown
+	_shown = who
+	_portrait_slot.texture = UiKit.portrait_texture(who)
+	var hero := _listener_id()
+	_listener.texture = UiKit.portrait_texture(hero) if hero != who else null
+	_listener.flip_h = hero != "teks"  # his cap has his name on it
+	for c in _tag_slot.get_children():
+		_tag_slot.remove_child(c)
 		c.queue_free()
-	_portrait_slot.add_child(UiKit.portrait(str(line.get("portrait", line.get("speaker", ""))), 84))
-	_speaker.text = str(line.get("speaker", ""))
+	var style := str(TAGS.get(who, UiKit.HERO_BRUSH.get(who, "gold")))
+	_tag_slot.add_child(UiKit.brush_label(str(line.get("speaker", "")).to_upper(), 34, style))
+	_count.text = "%d / %d" % [_i + 1, _lines.size()]
 	_text.text = str(line.get("text", ""))
 	_text.visible_ratio = 0.0
 	var tw := create_tween()
 	tw.tween_property(_text, "visible_ratio", 1.0, clampf(_text.text.length() / 70.0, 0.25, 1.2))
+	if fresh:
+		_portrait_slot.offset_left = -26.0
+		_portrait_slot.modulate.a = 0.0
+		var inn := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		inn.tween_property(_portrait_slot, "offset_left", 14.0, 0.28)
+		inn.tween_property(_portrait_slot, "modulate:a", 1.0, 0.15)
 	Audio.sfx("page")
+
+
+## The character id a line belongs to: its `portrait`, else its speaker's name in snake case.
+static func portrait_id(line: Dictionary) -> String:
+	return str(line.get("portrait", str(line.get("speaker", "")).to_lower().replace(" ", "_")))
+
+
+func _listener_id() -> String:
+	var g := get_node_or_null("/root/Game")
+	return str(g.get("selected_hero")) if g != null else "totoy"
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	_arrow.modulate.a = (0.55 + 0.45 * sin(_t * 6.0)) if _text.visible_ratio >= 1.0 else 0.0
 
 
 func _on_tap(event: InputEvent) -> void:

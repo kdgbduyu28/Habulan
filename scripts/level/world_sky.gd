@@ -5,7 +5,7 @@ extends RefCounted
 const DOME_SHADER: Shader = preload("res://assets/shaders/sky_dome.gdshader")
 
 
-## [WorldEnvironment "Environment", DirectionalLight3D "moon", MeshInstance3D "SkyDome"].
+## [WorldEnvironment "Environment", MoonLight "moon", MeshInstance3D "SkyDome"].
 static func build(mood: Dictionary) -> Array[Node]:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -23,15 +23,10 @@ static func build(mood: Dictionary) -> Array[Node]:
 	we.name = "Environment"
 	we.environment = env
 
-	var moon := DirectionalLight3D.new()
+	var moon := MoonLight.new()
 	moon.name = "moon"
 	moon.light_color = Moods.color(mood, "light")
 	moon.light_energy = float(mood.light_energy)
-	moon.shadow_enabled = true
-	# Two cascades (one on the low profile): each one draws the whole forest again.
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Display.profile() == "low" \
-			else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	moon.directional_shadow_max_distance = 30.0 if Display.profile() == "low" else 42.0
 	var from := Moods.sky_dir(float(mood.light_yaw), float(mood.light_up))
 	moon.basis = Basis.looking_at(-from, Vector3.UP)
 

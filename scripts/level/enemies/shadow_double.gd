@@ -23,9 +23,12 @@ func _ready() -> void:
 	hp = 1
 	max_hp = 1
 	poise = 1
+	max_poise = 1
 	remove_from_group("lockable")
 	add_to_group("shadow_double")
 	_screech = Label3D.new()
+	if UiKit.font() != null:
+		_screech.font = UiKit.font()
 	_screech.name = "Screech"
 	_screech.text = "SCREECH"
 	_screech.modulate = Aswang.SCREECH_COLOR

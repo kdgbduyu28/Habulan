@@ -1,18 +1,23 @@
 class_name WorldMap
 extends VBoxContainer
 ## The world map (START ADVENTURE): six world panels in a horizontal scroll. World 1 is open:
-## its 6 level cards show the name, a done check and one slot per hero extra (filled in the
-## hero's colour when found, else empty with the hero's initial); a card that can't be played
-## yet reads "Locked" or "Coming soon". Worlds 2–6 show their name, a dark boss silhouette and
-## "Coming soon". A "Dev rooms" strip sits under World 1. Tapping an open card builds a
+## its 6 level cards show a picture of the level, its name, a done tick and one slot per hero
+## extra (filled in the hero's colour when found, else empty with the hero's initial); a card
+## that can't be played yet is dark, with a lock. Worlds 2–6 show their name, their boss's
+## darkened drawing and "Coming soon". Debug builds have a "Dev rooms" strip under World 1. Tapping an open card builds a
 ## LevelPanel and emits `level_requested` (the lobby shows it in a panel).
 
 signal level_requested(panel: LevelPanel)
 
-const CARD_SIZE := Vector2(230, 150)
+const CARD_SIZE := Vector2(236, 226)
+const DEV_CARD_HEIGHT := 80.0
 const SLOT := 26
+## Closed worlds whose boss has a drawing (UiKit.portrait_texture). The White Lady is the multo.
+const BOSS_ART := {2: "duwende", 3: "tikbalang", 4: "kapre", 5: "multo"}
 
 var save: SaveGame
+## The dev rooms strip (set it before setup).
+var show_dev := OS.is_debug_build()
 ## Level id -> card Button (World 1 levels and dev rooms).
 var cards: Dictionary = {}
 ## Level id -> [slot Controls], each with meta "hero" and "found".
@@ -27,9 +32,10 @@ func setup(p_save: SaveGame) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.follow_focus = true
 	add_child(scroll)
 	_row = UiKit.hbox(18)
+	_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_row)
 	refresh()
 
@@ -46,6 +52,15 @@ func refresh() -> void:
 		var p := _world_panel(w)
 		_row.add_child(p)
 		worlds[w] = p
+
+
+## The next level to clear, else the first card that can be played.
+func initial_focus() -> Control:
+	var next := Campaign.next_level(save)
+	if cards.has(next):
+		return cards[next]
+	var list := UiKit.focusables(_row)
+	return list[0] if not list.is_empty() else null
 
 
 func world_count() -> int:
@@ -90,16 +105,23 @@ func open_level(id: String) -> LevelPanel:
 
 func _world_panel(w: int) -> PanelContainer:
 	var def := Db.world(w)
-	var p := UiKit.panel(UiKit.PANEL_LIGHT if w == 1 else UiKit.PANEL, 18, 16)
-	p.custom_minimum_size = Vector2(760 if w == 1 else 380, 0)
-	var col := UiKit.vbox(12)
+	var open := world_status(w) == "open"
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.PANEL_LIGHT if open else UiKit.BG, 18, 3, UiKit.INK, 16))
+	p.custom_minimum_size = Vector2(0 if open else 330, 0)
+	var col := UiKit.vbox(10)
 	p.add_child(col)
-	col.add_child(UiKit.label("World %d" % w, 20, UiKit.MUTED))
-	col.add_child(UiKit.label(str(def.get("name", "World %d" % w)), 30, UiKit.ACCENT))
-	if world_status(w) != "open":
-		col.add_child(_silhouette())
-		col.add_child(UiKit.label(str(def.get("boss", "")), 22, UiKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-		col.add_child(UiKit.label("Coming soon", 26, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	var head := UiKit.hbox(12)
+	col.add_child(head)
+	head.add_child(UiKit.label("World %d" % w, 20, UiKit.MUTED))
+	head.add_child(UiKit.label(str(def.get("name", "World %d" % w)), 26 if open else 22,
+			UiKit.ACCENT if open else UiKit.MUTED))
+	if not open:
+		var boss := _boss_art(w)
+		boss.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col.add_child(boss)
+		col.add_child(UiKit.label(str(def.get("boss", "")), 28, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+		col.add_child(UiKit.brush_label("Coming soon", 20, "ink", UiKit.MUTED))
 		return p
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -108,22 +130,47 @@ func _world_panel(w: int) -> PanelContainer:
 	col.add_child(grid)
 	for d in Campaign.levels(w):
 		grid.add_child(_card(str((d as Dictionary).get("id", ""))))
-	if w == 1:
-		col.add_child(UiKit.label("Dev rooms", 24, UiKit.MUTED))
+	if w == 1 and show_dev:
+		col.add_child(UiKit.label("Dev rooms", 20, UiKit.MUTED))
 		var strip := UiKit.hbox(12)
 		col.add_child(strip)
 		for id in dev_room_ids():
-			strip.add_child(_card(str(id)))
+			strip.add_child(_card(str(id), DEV_CARD_HEIGHT))
 	return p
 
 
-## The boss of a closed world: a dark rounded shape standing in for its silhouette.
-func _silhouette() -> Control:
+## A closed world's boss: its drawing, darkened and fading into the panel at the bottom, or a
+## plain shape when it has none.
+func _boss_art(w: int) -> Control:
+	var tex := UiKit.portrait_texture(str(BOSS_ART.get(w, "")))
+	if tex != null:
+		var box := Control.new()
+		box.custom_minimum_size = Vector2(0, 200)
+		box.clip_contents = true
+		var r := TextureRect.new()
+		r.name = "BossArt"
+		r.texture = tex
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.modulate = Color(0.42, 0.36, 0.48)
+		box.add_child(r)
+		var fade := TextureRect.new()
+		var ramp := GradientTexture2D.new()
+		ramp.fill_to = Vector2(0, 1)
+		ramp.gradient = Gradient.new()
+		ramp.gradient.colors = PackedColorArray([Color(UiKit.BG, 0.0), Color(UiKit.BG, 0.0), UiKit.BG])
+		ramp.gradient.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		fade.texture = ramp
+		fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.add_child(fade)
+		return box
 	var c := CenterContainer.new()
 	c.custom_minimum_size = Vector2(0, 200)
 	var shape := Panel.new()
-	shape.custom_minimum_size = Vector2(130, 180)
-	var sb := UiKit.box(Color("#0c0a10"), 60, 3, Color(1, 1, 1, 0.12), 0)
+	shape.custom_minimum_size = Vector2(170, 230)
+	var sb := UiKit.box(UiKit.INK, 80, 3, Color(UiKit.EMBER, 0.4), 0)
 	sb.corner_radius_bottom_left = 12
 	sb.corner_radius_bottom_right = 12
 	shape.add_theme_stylebox_override("panel", sb)
@@ -131,59 +178,129 @@ func _silhouette() -> Control:
 	return c
 
 
-func _card(id: String) -> Button:
+## `art` in an ink frame of `size_px`.
+static func framed(art: Control, size_px: Vector2) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = size_px
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	c.add_child(art)
+	c.add_child(_rim())
+	return c
+
+
+static func _rim() -> Panel:
+	var rim := Panel.new()
+	rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := UiKit.box(Color.TRANSPARENT, 14, 6, UiKit.INK, 0)
+	sb.draw_center = false
+	rim.add_theme_stylebox_override("panel", sb)
+	return rim
+
+
+func _card(id: String, height := CARD_SIZE.y) -> Button:
 	var info := card_info(id)
 	var status := str(info.status)
+	var open := status == "open"
 	var b := Button.new()
-	b.custom_minimum_size = CARD_SIZE
+	b.custom_minimum_size = Vector2(CARD_SIZE.x, height)
 	b.focus_mode = Control.FOCUS_ALL
-	b.disabled = status != "open"
-	var bg := UiKit.PANEL if status == "open" else UiKit.PANEL.darkened(0.35)
-	b.add_theme_stylebox_override("normal", UiKit.box(bg, 14, 2, Color(1, 1, 1, 0.1)))
-	b.add_theme_stylebox_override("hover", UiKit.box(bg.lightened(0.1), 14, 2, UiKit.ACCENT))
-	b.add_theme_stylebox_override("pressed", UiKit.box(bg.darkened(0.2), 14, 2, UiKit.ACCENT))
-	b.add_theme_stylebox_override("focus", UiKit.box(Color.TRANSPARENT, 14, 3, UiKit.ACCENT))
-	b.add_theme_stylebox_override("disabled", UiKit.box(bg, 14, 2, Color(1, 1, 1, 0.05)))
+	b.disabled = not open
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, UiKit.inked(UiKit.PANEL))
+	b.add_theme_stylebox_override("focus", UiKit.focus_ring())
 	b.pressed.connect(open_level.bind(id))
-	var col := UiKit.vbox(6)
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 12
-	col.offset_right = -12
-	col.offset_top = 10
-	col.offset_bottom = -10
+	b.pressed.connect(func() -> void: Audio.sfx("ui_click"))
+	var art := MoodArt.make(id, 0.0 if open else 0.6)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	b.add_child(art)
+	if str(info.kind) == "boss":
+		_add_boss_face(b, open)
+	var foot := ColorRect.new()
+	foot.color = Color(UiKit.INK, 0.82)
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	foot.offset_top = -68
+	foot.offset_left = 5
+	foot.offset_right = -5
+	foot.offset_bottom = -5
+	b.add_child(foot)
+	b.add_child(_rim())
+	b.mouse_entered.connect(func() -> void: b.modulate = Color(1.15, 1.15, 1.15) if open else Color.WHITE)
+	b.mouse_exited.connect(func() -> void: b.modulate = Color.WHITE)
+	var col := UiKit.vbox(2)
+	col.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	col.offset_left = 14
+	col.offset_right = -14
+	col.offset_top = -66
+	col.offset_bottom = -9
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var head := UiKit.hbox(6)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(head)
-	var name_l := UiKit.label(str(info.name), 22, UiKit.TEXT if status == "open" else UiKit.MUTED)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_child(name_l)
-	if bool(info.cleared):
-		head.add_child(UiKit.label("Done", 18, UiKit.OK))
+	col.add_child(UiKit.label(str(info.name), 21, UiKit.TEXT if open else UiKit.MUTED))
 	var line := ""
 	match status:
 		"locked":
-			line = "Locked"
+			line = "Clear the level before"
 		"coming_soon":
 			line = "Coming soon"
 		_:
 			line = "Dev room" if str(info.kind) == "dev" else "Rec. Lv %d" % int(info.recommended)
-	col.add_child(UiKit.label(line, 17, UiKit.DANGER if status == "locked" else UiKit.MUTED))
 	var row := UiKit.hbox(4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(row)
+	var note := UiKit.label(line, 16, UiKit.MUTED)
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(note)
 	var list: Array = []
 	for hero in Db.HERO_IDS:
 		for e in ((info.extras as Dictionary).get(hero, []) as Array):
 			var s := make_slot(hero, bool((e as Dictionary).get("found", false)))
+			s.visible = open
 			row.add_child(s)
 			list.append(s)
+	if bool(info.cleared):
+		b.add_child(_badge("check", "Done", Vector2(-50, 10), 40))
+	elif not open:
+		b.add_child(_badge("padlock", "Lock", Vector2(-50, 10), 40))
 	slots[id] = list
 	cards[id] = b
 	b.set_meta("status", status)
 	return b
+
+
+func _badge(icon: String, node_name: String, at: Vector2, size_px: int) -> Control:
+	var disc := Panel.new()
+	disc.name = node_name
+	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	disc.add_theme_stylebox_override("panel", UiKit.box(UiKit.PANEL, size_px / 2, 3, UiKit.INK, 0))
+	disc.anchor_left = 1.0
+	disc.anchor_right = 1.0
+	disc.offset_left = at.x
+	disc.offset_top = at.y
+	disc.offset_right = at.x + size_px
+	disc.offset_bottom = at.y + size_px
+	var pic := UiKit.icon_rect(icon, 0)
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	disc.add_child(pic)
+	return disc
+
+
+## The boss level's card shows who waits there.
+func _add_boss_face(b: Button, open: bool) -> void:
+	var tex := UiKit.portrait_texture("aswang")
+	if tex == null:
+		return
+	var r := TextureRect.new()
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	r.offset_bottom = -66
+	r.modulate = Color.WHITE if open else Color(0.3, 0.26, 0.36)
+	b.add_child(r)
 
 
 ## One hero-extra slot: filled in the hero's colour when found, else empty with their initial.
