@@ -462,6 +462,21 @@ func _flush_pending() -> void:
 	play(str(p[0]), float(p[1]))
 
 
+## Takes a standing pose at once, for a hero shown while the tree is paused (an opening dialogue
+## comes before the first animation frame, which would leave the arms straight out).
+func pose_now() -> void:
+	_pose_now.call_deferred()  # after _flush_pending's own deferral
+
+
+func _pose_now() -> void:
+	if _player == null or not is_instance_valid(_player) or not _player.is_inside_tree():
+		return
+	_flush_pending()
+	if _state == "":
+		play("idle")
+	_player.advance(0.05)
+
+
 func _on_clip_finished(anim_name: StringName) -> void:
 	if _player == null or str(anim_name) != clip_for(_state):
 		return

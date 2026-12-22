@@ -3,7 +3,7 @@
 A landscape 2D run-and-gun set in Filipino folklore. Pick Totoy, Nene or Teks, run and
 jump through the barrios, shoot the halimaws and their kin, rescue villagers, and take on
 the bosses at the end of each stage. Spend the coins you earn on gear from Misteryosong Tao
-and Ermitanyo's quests; there are no timers, energy or ads. World 1 has four stages.
+and Ermitanyo's quests; there are no timers, energy or ads. Worlds 1 and 2 are playable, with six levels each.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Habulan on a desktop browser" width="72%">

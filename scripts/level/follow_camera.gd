@@ -75,14 +75,30 @@ func snap() -> void:
 
 
 ## Stands behind the hero right now, without waiting for a physics frame: an opening dialogue
-## pauses the tree before the first one.
-func place() -> void:
+## pauses the tree before the first one. `layout` is asked for walls, since the arm can't feel
+## them until physics has run.
+func place(layout: LevelLayout = null) -> void:
 	snap()
 	if target == null or not is_instance_valid(target) or not target.is_inside_tree() or not is_inside_tree():
 		return
 	global_position = target.global_position + Vector3(0.0, _focus_h, 0.0)
 	_apply_rotation()
-	camera.position = Vector3(0.0, 0.0, arm.spring_length)
+	camera.position = Vector3(0.0, 0.0, clear_distance(layout, global_position, arm.basis.z, arm.spring_length))
+
+
+## How far from `from` along `dir` the camera can go, up to `far`, before it enters a wall cell.
+## Outdoor levels (a heightmap) have trees there instead, which the camera sees through.
+static func clear_distance(layout: LevelLayout, from: Vector3, dir: Vector3, far: float) -> float:
+	if layout == null or layout.heightmap != "":
+		return far
+	var d := 0.0
+	while d < far:
+		d = minf(far, d + 0.1)
+		var at := from + dir * d
+		var cell := layout.cell_at(floori(at.x / layout.cell), floori(at.z / layout.cell))
+		if str(cell.get("piece", "")) == "wall":
+			return maxf(0.3, d - 0.3)
+	return far
 
 
 ## Snaps behind the hero over RECENTER_TIME. LockOn calls this when nothing gets locked.
