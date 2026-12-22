@@ -29,17 +29,17 @@ func test_model_mesh_loads_and_caches() -> void:
 	assert_not_null(Kit.model_mesh("dungeon/chest.glb", "chest_lid"), "a named node")
 
 
-func test_forest_walls_use_pines() -> void:
+func test_forest_walls_are_local_trees() -> void:
 	_build("1-1")
 	var keys: Array = LevelBuilder.last_groups.keys()
-	var pines := 0
-	for k in keys:
-		if str(k).begins_with("tree_pine") or str(k).begins_with("tree_dead"):
-			pines += int(LevelBuilder.last_groups[k])
-	assert_gt(pines, 100, "the forest walls are KayKit trees")
-	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("tree_pine")), "pines")
-	# Performance budget: detailed pines only near walkable ground (deep forest = cheap cones).
-	assert_lt(pines, 1100, "1-1 keeps its KayKit tree count phone-friendly")
+	var trees := 0
+	for kind in Flora.TREES:
+		trees += int(LevelBuilder.last_groups.get("flora_" + kind, 0))
+	assert_gt(trees, 100, "the forest walls are full trees")
+	assert_true(keys.has("flora_bamboo") and keys.has("flora_broadleaf_a"), "more than one kind")
+	assert_false(keys.any(func(k: Variant) -> bool: return str(k).begins_with("tree_pine")), "no pines")
+	# Performance budget: full trees only near walkable ground (deep forest = cheap crowns).
+	assert_lt(trees, 1100, "1-1 keeps its tree count phone-friendly")
 	assert_true(keys.any(func(k: Variant) -> bool: return str(k).begins_with("fence_")), "the camp fences")
 
 

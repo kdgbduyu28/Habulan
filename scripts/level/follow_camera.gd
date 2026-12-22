@@ -21,7 +21,7 @@ const AIM_TIME := 0.15
 
 var target: Hero = null
 var yaw := 0.0
-var pitch := deg_to_rad(-20.0)
+var pitch := deg_to_rad(-15.0)  # low enough that the sky and the way ahead show
 ## LockOn node (Task 9). Untyped so this parses before it exists; needs a `target` property.
 var lock_on: Node = null
 ## Aim mode (Level sets it from Hero.is_aiming()): close over the right shoulder, no recenter,

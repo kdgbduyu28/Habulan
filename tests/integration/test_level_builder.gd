@@ -126,7 +126,7 @@ func _scatter_mmis(root: Node) -> Array:
 	var out: Array = []
 	for n in root.find_children("*", "MultiMeshInstance3D", true, false):
 		var nm := str(n.name)
-		if nm.begins_with("tree_") or nm.begins_with("rock_") or nm.begins_with("decor_"):
+		if nm.begins_with("tree_") or nm.begins_with("flora_") or nm.begins_with("rock_") or nm.begins_with("decor_"):
 			out.append(n)
 	return out
 
@@ -180,51 +180,37 @@ func test_water_is_fall_out() -> void:
 func test_forest_walls_use_multimesh() -> void:
 	var l := _forest()
 	var root := _build(l)
-	var mmis := _scatter_mmis(root)
-	assert_lte(mmis.size(), 9, "trees and rocks are batched per mesh type")
-	var names: Array = []
-	var trees := 0
-	for n in mmis:
-		names.append(str(n.name))
-		if str(n.name).begins_with("tree_pine") or str(n.name).begins_with("tree_dead"):
-			trees += (n as MultiMeshInstance3D).multimesh.instance_count
-	assert_true(names.any(func(x: String) -> bool: return x.begins_with("tree_pine")), "KayKit pines")
-	var cones := 0
-	for n in mmis:
-		if str(n.name) == "tree_canopy":
-			cones = (n as MultiMeshInstance3D).multimesh.instance_count
+	var names: Array = _scatter_mmis(root).map(func(n: Node) -> String: return str(n.name))
+	var groups: Dictionary = LevelBuilder.last_groups
 	assert_has(names, "rock_face", "walls between floors of two heights read as rock")
 	assert_has(names, "decor_rock")
 	assert_has(names, "decor_log")
-	var walls := 0
 	var cliffs := 0
+	var near := 0
 	var huts := LevelBuilder.hut_cells(l)
 	for r in l.depth:
 		for c in l.width:
 			# A wall cell under a hut draws ground, not trees (Polish Task 3).
-			if l.cell_at(c, r).get("piece", "") == "wall" and not huts.has(Vector2i(c, r)):
-				walls += 1
-				if LevelBuilder.is_cliff(l, c, r):
-					cliffs += 1
+			if l.cell_at(c, r).get("piece", "") != "wall" or huts.has(Vector2i(c, r)):
+				continue
+			if LevelBuilder.is_cliff(l, c, r):
+				cliffs += 1
+			elif LevelBuilder.near_walkable(l, c, r, LevelBuilder.NEAR_TREES):
+				near += 1
 	var rocks := root.get_node("Geometry/rock_face") as MultiMeshInstance3D
 	assert_eq(rocks.multimesh.instance_count, cliffs)
-	assert_between(trees + cones, (walls - cliffs) * 2, (walls - cliffs) * 3, "2-3 trees per wall cell")
-	# Pines only near walkable ground; deep forest cells use the cheap cones.
-	var near := 0
-	for r in l.depth:
-		for c in l.width:
-			if l.cell_at(c, r).get("piece", "") == "wall" and not huts.has(Vector2i(c, r)) \
-					and not LevelBuilder.is_cliff(l, c, r) \
-					and LevelBuilder.near_walkable(l, c, r, LevelBuilder.PINE_REACH):
-				near += 1
-	assert_between(trees, near * 2, near * 3, "KayKit pines on near cells only")
+	# Full trees only near walkable ground; deep forest cells use the cheap crowns.
+	var trees := 0
+	for kind in Flora.TREES:
+		trees += int(groups.get("flora_" + kind, 0))
+	assert_between(trees, near, near * 2, "one or two trees per near wall cell")
 	# No per-tree nodes: Geometry holds only batched meshes, bodies, areas and a few planes.
 	var meshes := 0
 	for n in root.get_node("Geometry").get_children():
 		assert_false(str(n.name).begins_with("Tree"), "no per-tree node")
 		if n is MeshInstance3D:
 			meshes += 1
-	assert_lte(meshes, 4, "merged floor meshes plus the abyss and mist")
+	assert_lte(meshes, 5, "merged floor meshes plus the abyss, mist and far hills")
 	assert_not_null(root.get_node_or_null("Geometry/ForestFloor_path"), "path cells use the path colour")
 	assert_not_null(root.get_node_or_null("Geometry/ForestFloor_grass"))
 	assert_not_null(root.get_node_or_null("Geometry/Abyss"), "void draws as a dark abyss")
@@ -273,9 +259,9 @@ func test_forest_theme_is_deterministic() -> void:
 		for c in la.width:
 			if la.cell_at(c, r).get("piece", "") != "wall":
 				continue
-			var ta := LevelBuilder.pine_transforms(la, c, r)
-			var tb := LevelBuilder.pine_transforms(lb, c, r)
-			var tc := LevelBuilder.pine_transforms(lc, c, r)
+			var ta := LevelBuilder.flora_transforms(la, c, r)
+			var tb := LevelBuilder.flora_transforms(lb, c, r)
+			var tc := LevelBuilder.flora_transforms(lc, c, r)
 			if ta.size() != tb.size():
 				same = false
 			else:

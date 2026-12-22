@@ -33,6 +33,7 @@ MAX_M = 8.0
 SLOPE = 1.2
 NOISE_M = 1.5
 NOISE_STEP = 4  # cells between value-noise lattice points
+SOLID = {"hut", "balete", "well", "kalesa", "anito", "ruin"}  # LevelLayout.SOLID_DECOR
 WALKABLE = {"floor", "ramp", "ladder", "crawl", "bridge"}
 
 
@@ -141,10 +142,10 @@ def heights(layout):
     noise = _noise(width, depth, int(seed) if isinstance(seed, (int, float)) else layout.get("id", ""))
     flat = set()
     for m in layout.get("markers", []):
-        if m.get("type") != "hut":
+        if m.get("type") not in SOLID:
             continue
         col, row = int(math.floor(m["at"][0])), int(math.floor(m["at"][1]))
-        size = max(1, min(2, int(m.get("size", 1))))
+        size = max(1, min(3, int(m.get("size", 1))))
         for r in range(row - 1, row + size + 1):
             for c in range(col - 1, col + size + 1):
                 flat.add((c, r))

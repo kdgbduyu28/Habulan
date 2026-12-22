@@ -28,7 +28,10 @@ static func build(mood: Dictionary) -> Array[Node]:
 	moon.light_color = Moods.color(mood, "light")
 	moon.light_energy = float(mood.light_energy)
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 45.0
+	# Two cascades (one on the low profile): each one draws the whole forest again.
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Display.profile() == "low" \
+			else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 30.0 if Display.profile() == "low" else 42.0
 	var from := Moods.sky_dir(float(mood.light_yaw), float(mood.light_up))
 	moon.basis = Basis.looking_at(-from, Vector3.UP)
 

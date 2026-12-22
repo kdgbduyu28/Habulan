@@ -24,7 +24,7 @@ const LANTERN_UNLIT := Color("#3a3a3a")
 const SPIRIT_LIGHT := Color("#9fe8ff")
 ## Multimeshes of plants are split into squares of this many cells, so what is behind the camera
 ## or far away is not drawn.
-const CHUNK := 10
+const CHUNK := 14
 const SHRINE_WALL := "dungeon/wall.gltf.glb"
 const SHRINE_FLOOR := "dungeon/floor_tile_large.gltf.glb"
 const HUT_WALL := Color("#7a5a3a")
@@ -210,6 +210,9 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = 
 		mi.name = "ForestFloor_%s" % str(key)
 		mi.mesh = (floor_tools[key] as SurfaceTool).commit()
 		mi.material_override = look.ground
+		# The pillars and cliff panels below cast the terraces' shadows; the floor's own cell
+		# sides would only draw seams across it.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.add_child(mi)
 	if hf != null:
 		var terrain := MeshInstance3D.new()
@@ -332,6 +335,9 @@ static func _add_themed_floor(l: LevelLayout, tools: Dictionary, groups: Diction
 			var k := size / maxf(tile.get_aabb().size.x, 0.01)
 			_group_add_mesh(groups, "shrine_floor", tile,
 					Transform3D(Basis.IDENTITY.scaled(Vector3(k, k, k)), centre + Vector3(0, float(fh) + FLOOR_JITTER + 0.01, 0)))
+			# Drawn by square, and flat tiles have no shadow to cast.
+			groups["shrine_floor"]["chunk"] = float(CHUNK) * l.cell
+			groups["shrine_floor"]["shadow"] = false
 
 
 ## A forest wall cell: 2-3 cone trees (seeded), or a rock face where it borders floors of
@@ -358,6 +364,10 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 	for t in tree_transforms(l, col, row, hf):
 		_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
 		_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
+	for key in ["tree_trunk", "tree_canopy"]:
+		# Behind the full trees: drawn by square, and their shadows never reach the clearing.
+		groups[key]["chunk"] = float(CHUNK) * l.cell
+		groups[key]["shadow"] = false
 
 
 ## One plant into its chunked group. `reach` > 0 stops drawing it beyond that many metres.
@@ -370,7 +380,7 @@ static func _add_plant(l: LevelLayout, groups: Dictionary, kind: String, t: Tran
 	groups[key]["chunk"] = float(CHUNK) * l.cell
 	groups[key]["reach"] = reach
 	# Tufts and litter cast no shadow: too many, too small.
-	groups[key]["shadow"] = reach <= 0.0
+	groups[key]["shadow"] = reach <= 0.0 and Flora.TREES.has(kind)
 
 
 ## [[Flora kind, Transform3D], ...] for wall cell (col, row): one tall tree and the undergrowth
@@ -445,6 +455,7 @@ static func _add_wilds(l: LevelLayout, groups: Dictionary, hf: HeightField) -> v
 ## The shrine: the forest pushing back in. Vines on the walls, roots, litter and rubble.
 static func _add_overgrowth(l: LevelLayout, add: Callable) -> void:
 	var bare := GroundCover.bare_cells(l)
+	var shafts: Array = [] if l.open_sky else ShrineLook.shaft_cells(l)
 	for row in l.depth:
 		for col in l.width:
 			var c := l.cell_at(col, row)
@@ -463,6 +474,13 @@ static func _add_overgrowth(l: LevelLayout, add: Callable) -> void:
 				if rng.randf() < 0.22:
 					add.call(["roots", "fern", "pebbles", "grass"][rng.randi() % 4],
 							_stand(rng, centre + dir * l.cell * 0.4 + Vector3.UP * 0.05, rng.randf_range(0.7, 1.2)), GroundCover.NEAR_RANGE)
+			if shafts.has(Vector2i(col, row)):
+				# Things grow where the moon gets in.
+				for i in 5:
+					var a := TAU * (float(i) + rng.randf() * 0.6) / 5.0
+					add.call(["grass", "fern", "grass", "leaves"][rng.randi() % 4],
+							_stand(rng, centre + Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(0.25, 1.1) + Vector3.UP * 0.06,
+							rng.randf_range(0.7, 1.15)), GroundCover.NEAR_RANGE)
 			if rng.randf() < 0.12:
 				add.call("leaves", _stand(rng, centre + Vector3.UP * 0.05, 1.0), GroundCover.NEAR_RANGE)
 
@@ -487,6 +505,9 @@ static func _add_shrine_wall_faces(l: LevelLayout, groups: Dictionary, col: int,
 		# The panel's thin axis is Z: turn it to face `out`.
 		var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(Vector3(kx, ky, kz))
 		_group_add_mesh(groups, "shrine_wall", wall, Transform3D(basis, centre + out * (half - 0.24)))
+		# The stone block behind each panel casts the wall's shadow.
+		groups["shrine_wall"]["chunk"] = float(CHUNK) * l.cell
+		groups["shrine_wall"]["shadow"] = false
 
 
 ## True when the walkable cells around wall (col, row) (8 neighbours) stand at two or more
@@ -580,12 +601,10 @@ static func _add_abyss(l: LevelLayout, geometry: Node3D, look: GroundLook) -> vo
 		rm.flip_faces = true
 		roof.mesh = rm
 		roof.position = centre + Vector3(0, Kit.WALL_HEIGHT + 0.8, 0)
-		var rmat := StandardMaterial3D.new()
-		rmat.albedo_color = Color("#2a2a30")
-		rmat.cull_mode = BaseMaterial3D.CULL_BACK
-		roof.material_override = rmat
+		roof.material_override = ShrineLook.roof_material(Moods.of(l))
 		roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.add_child(roof)
+		ShrineLook.add_shafts(l, geometry)
 
 
 ## Floor slab at its height plus a pillar down to 0 when raised.
@@ -599,7 +618,8 @@ static func _add_floor_like(
 static func _add_pillar(groups: Dictionary, fh: int, centre: Vector3, _size: float) -> void:
 	if fh <= 0:
 		return
-	var basis := Basis.IDENTITY.scaled(Vector3(1.0, float(fh) - 0.02, 1.0))
+	# Its top stays under the lowest dip of the jittered floor, or it would show through in lines.
+	var basis := Basis.IDENTITY.scaled(Vector3(1.0, float(fh) - FLOOR_JITTER * 2.0, 1.0))
 	_group_add(groups, "pillar", "pillar_h%d" % fh, Transform3D(basis, centre))
 
 
@@ -974,12 +994,14 @@ static func _add_kubo(n: Node3D, fp: float) -> void:
 	walls.name = "Walls"
 	n.add_child(walls)
 	n.add_child(_box_mesh(Vector3(fp, 0.12, fp), Vector3(0, deck, 0), HUT_WALL.darkened(0.35)))
+	# Stilts, bands and steps are one mesh: a village of loose sticks is a lot of draw calls.
+	var bamboo := MeshPen.new()
 	var half := fp * 0.45
 	for x: float in [-half, half]:
 		for z: float in [-half, half]:
-			n.add_child(_box_mesh(Vector3(0.13, deck + tall, 0.13), Vector3(x, (deck + tall) * 0.5, z), Color("#9a8a52")))
+			bamboo.box(Vector3(x, (deck + tall) * 0.5, z), Vector3(0.13, deck + tall, 0.13), Color.WHITE)
 	for k in 3:
-		n.add_child(_box_mesh(Vector3(fp * 0.9 + 0.03, 0.05, fp * 0.9 + 0.03), Vector3(0, deck + 0.4 + 0.45 * k, 0), Color("#9a8a52")))
+		bamboo.box(Vector3(0, deck + 0.4 + 0.45 * k, 0), Vector3(fp * 0.9 + 0.03, 0.05, fp * 0.9 + 0.03), Color.WHITE)
 	var front := fp * 0.45 + 0.02
 	var door := _box_mesh(Vector3(0.6, 1.2, 0.04), Vector3(-fp * 0.16, deck + 0.62, front), Color("#1b1410"))
 	door.name = "Door"
@@ -989,7 +1011,11 @@ static func _add_kubo(n: Node3D, fp: float) -> void:
 	pane.material_override = Toon.material(LANTERN_FLAME, false, LANTERN_FLAME.darkened(0.25))
 	n.add_child(pane)
 	for k in 3:
-		n.add_child(_box_mesh(Vector3(0.6, 0.06, 0.14), Vector3(-fp * 0.16, 0.14 + 0.17 * k, front + 0.42 - 0.13 * k), Color("#9a8a52")))
+		bamboo.box(Vector3(-fp * 0.16, 0.14 + 0.17 * k, front + 0.42 - 0.13 * k), Vector3(0.6, 0.06, 0.14), Color.WHITE)
+	var frame := MeshInstance3D.new()
+	frame.name = "Bamboo"
+	frame.mesh = bamboo.commit(Toon.material(Color("#9a8a52")))
+	n.add_child(frame)
 
 
 ## A hut's nipa roof: a 4-sided thatch pyramid overhanging the walls by HUT_OVERHANG.

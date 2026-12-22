@@ -45,7 +45,7 @@ enemies, items, affixes, shop, quests, dialogue, rigs). Game rules are pure scri
 Run the tests:
 
 ```bash
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit,res://tests/integration -gexit
+./tools/test.sh
 ```
 
 Smoke-run every scene headless (fails on any script error):

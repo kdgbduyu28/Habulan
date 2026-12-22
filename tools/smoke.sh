@@ -51,8 +51,9 @@ SCENES=(
 # On Linux (CI) this also keeps user:// itself away from any real save.
 export XDG_DATA_HOME="$(mktemp -d)"
 
-failed=0
-for entry in "${SCENES[@]}"; do
+# Runs one entry; prints ok/FAIL and returns 1 on a hit.
+run_one() {
+  local entry="$1" scene args name log hits
   scene="${entry%%|*}"
   args="${entry#*|}"
   name="$(basename "$scene" .tscn)${args:+-${args#--}}"
@@ -64,12 +65,26 @@ for entry in "${SCENES[@]}"; do
     hits="$(printf '%s\n' "$hits" | grep -vE "$ALLOW_ERRORS" || true)"
   fi
   if [[ -n "$hits" ]]; then
-    echo "FAIL  $name"
-    printf '%s\n' "$hits" | awk '!seen[$0]++' | head -20
-    failed=1
-  else
-    echo "ok    $name"
+    printf 'FAIL  %s\n%s\n' "$name" "$(printf '%s\n' "$hits" | awk '!seen[$0]++' | head -20)"
+    return 1
   fi
+  echo "ok    $name"
+}
+
+# The scenes don't share anything on disk, so a few run at once (SMOKE_JOBS, default 4).
+JOBS="${SMOKE_JOBS:-4}"
+failed=0
+pids=()
+for entry in "${SCENES[@]}"; do
+  if (( ${#pids[@]} >= JOBS )); then
+    wait "${pids[0]}" || failed=1
+    pids=("${pids[@]:1}")
+  fi
+  run_one "$entry" &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
 done
 
 exit $failed

@@ -65,9 +65,9 @@ void fragment() {
 	vec3 mx = normalize(cross(m, vec3(0.0, 1.0, 0.0)));
 	vec3 my = cross(mx, m);
 	vec2 muv = vec2(dot(d - m, mx), dot(d - m, my)) / moon_size;
-	float seas = smoothstep(0.5, 0.62, vnoise(muv * 1.9 + 11.0));
+	float seas = smoothstep(0.52, 0.6, vnoise(muv * 3.4 + 11.0));
 	float disc = smoothstep(moon_size, moon_size * 0.96, md);
-	col = mix(col, moon_color * (1.0 - 0.16 * seas), disc);
+	col = mix(col, moon_color * (1.0 - 0.11 * seas), disc);
 
 	// Clouds: two flat tones, lit where they pass near the moon.
 	vec2 cp = d.xz / (up + 0.16) * 1.1 + vec2(TIME * 0.006, TIME * 0.0025);
