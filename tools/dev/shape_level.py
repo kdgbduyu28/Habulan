@@ -53,6 +53,34 @@ PLANS = {
         ("lm_fire", "campfire", 0, 30, 31), ("lm_anito_rim", "anito", 1, 71, 5)]},
     "1-D": {"mood": "shrine", "pillars": 7, "landmarks": []},
     "1-B": {"mood": "blood_moon", "open_sky": True, "landmarks": []},
+    # World 2 (tools/dev/make_world2.py writes the unshaped levels).
+    "2-1": {"mood": "burrow", "carve": 0.55, "grow": 0.4, "islands": 5, "landmarks": [
+        ("lm_acorn", "acorn", 1, 6, 31), ("lm_shroom", "giant_mushroom", 1, 14, 38),
+        ("lm_slipper", "slipper", 3, 30, 33), ("lm_spool", "spool", 2, 37, 39),
+        ("lm_match", "matchbox", 2, 26, 39), ("lm_button", "button", 0, 27, 29),
+        ("lm_spoon", "spoon", 2, 33, 12), ("lm_acorn_b", "acorn", 1, 55, 9),
+        ("lm_spool_b", "spool", 2, 53, 35), ("lm_crystal", "crystals", 1, 62, 31),
+        ("lm_match_b", "matchbox", 2, 74, 34), ("lm_button_b", "button", 0, 79, 30)]},
+    "2-2": {"mood": "mushroom", "carve": 0.55, "grow": 0.4, "islands": 7, "landmarks": [
+        ("lm_sh_a", "giant_mushroom", 2, 7, 40), ("lm_sh_b", "giant_mushroom", 3, 26, 34),
+        ("lm_sh_c", "giant_mushroom", 2, 38, 38), ("lm_sh_d", "giant_mushroom", 3, 31, 16),
+        ("lm_sh_e", "giant_mushroom", 2, 56, 18), ("lm_sh_f", "giant_mushroom", 3, 59, 36),
+        ("lm_sh_g", "giant_mushroom", 2, 79, 34), ("lm_acorn", "acorn", 1, 22, 41),
+        ("lm_button", "button", 0, 40, 20), ("lm_crystal", "crystals", 1, 66, 40)]},
+    "2-3": {"mood": "burrow", "carve": 0.45, "grow": 0.35, "islands": 4, "landmarks": [
+        ("lm_acorn", "acorn", 1, 6, 21), ("lm_shroom", "giant_mushroom", 2, 17, 32),
+        ("lm_spool", "spool", 2, 24, 5), ("lm_match", "matchbox", 2, 18, 42),
+        ("lm_slipper", "slipper", 3, 72, 34), ("lm_crystal", "crystals", 1, 57, 11),
+        ("lm_spoon", "spoon", 2, 78, 40), ("lm_button", "button", 0, 27, 30),
+        ("lm_fire", "campfire", 0, 25, 25)]},
+    "2-4": {"mood": "crystal", "carve": 0.55, "grow": 0.4, "islands": 6, "landmarks": [
+        ("lm_cr_a", "crystals", 2, 6, 22), ("lm_cr_b", "crystals", 2, 20, 28),
+        ("lm_cr_c", "crystals", 2, 30, 22), ("lm_cr_d", "crystals", 3, 24, 42),
+        ("lm_cr_e", "crystals", 2, 48, 18), ("lm_cr_f", "crystals", 2, 46, 40),
+        ("lm_cr_g", "crystals", 2, 58, 34), ("lm_shroom", "giant_mushroom", 1, 24, 9),
+        ("lm_cr_h", "crystals", 2, 56, 7), ("lm_acorn", "acorn", 1, 31, 31)]},
+    "2-D": {"mood": "workshop", "pillars": 4, "landmarks": []},
+    "2-B": {"mood": "workshop", "landmarks": []},
 }
 
 
@@ -94,6 +122,14 @@ class Shaper:
                 for y in range(size):
                     self.near |= self._ring(c + x, r + y, k)
                     self.keep |= self._ring(c + x, r + y, 2)
+            if isinstance(m.get("to"), list):  # bounce and lift landings; a roller's whole run
+                (c2, r2) = m["to"]
+                run = [(c2, r2)]
+                if m["type"] == "roller":
+                    run = [(x, y) for x in range(min(c, c2), max(c, c2) + 1) for y in range(min(r, r2), max(r, r2) + 1)]
+                for x, y in run:
+                    self.near |= self._ring(x, y, 1)
+                    self.keep |= self._ring(x, y, 2)
             for cell in m.get("cells", []):
                 self.near |= self._ring(cell[0], cell[1], 1)
                 self.keep |= self._ring(cell[0], cell[1], 2)

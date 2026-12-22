@@ -17,6 +17,7 @@ const KILL_SPEED := {"totoy": 1.0, "nene": 1.15, "teks": 1.1}
 const PUZZLE_TYPES: PackedStringArray = ["switch", "plate", "block", "lever", "brazier"]
 const TARGETS := {
 	"1-1": [8, 12], "1-2": [8, 12], "1-3": [8, 12], "1-4": [8, 12], "1-D": [8, 12], "1-B": [3, 5],
+	"2-1": [8, 12], "2-2": [8, 12], "2-3": [10, 15], "2-4": [10, 15], "2-D": [8, 12], "2-B": [3, 5],
 }
 
 

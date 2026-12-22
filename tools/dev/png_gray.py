@@ -33,7 +33,8 @@ MAX_M = 8.0
 SLOPE = 1.2
 NOISE_M = 1.5
 NOISE_STEP = 4  # cells between value-noise lattice points
-SOLID = {"hut", "balete", "well", "kalesa", "anito", "ruin"}  # LevelLayout.SOLID_DECOR
+SOLID = {"hut", "balete", "well", "kalesa", "anito", "ruin", "giant_mushroom", "crystals", "acorn", "slipper",
+         "matchbox", "spool", "spoon", "stall", "duwende_house", "music_box", "gears"}  # LevelLayout.SOLID_DECOR
 WALKABLE = {"floor", "ramp", "ladder", "crawl", "bridge"}
 
 
