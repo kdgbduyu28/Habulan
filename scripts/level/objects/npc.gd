@@ -12,7 +12,8 @@ const LAYER_INTERACT := 32
 const LAYER_WORLD := 1
 const BUSY_RADIUS := 8.0
 ## Enemy states that refuse a talk (melee windup/attack, a bat's or the Aswang's dive and screech).
-const BUSY_STATES: PackedStringArray = ["windup", "attack", "dive", "screech"]
+const BUSY_STATES: PackedStringArray = ["windup", "attack", "dive", "screech",
+		"wind_sweep", "sweep", "wind_slam", "slam", "wind_gears", "pulse"]
 
 var marker_id := ""
 var npc_id := ""
@@ -21,6 +22,9 @@ var dialogue := ""
 var offers: PackedStringArray = PackedStringArray()
 var claims: PackedStringArray = PackedStringArray()
 var tao_stall := false
+## What a quest brings to this villager (`receives`) and that quest (`receives_quest`).
+var receives := ""
+var receives_quest := ""
 
 var _figure: Figure = null
 var _label: Label3D = null
@@ -34,6 +38,8 @@ func setup(m: Dictionary) -> void:
 	offers = _ids(m.get("offers", []))
 	claims = _ids(m.get("claims", []))
 	tao_stall = bool(m.get("tao_stall", false))
+	receives = str(m.get("receives", ""))
+	receives_quest = str(m.get("receives_quest", ""))
 	rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
 	add_to_group("interactable")
 	add_to_group("npc")
@@ -66,7 +72,12 @@ func setup(m: Dictionary) -> void:
 	# or with an unknown one, the placeholder in the marker's `color` stands in.
 	var color := Db.hex_color(str(m.get("color", "#8a7a5a")), Color("#8a7a5a"))
 	var look := str(m.get("look", ""))
-	if look != "" and not Db.look(look).is_empty():
+	if bool(m.get("duwende", false)):
+		var folk := DuwendeLook.new()
+		folk.name = "Look"
+		_figure.setup_empty(0.95).add_child(folk)
+		folk.dress(m)
+	elif look != "" and not Db.look(look).is_empty():
 		_figure.setup_model(look, 1.05, color)
 	else:
 		_figure.setup(color, 1.05)

@@ -32,11 +32,11 @@ func setup(l: LevelLayout, mood: Dictionary, follow: Node3D) -> void:
 	var low := Display.profile() == "low"
 	var flies := int(mood.get("fireflies", 0))
 	if flies > 0:
-		_around.add_child(_particles("Fireflies", flies, Color("#d8ff8a"), 0.09, 0.35))
+		_around.add_child(_particles("Fireflies", flies, Color(str(mood.get("motes", "#d8ff8a"))), 0.09, 0.35))
 	var leaves := int(mood.get("leaves", 0))
 	if leaves > 0:
 		_around.add_child(_falling_leaves(leaves))
-	if not low and l.theme == "forest":
+	if not low and (l.theme == "forest" or l.theme == "burrow"):
 		_around.add_child(_puffs(Moods.color(mood, "fog").lightened(0.25)))
 	if l.theme == "forest":
 		_place_birds(l)

@@ -17,7 +17,7 @@ const OBJECTIVE_REACH := 3.0
 const ELITE_RANGE := 12.0
 const DEFAULT_FLAG_TEXT := "A shortcut opened"
 ## Enemy brains Level can spawn (spirit_nest and bosses come from their own markers).
-const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged", "boss_aswang"]
+const SPAWNABLE: PackedStringArray = ["melee", "flier", "ranged", "boss_aswang", "beetle", "brute", "decoy", "boss_king"]
 
 var layout: LevelLayout = null
 var world: Node3D = null
@@ -200,6 +200,10 @@ func _skip_used_markers(root: Node3D, save: SaveGame) -> void:
 			var tid := (obj as Trap).marker_id
 			if taken.has(tid) or Campaign.is_taken(save, layout.id, tid):
 				(obj as Trap).set_disarmed()
+		elif obj is ToolPickup and taken.has((obj as ToolPickup).marker_id):
+			(obj as ToolPickup).set_taken()
+		elif obj is Glowbug and (taken.has((obj as Glowbug).marker_id) or Campaign.is_taken(save, layout.id, (obj as Glowbug).marker_id)):
+			(obj as Glowbug).set_caught()
 
 
 ## A resumed run: its extras and time, the hero at the record's checkpoint (lit) with the
@@ -427,6 +431,14 @@ func _new_enemy(brain: String) -> Enemy:
 			return Wisp.new()
 		"boss_aswang":
 			return Aswang.new()
+		"beetle":
+			return CrystalBeetle.new()
+		"brute":
+			return TunnelBrute.new()
+		"decoy":
+			return DecoySpirit.new()
+		"boss_king":
+			return DuwendeKing.new()
 		_:
 			return Enemy.new()
 
@@ -456,6 +468,8 @@ func _wire_puzzles() -> void:
 		var pair: Array = link
 		var src: Variant = by_id.get(str(pair[0]))
 		var dst: Variant = by_id.get(str(pair[1]))
+		if dst is CrystalLift and src is Node and (src as Node).has_method("is_active"):
+			(dst as CrystalLift).add_source(src as Node)
 		if dst is Gate and src is Node and (src as Node).has_method("is_active"):
 			(dst as Gate).add_source(src as Node)
 	# Shortcuts: a gate whose save flag is set starts open (a replay's short walk). A gate that
@@ -627,6 +641,43 @@ func trap_disarmed(t: Trap) -> void:
 	_toast("Trap disarmed")
 
 
+## A tool or lift crystal was picked up: kept for a resumed run (its links do the rest).
+func collect_tool(t: ToolPickup) -> void:
+	if result == null or t == null:
+		return
+	result.mark_taken(t.marker_id)
+	Audio.sfx("pickup")
+	_toast("Got: %s" % t.display_name)
+
+
+func catch_glowbug(b: Glowbug) -> void:
+	if result == null or b == null:
+		return
+	result.mark_taken(b.marker_id)
+	result.add_opened(b.marker_id)
+	result.add_interact(b.target)
+	Audio.sfx("pickup", 1.3)
+	_quest_event({"type": "interact", "target": b.target, "count": 1})
+	_toast("Caught a glowbug")
+
+
+## Through a root tunnel: out at the other end behind a quick blink of dark.
+func use_tunnel(t: RootTunnel) -> void:
+	if hero == null or t == null or _dying or cleared or hero.state == Hero.State.DEAD:
+		return
+	hero._release_kit_holds()
+	hero.velocity = Vector3.ZERO
+	hero.global_position = t.exit_pos + Vector3.UP * SPAWN_LIFT
+	hero.last_ground_y = t.exit_pos.y
+	hero.last_safe = t.exit_pos
+	lock_on.release()
+	follow_cam.snap()
+	Audio.sfx("dodge", 0.7)
+	if _fade != null:
+		_fade.color.a = 1.0
+		create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
+
+
 ## In-level quest progress goes to the save at once (persisted), so talking to the NPC in
 ## the same run can pay it out.
 func _quest_event(ev: Dictionary) -> void:
@@ -682,6 +733,14 @@ func _after_talk(npc: Npc) -> void:
 			if not r.is_empty():
 				Audio.sfx("quest_done")
 				lines.append("Quest complete: %s  %s" % [str(QuestBook.def(q).get("title", q)), reward_text(r)])
+		# Carrying something for this villager (Npc.receives): handing it over is the quest.
+		if npc.receives != "" and not npc.receives_quest.is_empty():
+			var rs := QuestBook.state(s, npc.receives_quest)
+			if bool(rs.get("accepted", false)) and not bool(rs.get("done", false)):
+				if result != null:
+					result.add_interact(npc.receives)
+				_quest_event({"type": "interact", "target": npc.receives, "count": 1})
+				lines.append("Delivered: %s" % npc.receives.capitalize())
 		if not lines.is_empty():
 			var g := get_node_or_null("/root/Game")
 			if g != null and g.has_method("persist"):
@@ -772,7 +831,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	var def := Db.enemy(e.kind)
 	result.add_kill(e.kind, int(def.get("xp", 1)))
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(e.global_position))
-	if e is Aswang:
+	if LayoutValidator.BOSS_KINDS.has(e.kind):
 		release_boss_rewards()
 
 
@@ -810,8 +869,8 @@ func boss_rewards_held() -> bool:
 func _on_nest_changed(on: bool, nest: SpiritNest) -> void:
 	if not on or result == null or not is_instance_valid(nest):
 		return
-	var def := Db.enemy("spirit_nest")
-	result.add_kill("spirit_nest", int(def.get("xp", LevelResult.NEST_XP)))
+	var def := Db.enemy(nest.kind)
+	result.add_kill(nest.kind, int(def.get("xp", LevelResult.NEST_XP)))
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(nest.global_position))
 
 
@@ -1100,7 +1159,7 @@ func _tick_boss_bar() -> void:
 		if obj is SpiritNest:
 			var n := obj as SpiritNest
 			if n.is_alive() and n.rules != null and n.rules.started:
-				hud.show_boss("Spirit nest", n)
+				hud.show_boss(str(Db.enemy(n.kind).get("name", "Spirit nest")), n)
 				return
 
 
@@ -1226,7 +1285,7 @@ func _handle_input_actions() -> void:
 
 ## Water is a fall-out, the same as void: one heart and back to safe ground.
 func _on_water(body: Node3D) -> void:
-	if body == hero and hero != null and not _dying and not cleared:
+	if body == hero and hero != null and hero.state != Hero.State.RIDE and not _dying and not cleared:
 		_fall_out()
 
 

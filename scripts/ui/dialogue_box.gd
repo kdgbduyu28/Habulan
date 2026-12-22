@@ -13,7 +13,8 @@ const PORTRAIT := 290.0
 const LISTENER := 190.0
 ## Brush colour of each speaker's name tag (heroes: UiKit.HERO_BRUSH).
 const TAGS := {"tao": "blue", "lola_ines": "pink", "mang_tonyo": "green", "aling_rosa": "red",
-		"aswang": "red"}
+		"aswang": "red", "kisap": "blue", "tanglaw": "green", "apo_nuno": "gold", "mang_pukpok": "red",
+		"aling_luya": "pink", "lolo_butil": "blue", "tingting": "green", "duwende_king": "red"}
 
 var _lines: Array = []
 var _i := 0

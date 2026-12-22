@@ -20,6 +20,8 @@ static func state_for(hero: Hero) -> String:
 			return "climb"
 		Hero.State.PUSH:
 			return "push"
+		Hero.State.RIDE:
+			return "jump"
 	var k: Node = hero.kit
 	if k != null and is_instance_valid(k):
 		if k.has_method("is_guarding") and bool(k.call("is_guarding")):

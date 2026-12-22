@@ -8,6 +8,7 @@ const KEEP_CLEAR: PackedStringArray = [
 	"start", "checkpoint", "exit", "block", "plate", "gate", "barrier", "brazier", "torch", "switch",
 	"lever", "extra", "seed_spot", "nest", "chest", "heart", "folklore", "key_item", "quest_item",
 	"trap", "secret", "npc", "spirit_lantern_post", "campfire", "bangka", "hint",
+	"bounce", "tool", "lift", "root_tunnel", "button",
 ]
 ## Distance (m) at which small plants stop drawing.
 const NEAR_RANGE := 34.0
@@ -34,6 +35,13 @@ static func bare_cells(l: LevelLayout) -> Dictionary:
 	for type in KEEP_CLEAR:
 		for m in l.markers_of(type):
 			out[LayoutValidator.cell_of(m)] = true
+	# Where a bounce lands, a lift arrives, belts run and gears roll.
+	for type in ["bounce", "lift", "roller"]:
+		for m in l.markers_of(type):
+			out[LayoutValidator.to_cell(m)] = true
+	for m in l.markers_of("conveyor"):
+		for c in LayoutValidator.marker_cells(m):
+			out[c] = true
 	return out
 
 

@@ -25,6 +25,7 @@ const RAMP_STEPS := 5
 var marker_id := ""
 ## For the HUD lock bar ("kind" names no enemies.json entry; max_hp is read instead).
 var kind := "spirit_nest"
+var body_color := COLOR
 var hp := 150
 var max_hp := 150
 var rules: NestRules = null
@@ -56,10 +57,10 @@ func setup(m: Dictionary) -> void:
 	sph.radius = DOME_RADIUS
 	cs.shape = sph
 	add_child(cs)
-	_look = NestLook.new()
+	_look = _make_look()
 	_look.name = "Look"
 	add_child(_look)
-	_look.build({"color": COLOR.to_html(false), "brain": "nest"}, DOME_RADIUS * 1.6)
+	_look.build({"color": body_color.to_html(false), "brain": "nest"}, DOME_RADIUS * 1.6)
 	_dome = _look.heart()
 	_eyes = _look.eyes()
 	_ring = MeshInstance3D.new()
@@ -75,6 +76,10 @@ func setup(m: Dictionary) -> void:
 	_hurtbox = LevelBuilder.make_hurtbox(self, Vector3(DOME_RADIUS * 2.0 + 0.6, 1.8, DOME_RADIUS * 2.0 + 0.6), Vector3(0, 0.9, 0))
 	add_child(_hurtbox)
 	add_to_group("lockable")
+
+
+func _make_look() -> NestLook:
+	return NestLook.new()
 
 
 ## The code-built body (EnemyLook contract: body() holds every mesh).
@@ -209,11 +214,11 @@ func _update_look() -> void:
 		-2:
 			_dome.material_override = Toon.material(Color.WHITE, true, Color.WHITE)
 		-1:
-			_dome.material_override = Toon.material(COLOR, true, COLOR * 0.6)
+			_dome.material_override = Toon.material(body_color, true, body_color * 0.6)
 		0:
-			_dome.material_override = Toon.material(COLOR.lightened(0.2), true, EYE * 0.15)
+			_dome.material_override = Toon.material(body_color.lightened(0.2), true, EYE * 0.15)
 		_:
-			_dome.material_override = Toon.material(COLOR, true, EYE * (float(step) / RAMP_STEPS))
+			_dome.material_override = Toon.material(body_color, true, EYE * (float(step) / RAMP_STEPS))
 	var eye_glow := EYE if step == -1 else EYE * 0.4
 	for eye in _eyes:
 		eye.material_override = Toon.material(EYE, false, eye_glow)

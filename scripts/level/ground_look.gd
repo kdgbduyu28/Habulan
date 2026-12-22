@@ -23,6 +23,9 @@ static func make(l: LevelLayout, mood: Dictionary) -> GroundLook:
 	g.ground.set_shader_parameter("mask_size", metres)
 	for key in ["grass_a", "grass_b", "dirt"]:
 		g.ground.set_shader_parameter(key, Moods.color(mood, key))
+	for key in ["litter", "mud", "rock_a", "rock_b"]:
+		if mood.has(key):
+			g.ground.set_shader_parameter(key, Moods.color(mood, key))
 	g.hills = g.ground.duplicate() as ShaderMaterial
 	g.hills.set_shader_parameter("flatten", 0.35)
 	g.water = ShaderMaterial.new()

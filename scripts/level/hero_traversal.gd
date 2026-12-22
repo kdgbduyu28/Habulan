@@ -267,6 +267,33 @@ func _leave_ladder(next: Hero.State = Hero.State.IDLE) -> void:
 	hero.state = next
 
 
+# --- rides (bounce mushrooms and the crystal lift) ---------------------------------------------
+
+
+## Carries the hero along `path` (t 0..1 -> world position) for `seconds`, safe from harm, and
+## sets them down at `land` (the floor there). False when they can't be carried now.
+func start_ride(path: Callable, seconds: float, land: Vector3) -> bool:
+	if hero.state in [Hero.State.DEAD, Hero.State.RIDE, Hero.State.LEDGE, Hero.State.LADDER] or not hero.is_inside_tree():
+		return false
+	hero._release_kit_holds()
+	hero._kill_tween()
+	hero.state = Hero.State.RIDE
+	hero.velocity = Vector3.ZERO
+	hero._iframes = seconds + 0.2
+	var flat := land - hero.global_position
+	if Vector2(flat.x, flat.z).length() > 0.2:
+		hero.facing = atan2(-flat.x, -flat.z)
+		hero.rotation.y = hero.facing
+	hero._tween = hero.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	hero._tween.tween_method(func(t: float) -> void: hero.global_position = path.call(t), 0.0, 1.0, maxf(seconds, 0.05))
+	hero._tween.finished.connect(func() -> void:
+		if hero.state == Hero.State.RIDE:
+			hero.velocity = Vector3.ZERO
+			hero.last_ground_y = land.y
+			hero.state = Hero.State.IDLE)
+	return true
+
+
 # --- dodge --------------------------------------------------------------------------------------
 
 

@@ -1,14 +1,14 @@
 class_name Moods
 extends RefCounted
-## The time of night a level is set in: sky, light, fog and ground colours, and which ambient
+## The time of night (or the part of the underground) a level is set in: sky, light, fog and ground colours, and which ambient
 ## life and sounds go with it. A level names one with its `mood` key.
 ##
 ## `moon_yaw` / `light_yaw` are degrees clockwise from north (-Z), so 90 is east. The light
 ## does not come from the drawn moon: a moon in front of the player would leave everything they
 ## look at in shadow, so the key light is turned to the side.
 
-const NAMES: PackedStringArray = ["dusk", "river_mist", "deep_night", "blood_moon", "shrine"]
-const THEME_DEFAULT := {"forest": "deep_night", "shrine": "shrine"}
+const NAMES: PackedStringArray = ["dusk", "river_mist", "deep_night", "blood_moon", "shrine", "burrow", "mushroom", "crystal", "workshop"]
+const THEME_DEFAULT := {"forest": "deep_night", "shrine": "shrine", "burrow": "burrow"}
 
 const MOODS := {
 	"dusk": {
@@ -60,6 +60,50 @@ const MOODS := {
 		"grass_a": "#2f3f3a", "grass_b": "#3c4e42", "dirt": "#5a5450", "tint": "#d8e0ff",
 		"deep": "#101c34", "shallow": "#284058", "foam": "#a8c0d8",
 		"fireflies": 6, "leaves": 0, "eyes": 0, "dead": 0.3, "beds": {"wind": 0.6},
+	},
+	"burrow": {
+		"moon_yaw": 0.0, "moon_up": -60.0, "moon_size": 0.01, "stars": 0.0, "cover": 0.3,
+		"volcano_yaw": 180.0, "zenith": "#170f0c", "mid": "#2c1c14", "horizon": "#5c3c26", "mountain": "#2a1a12",
+		"cloud": "#38251a", "moon": "#2c1c14", "light": "#ffd6a0", "light_energy": 1.15, "light_yaw": 215.0,
+		"light_up": 52.0, "ambient": "#7a5f58", "ambient_energy": 1.2, "fog": "#52361f", "fog_begin": 16.0,
+		"fog_end": 70.0, "grass_a": "#4a4a2c", "grass_b": "#62592f", "dirt": "#9a7348", "litter": "#3e2c1e",
+		"mud": "#33251c", "rock_a": "#6a4c36", "rock_b": "#4a3426", "tint": "#fff0dc", "deep": "#1c2a30",
+		"shallow": "#3f5a58", "foam": "#e0cba0", "fireflies": 26, "motes": "#ffcf7a", "leaves": 5,
+		"eyes": 0, "dead": 0.0, "beds": {"wind": 0.3}, "trees": ["root_pillar", "root_pillar", "shroom_tall", "root_bend", "shroom_fat"], "under": ["fern", "roots", "mushrooms", "pebbles", "bush"],
+		"floor": ["grass", "grass", "pebbles", "leaves", "mushrooms"],
+	},
+	"mushroom": {
+		"moon_yaw": 0.0, "moon_up": -60.0, "moon_size": 0.01, "stars": 0.0, "cover": 0.3,
+		"volcano_yaw": 180.0, "zenith": "#08161c", "mid": "#10323a", "horizon": "#2f7a74", "mountain": "#0f2c34",
+		"cloud": "#164248", "moon": "#10323a", "light": "#c8fff0", "light_energy": 1.05, "light_yaw": 230.0,
+		"light_up": 50.0, "ambient": "#3f7a80", "ambient_energy": 1.25, "fog": "#22605e", "fog_begin": 15.0,
+		"fog_end": 72.0, "grass_a": "#24504a", "grass_b": "#35705a", "dirt": "#6d6a58", "litter": "#2c3a38",
+		"mud": "#23343a", "rock_a": "#3c5a5e", "rock_b": "#284248", "tint": "#e4fff6", "deep": "#0c3038",
+		"shallow": "#2a7a78", "foam": "#b0ffe8", "fireflies": 50, "motes": "#8affe0", "leaves": 0,
+		"eyes": 0, "dead": 0.0, "beds": {"wind": 0.25, "night": 0.3}, "trees": ["shroom_blue", "shroom_blue", "shroom_tall", "root_pillar", "shroom_fat"], "under": ["mushrooms", "fern", "shroom_fat", "grass_tall", "gabi"],
+		"floor": ["grass", "grass", "mushrooms", "fern", "flowers"],
+	},
+	"crystal": {
+		"moon_yaw": 0.0, "moon_up": -60.0, "moon_size": 0.01, "stars": 0.0, "cover": 0.3,
+		"volcano_yaw": 180.0, "zenith": "#0d0a1e", "mid": "#201840", "horizon": "#4f3f86", "mountain": "#1a1434",
+		"cloud": "#2a2050", "moon": "#201840", "light": "#dccbff", "light_energy": 1.0, "light_yaw": 225.0,
+		"light_up": 52.0, "ambient": "#5f52a0", "ambient_energy": 1.25, "fog": "#382c66", "fog_begin": 14.0,
+		"fog_end": 64.0, "grass_a": "#3a3658", "grass_b": "#494068", "dirt": "#6d5f7a", "litter": "#2a2440",
+		"mud": "#262040", "rock_a": "#5a4c80", "rock_b": "#3a305c", "tint": "#efe6ff", "deep": "#181040",
+		"shallow": "#4a3a90", "foam": "#d8c8ff", "fireflies": 30, "motes": "#cfaaff", "leaves": 0,
+		"eyes": 0, "dead": 0.0, "beds": {"wind": 0.4}, "trees": ["crystal_spire", "crystal_spire", "root_pillar", "crystal_spire", "shroom_blue"], "under": ["crystal_small", "pebbles", "pebbles", "roots"],
+		"floor": ["pebbles", "crystal_small", "pebbles"],
+	},
+	"workshop": {
+		"moon_yaw": 0.0, "moon_up": -60.0, "moon_size": 0.01, "stars": 0.0, "cover": 0.3,
+		"volcano_yaw": 180.0, "zenith": "#140a08", "mid": "#33160e", "horizon": "#7a3a1c", "mountain": "#26120c",
+		"cloud": "#40200f", "moon": "#33160e", "light": "#ffc48a", "light_energy": 1.15, "light_yaw": 215.0,
+		"light_up": 52.0, "ambient": "#7a5550", "ambient_energy": 1.15, "fog": "#4a2414", "fog_begin": 14.0,
+		"fog_end": 62.0, "grass_a": "#4a3a2c", "grass_b": "#584432", "dirt": "#8a6a4c", "litter": "#3a2a20",
+		"mud": "#2c201a", "rock_a": "#6a4a38", "rock_b": "#463024", "tint": "#ffeeda", "deep": "#3a1408",
+		"shallow": "#a0481c", "foam": "#ffd08a", "fireflies": 22, "motes": "#ff9a4a", "leaves": 0,
+		"eyes": 0, "dead": 0.0, "beds": {"wind": 0.45}, "trees": ["root_pillar", "root_bend", "root_pillar", "crystal_spire"], "under": ["scraps", "pebbles", "roots"],
+		"floor": ["pebbles", "scraps", "pebbles"],
 	},
 }
 

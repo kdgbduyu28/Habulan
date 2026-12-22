@@ -225,7 +225,7 @@ static func engaged(n: Object) -> bool:
 
 ## Shadow doubles look exactly like the Aswang; a bar would tell them apart.
 static func can_have_bar(n: Object) -> bool:
-	return not n is ShadowDouble
+	return not n is ShadowDouble and not (n is DecoySpirit and (n as DecoySpirit).is_copy())
 
 
 static func _is_hidden(n: Object) -> bool:

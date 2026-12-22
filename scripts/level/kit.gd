@@ -125,7 +125,7 @@ static func mesh(piece: String, cell: float) -> Mesh:
 		"rock_face":
 			_meshes[key] = Crags.boulder(cell)
 			return _meshes[key]
-		"stone_wall":
+		"stone_wall", "earth_wall":
 			_add_box(st, Vector3(-half, 0.0, -half), Vector3(half, WALL_HEIGHT, half))
 		"pillar":
 			# Unit-height column, scaled in Y per instance to fill from 0 up under a raised floor.

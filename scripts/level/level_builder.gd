@@ -240,10 +240,10 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = 
 			body.free()
 
 
-## The layout's heightmap for a forest level (visual hills), or null: no heightmap, a missing
+## The layout's heightmap for a forest or burrow level (visual hills), or null: no heightmap, a missing
 ## file, or any other theme.
 static func forest_height_field(l: LevelLayout) -> HeightField:
-	if l.theme != "forest":
+	if l.theme != "forest" and l.theme != "burrow":
 		return null
 	return HeightField.load_for(l)
 
@@ -348,6 +348,17 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 		_group_add(groups, "stone_wall", "stone_wall", Transform3D(Basis.IDENTITY, centre))
 		_add_shrine_wall_faces(l, groups, col, row, centre, size)
 		return
+	if l.theme == "burrow" and hf == null:
+		# The workshop: packed earth behind timber.
+		_group_add(groups, "earth_wall", "earth_wall", Transform3D(Basis.IDENTITY, centre))
+		for d in LayoutValidator.NEIGHBOURS:
+			if l.is_walkable(col + d.x, row + d.y):
+				var out := Vector3(float(d.x), 0.0, float(d.y))
+				_group_add_mesh(groups, "timber", BurrowLook.timber(),
+						Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), centre + out * size * 0.5))
+				groups["timber"]["chunk"] = float(CHUNK) * l.cell
+				groups["timber"]["shadow"] = false
+		return
 	if is_cliff(l, col, row):
 		var rng := scatter_rng(l, col, row, 20)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
@@ -357,6 +368,12 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 		return
 	# Full trees only where the player sees them up close, within NEAR_TREES cells of walkable
 	# ground. Deeper forest keeps cheap round crowns, dark shapes in the haze.
+	if l.theme == "burrow":
+		# Deeper in, one big shape every few cells is enough to fill the dark.
+		if near_walkable(l, col, row, NEAR_TREES) or (col * 7 + row * 5) % 11 == 0:
+			for p in BurrowLook.wall_plants(l, col, row, hf):
+				_add_plant(l, groups, str(p[0]), p[1], 0.0 if BurrowLook.BIG.has(str(p[0])) else GroundCover.NEAR_RANGE)
+		return
 	if near_walkable(l, col, row, NEAR_TREES):
 		for p in flora_transforms(l, col, row, hf):
 			_add_plant(l, groups, str(p[0]), p[1], 0.0)
@@ -380,7 +397,7 @@ static func _add_plant(l: LevelLayout, groups: Dictionary, kind: String, t: Tran
 	groups[key]["chunk"] = float(CHUNK) * l.cell
 	groups[key]["reach"] = reach
 	# Tufts and litter cast no shadow: too many, too small.
-	groups[key]["shadow"] = reach <= 0.0 and Flora.TREES.has(kind)
+	groups[key]["shadow"] = reach <= 0.0 and (Flora.TREES.has(kind) or BurrowLook.BIG.has(kind))
 
 
 ## [[Flora kind, Transform3D], ...] for wall cell (col, row): one tall tree and the undergrowth
@@ -439,6 +456,9 @@ static func _add_wilds(l: LevelLayout, groups: Dictionary, hf: HeightField) -> v
 		var rng := scatter_rng(l, int(f.origin.x * 2.0), int(f.origin.z * 2.0), 70)
 		if l.theme == "forest" and rng.randf() < 0.3:
 			add.call("vines", Transform3D(f.basis.orthonormalized(), f.origin + f.basis.orthonormalized().z * 0.2), GroundCover.NEAR_RANGE)
+	if l.theme == "burrow":
+		BurrowLook.scatter(l, dense, add)
+		return
 	if l.theme != "forest":
 		_add_overgrowth(l, add)
 		return
@@ -586,13 +606,25 @@ static func _add_abyss(l: LevelLayout, geometry: Node3D, look: GroundLook) -> vo
 	mist.material_override = look.mist
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	geometry.add_child(mist)
-	if l.theme == "forest" or l.open_sky:
+	if l.theme == "forest" or l.open_sky or (l.theme == "burrow" and l.heightmap != ""):
 		var far := MeshInstance3D.new()
 		far.name = "FarHills"
 		far.mesh = Crags.far_hills(l)
 		far.material_override = look.hills
 		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.add_child(far)
+	if l.theme == "burrow":
+		var weave := MeshInstance3D.new()
+		weave.name = "Roof"
+		var wm := PlaneMesh.new()
+		var spare := 80.0 if l.heightmap != "" else 0.0
+		wm.size = Vector2(w + spare, d + spare)
+		wm.flip_faces = true
+		weave.mesh = wm
+		weave.position = centre + Vector3(0, BurrowLook.CAVE_ROOF if l.heightmap != "" else Kit.WALL_HEIGHT + 0.8, 0)
+		weave.material_override = BurrowLook.roof_material(Moods.of(l))
+		weave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		geometry.add_child(weave)
 	if l.theme == "shrine" and not l.open_sky:
 		var roof := MeshInstance3D.new()
 		roof.name = "Roof"
@@ -684,7 +716,7 @@ static func _multimesh_instance(key: String, group: Dictionary, size: float,
 	var inst := MultiMeshInstance3D.new()
 	inst.name = key
 	inst.multimesh = mm
-	if look != null and piece in ["crag", "rock_face", "pillar", "crawl", "ramp"]:
+	if look != null and piece in ["crag", "rock_face", "pillar", "crawl", "ramp", "earth_wall"]:
 		inst.material_override = look.ground
 		return inst
 	if look != null and piece == "water":
@@ -871,7 +903,9 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 				light.position = Vector3(0, glow_y + 0.05, 0)
 				n.add_child(light)
 			decor.add_child(n)
-		"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting":
+		"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting", \
+		"giant_mushroom", "crystals", "acorn", "slipper", "matchbox", "spool", "spoon", "stall", \
+		"duwende_house", "root_arch", "music_box", "button", "gears":
 			var span := l.cell * float(clampi(int(m.get("size", 1)), 1, 3))
 			var n := Landmarks.build(m, span, Moods.color(Moods.of(l), "tint") if l.theme != "dev" else Color.WHITE)
 			n.name = str(m.id)
@@ -1095,7 +1129,7 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			spot.setup(m, size, fh)
 			return spot
 		"nest":
-			var nest := SpiritNest.new()
+			var nest: SpiritNest = WorkshopCore.new() if str(m.get("kind", "")) == "workshop_core" else SpiritNest.new()
 			nest.setup(m)
 			return nest
 		"chest":
@@ -1122,6 +1156,34 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			var lever := Lever.new()
 			lever.setup(m)
 			return lever
+		"bounce":
+			var cap := BounceCap.new()
+			cap.setup(l, m)
+			return cap
+		"tool":
+			var tool := ToolPickup.new()
+			tool.setup(m)
+			return tool
+		"lift":
+			var lift := CrystalLift.new()
+			lift.setup(l, m)
+			return lift
+		"conveyor":
+			var belt := Conveyor.new()
+			belt.setup(l, m, pos)
+			return belt
+		"roller":
+			var roller := GearRoller.new()
+			roller.setup(l, m)
+			return roller
+		"glowbug":
+			var bug := Glowbug.new()
+			bug.setup(l, m)
+			return bug
+		"root_tunnel":
+			var tunnel := RootTunnel.new()
+			tunnel.setup(l, m)
+			return tunnel
 		"heart", "folklore", "secret", "key_item":
 			var pk := Pickup.new()
 			pk.setup_marker(m)

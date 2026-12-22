@@ -9,7 +9,7 @@ signal lid_returned
 ## A dodge started (LockOn lets go of its target).
 signal dodged
 
-enum State { IDLE, MOVE, AIR, LEDGE, LADDER, PUSH, DODGE, ACT, HURT, DEAD }
+enum State { IDLE, MOVE, AIR, LEDGE, LADDER, PUSH, DODGE, ACT, HURT, DEAD, RIDE }
 
 const GRAVITY := 24.0
 const JUMP_VELOCITY := 8.0
@@ -58,6 +58,8 @@ var last_safe := Vector3.ZERO
 ## Feet y when last on the floor; an air ledge grab can never reach beyond this ground.
 var last_ground_y := 0.0
 var facing := 0.0
+## What a conveyor under the feet adds this frame (m/s); it sets it again every frame.
+var drift := Vector3.ZERO
 var invulnerable := false
 ## Ward salt (a quick item): hits it still absorbs, while ward_time lasts.
 var ward_hits := 0
@@ -291,7 +293,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	if taken > 0:
 		var lv := _level()
 		if lv != null:
-			var dive := info is HitInfo and (info as HitInfo).attacker is Aswang
+			var dive := info is HitInfo and ((info as HitInfo).attacker is Aswang or (info as HitInfo).attacker is DuwendeKing)
 			lv.shake(Feedback.DIVE_SHAKE if dive else Feedback.HURT_SHAKE)
 			lv.hurt_flash()
 	if taken > 0 and bool(SaveGame.setting("vibration", true)) \
@@ -376,8 +378,12 @@ func _physics_process(delta: float) -> void:
 				_enter(State.IDLE)
 		State.PUSH:
 			traversal.tick_push(delta)
+		State.RIDE:
+			_animate()  # start_ride's tween moves the body
+			return
 		_:
 			_free_move(delta, inp)
+	drift = Vector3.ZERO
 	if is_on_floor():
 		last_ground_y = global_position.y
 	traversal.update_safe(delta)
@@ -502,7 +508,12 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		floor_snap_length = 0.3
 
 	_update_facing(delta, wish)
-	move_and_slide()
+	if drift != Vector3.ZERO and is_on_floor():
+		velocity += drift
+		move_and_slide()
+		velocity -= drift
+	else:
+		move_and_slide()
 
 	if state != State.ACT:
 		if not is_on_floor():

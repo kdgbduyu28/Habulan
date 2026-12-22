@@ -130,8 +130,9 @@ static func mesh(kind: String, tint := Color.WHITE) -> ArrayMesh:
 				pen.tube([Vector3(0, 0.12, 0), d * 0.5 + s + Vector3(0, 0.1, 0), d * 1.15 + Vector3(0, -0.05, 0)],
 						0.12, 0.03, 4, BARK)
 		_:
-			return null
-	var out := pen.commit(material(tint, 0.9 if kind == "mushrooms" else 0.0))
+			if not BurrowLook.draw(pen, rng, kind):
+				return null
+	var out := pen.commit(material(tint, 0.9 if kind == "mushrooms" else float(BurrowLook.GLOW.get(kind, 0.0))))
 	_meshes[key] = out
 	return out
 

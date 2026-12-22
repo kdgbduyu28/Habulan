@@ -5,7 +5,7 @@ extends RefCounted
 
 const NEAR := 13.0
 ## The states that announce an attack ("screech" is the Aswang's dive tell).
-const TELLS: PackedStringArray = ["windup", "screech"]
+const TELLS: PackedStringArray = ["windup", "screech", "wind_sweep", "wind_slam", "wind_gears", "pulse"]
 const SIDE := 54.0
 const TOP := 120.0
 const BOTTOM := 70.0

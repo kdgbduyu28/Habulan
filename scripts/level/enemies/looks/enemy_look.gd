@@ -200,7 +200,20 @@ static func for_kind(kind: String, def: Dictionary) -> EnemyLook:
 		"boss_aswang":
 			return AswangLook.new()
 		"nest":
-			return NestLook.new()
+			return CoreLook.new() if kind == "workshop_core" else NestLook.new()
+		"beetle":
+			return BeetleLook.new()
+		"brute":
+			return BruteLook.new()
+		"decoy":
+			return DecoyLook.new()
+		"boss_king":
+			return KingLook.new()
+	match kind:
+		"burrow_mite":
+			return MiteLook.new()
+		"tin_soldier":
+			return SoldierLook.new()
 	if kind.begins_with("root_husk"):
 		return HuskLook.new()
 	return ImpLook.new()

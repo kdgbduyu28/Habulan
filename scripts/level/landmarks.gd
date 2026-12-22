@@ -27,6 +27,17 @@ static func build(m: Dictionary, span: float, tint: Color) -> Node3D:
 			n.add_child(_light(Vector3(0, 1.4, 0) * span / 4.0, Color("#9fe8c8"), 6.5, 0.7))
 		"ruin", "kalesa":
 			mi.scale = Vector3.ONE * (span / 4.0)
+		"giant_mushroom", "crystals", "acorn", "slipper", "matchbox", "spool", "spoon", "stall", "duwende_house", "music_box", "gears":
+			mi.scale = Vector3.ONE * (span / 4.0)
+			match kind:
+				"crystals":
+					n.add_child(_light(Vector3(0, 1.6, 0) * span / 4.0, Color("#b98cff"), 7.0, 1.0))
+				"giant_mushroom":
+					n.add_child(_light(Vector3(0, 3.0, 0) * span / 4.0, Color("#ffb070"), 7.0, 0.8))
+				"duwende_house":
+					n.add_child(_light(Vector3(0, 1.7, 2.0) * span / 4.0, FIRE, 5.0, 0.9))
+				"stall":
+					n.add_child(_light(Vector3(0, 2.2, 1.0) * span / 4.0, FIRE, 4.5, 0.8))
 		"campfire":
 			for i in 3:
 				var flame := LevelBuilder.box_mesh(Vector3(0.24 - 0.06 * i, 0.4 + 0.12 * i, 0.24 - 0.06 * i),
@@ -74,7 +85,9 @@ static func mesh(kind: String, tint: Color) -> ArrayMesh:
 			_bangka(pen)
 		"bunting":
 			_bunting(pen)
-	var out := pen.commit(Flora.material(tint))
+		_:
+			BurrowLook.draw_landmark(pen, rng, kind)
+	var out := pen.commit(Flora.material(tint, 0.7 if kind == "crystals" else 0.0))
 	_meshes[key] = out
 	return out
 
