@@ -22,7 +22,7 @@ var _portrait_slot: TextureRect
 var _listener: TextureRect
 var _tag_slot: Control
 var _count: Label
-var _arrow: Label
+var _arrow: Polygon2D
 var _shown := ""
 var _t := 0.0
 var _text: Label
@@ -73,8 +73,15 @@ func _ready() -> void:
 	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_count)
 	foot.add_child(UiKit.label("Tap to continue", 17, UiKit.MUTED))
-	_arrow = UiKit.label("\u25bc", 22, UiKit.ACCENT)
-	foot.add_child(_arrow)
+	# Drawn, not typed: the font has no arrow, and browsers have no fallback font.
+	_arrow = Polygon2D.new()
+	_arrow.polygon = PackedVector2Array([Vector2(0, 7), Vector2(18, 7), Vector2(9, 21)])
+	_arrow.color = UiKit.ACCENT
+	var arrow_slot := Control.new()
+	arrow_slot.custom_minimum_size = Vector2(18, 24)
+	arrow_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow_slot.add_child(_arrow)
+	foot.add_child(arrow_slot)
 	_portrait_slot = _bottom_art(0.0)
 	_portrait_slot.name = "Speaker"
 	add_child(_portrait_slot)

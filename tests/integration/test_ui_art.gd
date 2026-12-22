@@ -74,3 +74,30 @@ func test_hero_card_chips_switch_hero() -> void:
 	assert_eq(card._art.texture, UiKit.hero_art("teks"))
 	assert_true(((card.chips["teks"] as Button).get_node("Ring") as Panel).visible)
 	assert_false(((card.chips["totoy"] as Button).get_node("Ring") as Panel).visible)
+
+
+## Browsers have no fallback font: a symbol the game font lacks shows as a broken box.
+func test_font_has_every_symbol_the_game_types() -> void:
+	var font := UiKit.font()
+	for dir in ["res://scripts", "res://data"]:
+		_check_glyphs(dir, font)
+	pass_test("all symbols found")
+
+
+func _check_glyphs(dir: String, font: Font) -> void:
+	for d in DirAccess.get_directories_at(dir):
+		_check_glyphs(dir.path_join(d), font)
+	var escape := RegEx.create_from_string("\\\\u([0-9a-fA-F]{4})")
+	for f in DirAccess.get_files_at(dir):
+		if not (f.ends_with(".gd") or f.ends_with(".json")):
+			continue
+		for line in FileAccess.get_file_as_string(dir.path_join(f)).split("\n"):
+			if line.strip_edges().begins_with("#"):
+				continue
+			for m in escape.search_all(line):
+				var code := m.get_string(1).hex_to_int()
+				assert_true(font.has_char(code), "%s: \\u%s is not in the font" % [f, m.get_string(1)])
+			for i in line.length():
+				var c := line.unicode_at(i)
+				if c > 126 and not font.has_char(c):
+					fail_test("%s: '%s' is not in the font" % [f, line[i]])
