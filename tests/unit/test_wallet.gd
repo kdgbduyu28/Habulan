@@ -12,14 +12,14 @@ func test_pay_all_or_nothing() -> void:
 	assert_true(w.pay({"gold": 100, "wood": 3}), "exactly enough")
 	assert_eq(w.gold, 0)
 	assert_eq(w.amount("wood"), 0)
-	assert_false(w.can_afford({"crystal_shards": 1}), "an unknown kind can't be paid")
+	assert_false(w.can_afford({"moon_dust": 1}), "an unknown kind can't be paid")
 
 
 func test_unknown_material_ignored() -> void:
 	var w := Wallet.new()
-	w.add("crystal_shards", 5)
-	assert_false(w.mats.has("crystal_shards"))
-	assert_eq(w.amount("crystal_shards"), 0)
+	w.add("moon_dust", 5)
+	assert_false(w.mats.has("moon_dust"))
+	assert_eq(w.amount("moon_dust"), 0)
 	for m in Wallet.MATERIALS:
 		assert_eq(w.amount(m), 0, m)
 	var r := Wallet.from_dict({"gold": 7, "mats": {"wood": 2, "echo": 9}})

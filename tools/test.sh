@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Runs every GUT test, split over a few Godot processes (TEST_JOBS, default 5), and fails if any
+# Runs every GUT test, split over a few Godot processes (TEST_JOBS, default 8), and fails if any
 # test fails or any script never ran. Each process gets its own HOME, so saves can't collide.
 #   tools/test.sh            all tests
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
-JOBS="${TEST_JOBS:-5}"
+JOBS="${TEST_JOBS:-8}"
 OUT="$(mktemp -d)"
 cd "$ROOT" || exit 1
 # Slowest first, then dealt round, so the parts take about as long as each other.
-files=(tests/integration/test_world1.gd tests/integration/test_immersion.gd
+files=(tests/integration/test_world1.gd tests/integration/test_world2.gd tests/integration/test_world2_objects.gd tests/integration/test_immersion.gd
   tests/integration/test_level_flow.gd tests/integration/test_puzzle_objects.gd)
 for f in tests/integration/test_*.gd tests/unit/test_*.gd; do
   [[ " ${files[*]} " == *" $f "* ]] || files+=("$f")

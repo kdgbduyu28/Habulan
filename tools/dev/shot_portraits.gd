@@ -11,7 +11,15 @@ const PEOPLE := {
 	"mang_tonyo": ["villager_b", 1.05, 0.72, 1.7], "aling_rosa": ["villager_c", 1.05, 0.72, 1.7],
 }
 const ENEMIES: PackedStringArray = ["forest_imp", "root_husk", "root_husk_elite", "shadow_bat",
-	"lantern_wisp", "spirit_nest"]
+	"lantern_wisp", "spirit_nest", "burrow_mite", "crystal_beetle", "decoy_spirit", "tunnel_brute",
+	"tin_soldier", "workshop_core"]
+## Duwende (DuwendeLook.dress keys): the World 2 villagers and their King.
+const DUWENDE := {
+	"kisap": {"color": "#3a78b8", "vest": "#5a4a30"}, "tanglaw": {"color": "#4f9a4a", "vest": "#4a5a3a"},
+	"apo_nuno": {"color": "#d8a93a", "vest": "#6a3a2a", "beard": true}, "mang_pukpok": {"color": "#c8372d", "vest": "#5a4a3a"},
+	"aling_luya": {"color": "#d86a8a", "vest": "#7a4a5a", "bun": true}, "lolo_butil": {"color": "#5a7ab8", "vest": "#4a4a5a", "beard": true},
+	"tingting": {"color": "#5aa84a", "vest": "#8a6a3a"},
+}
 
 
 func _initialize() -> void:
@@ -37,9 +45,20 @@ func _go() -> void:
 		var fig := Figure.new()
 		await _bust(kind, fig, func() -> void:
 			var body := fig.setup_empty(1.0)
-			var look := EnemyLook.for_kind(kind, def)
+			var look = load("res://scripts/level/enemies/looks/enemy_look.gd").for_kind(kind, def)
 			body.add_child(look)
 			look.build(def, Figure.BASE_HEIGHT), 0.0, 0.0)
+	for id in DUWENDE:
+		var fig := Figure.new()
+		await _bust(id, fig, func() -> void:
+			var look = load("res://scripts/level/enemies/looks/duwende_look.gd").new()
+			fig.setup_empty(1.0).add_child(look)
+			look.dress(DUWENDE[id]), 0.76, 1.5)
+	var king := Figure.new()
+	await _bust("duwende_king", king, func() -> void:
+		var look = load("res://scripts/level/enemies/looks/king_look.gd").new()
+		king.setup_empty(1.0).add_child(look)
+		look.build(Db.enemy("duwende_king"), Figure.BASE_HEIGHT), 0.72, 1.9)
 	quit()
 
 

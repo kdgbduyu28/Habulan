@@ -33,7 +33,8 @@ func test_world1_cards_and_coming_soon() -> void:
 	var m := _map()
 	assert_eq(m.world_count(), 6, "six world panels")
 	assert_eq(m.world_status(1), "open")
-	for w in range(2, 7):
+	assert_ne(m.world_status(2), "coming_soon", "World 2 is built")
+	for w in range(3, 7):
 		assert_eq(m.world_status(w), "coming_soon", "world %d is coming soon" % w)
 	var ids := ["1-1", "1-2", "1-3", "1-4", "1-D", "1-B"]
 	for id in ids:

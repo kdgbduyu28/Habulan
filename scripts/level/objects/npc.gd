@@ -22,6 +22,7 @@ var dialogue := ""
 var offers: PackedStringArray = PackedStringArray()
 var claims: PackedStringArray = PackedStringArray()
 var tao_stall := false
+var is_sign := false
 ## What a quest brings to this villager (`receives`) and that quest (`receives_quest`).
 var receives := ""
 var receives_quest := ""
@@ -72,7 +73,14 @@ func setup(m: Dictionary) -> void:
 	# or with an unknown one, the placeholder in the marker's `color` stands in.
 	var color := Db.hex_color(str(m.get("color", "#8a7a5a")), Color("#8a7a5a"))
 	var look := str(m.get("look", ""))
-	if bool(m.get("duwende", false)):
+	is_sign = bool(m.get("sign", false))
+	if is_sign:  # something to read, not someone
+		var board := _figure.setup_empty(0.95)
+		board.add_child(LevelBuilder.box_mesh(Vector3(0.1, 0.8, 0.1), Vector3(0, 0.4, 0), Color("#5a3d28")))
+		board.add_child(LevelBuilder.box_mesh(Vector3(0.8, 0.5, 0.06), Vector3(0, 0.85, -0.06), Color("#8a6442")))
+		for i in 3:
+			board.add_child(LevelBuilder.box_mesh(Vector3(0.5 - 0.1 * float(i), 0.04, 0.02), Vector3(0, 0.98 - 0.12 * float(i), -0.1), Color("#2a1c14")))
+	elif bool(m.get("duwende", false)):
 		var folk := DuwendeLook.new()
 		folk.name = "Look"
 		_figure.setup_empty(0.95).add_child(folk)
@@ -134,7 +142,7 @@ func prompt_enabled() -> bool:
 func interact(hero: Hero) -> void:
 	if not can_talk():
 		return
-	if hero != null and is_instance_valid(hero) and is_inside_tree():
+	if not is_sign and hero != null and is_instance_valid(hero) and is_inside_tree():
 		var d := hero.global_position - global_position
 		d.y = 0.0
 		if d.length() > 0.05:

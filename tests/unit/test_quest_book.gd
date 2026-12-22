@@ -31,10 +31,10 @@ func test_data_shape() -> void:
 		assert_true(q.has(id), id)
 	for id in q:
 		assert_lt(int(q[id].reward.get("gold", 0)), 150, "%s reward under 150 gold" % id)
-	assert_eq(Db.folklore().size(), 3)
+	assert_eq(Db.folklore().size(), 7)
 	for kind in Db.enemies():
 		assert_ne(str(Db.enemy(kind).get("lore", "")), "", "%s has lore" % kind)
-	assert_eq(Db.enemies().size(), 7)
+	assert_eq(Db.enemies().size(), 14)
 
 
 func test_main_chain_auto_accepts_next() -> void:

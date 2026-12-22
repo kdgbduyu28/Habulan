@@ -13,7 +13,7 @@ const CARD_SIZE := Vector2(236, 226)
 const DEV_CARD_HEIGHT := 80.0
 const SLOT := 26
 ## Each world whose boss has a drawing (UiKit.portrait_texture). The White Lady is the multo.
-const BOSS_ART := {1: "aswang", 2: "duwende", 3: "tikbalang", 4: "kapre", 5: "multo"}
+const BOSS_ART := {1: "aswang", 2: "duwende_king", 3: "tikbalang", 4: "kapre", 5: "multo"}
 
 var save: SaveGame
 ## The dev rooms strip (set it before setup).

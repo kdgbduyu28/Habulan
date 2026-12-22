@@ -14,7 +14,7 @@ func _spawn(id: String) -> Node3D:
 	var def := Db.enemy(id)
 	match str(def.get("brain", "melee")):
 		"nest":
-			var n := SpiritNest.new()
+			var n: SpiritNest = WorkshopCore.new() if id == "workshop_core" else SpiritNest.new()
 			n.setup({"id": "nest", "waves": []})
 			add_child_autofree(n)
 			return n
@@ -34,6 +34,15 @@ func _spawn(id: String) -> Node3D:
 			add_child_autofree(a)
 			return a
 	var e := Enemy.new()
+	match str(def.get("brain", "melee")):
+		"beetle":
+			e = CrystalBeetle.new()
+		"brute":
+			e = TunnelBrute.new()
+		"decoy":
+			e = DecoySpirit.new()
+		"boss_king":
+			e = DuwendeKing.new()
 	e.setup(id)
 	add_child_autofree(e)
 	return e

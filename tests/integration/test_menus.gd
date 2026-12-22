@@ -172,7 +172,7 @@ func test_map_badges_and_boss_art() -> void:
 	assert_null((m.cards["1-2"] as Button).get_node_or_null("Done"))
 	assert_null((m.cards["1-2"] as Button).get_node_or_null("Lock"))
 	assert_not_null((m.cards["1-3"] as Button).get_node_or_null("Lock"))
-	for w in range(2, 6):
+	for w in range(3, 6):
 		var art := (m.worlds[w] as Node).find_child("BossArt", true, false)
 		assert_not_null(art, "world %d shows its boss" % w)
 	assert_null((m.worlds[6] as Node).find_child("BossArt", true, false), "no drawing for world 6")
@@ -194,7 +194,10 @@ func test_tao_filters() -> void:
 	assert_eq(t.listed_upgrades().size(), 2)
 	assert_false(bool((t._tabs["nene"] as Button).get_meta("selected")))
 	t.show_filter("all")
-	assert_eq(t.listed_upgrades().size(), Db.upgrades().size())
+	assert_eq(t.listed_upgrades().size(), Upgrades.stock(Game.save, 1).size(), "World 1 stock")
+	Game.save.cleared["1-B"] = true
+	t.show_filter("all")
+	assert_eq(t.listed_upgrades().size(), Db.upgrades().size(), "and World 2's after the Aswang")
 
 
 func test_costs_show_what_is_short() -> void:

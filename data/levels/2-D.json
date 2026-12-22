@@ -69,7 +69,7 @@
 		{"id": "cp1", "type": "checkpoint", "at": [23, 43]},
 		{"id": "obj_1", "type": "objective", "order": 1, "text": "Open the workshop with the key", "at": [23, 42]},
 		{"id": "entry_gate", "type": "gate", "requires_item": "workshop_key", "at": [23, 41]},
-		{"id": "note", "type": "npc", "npc_id": "workshop_note", "name": "Scratched note", "dialogue": "npc_workshop_note", "duwende": true, "color": "#7a7a86", "vest": "#4a4a52", "facing": 90, "at": [20, 43]},
+		{"id": "note", "type": "npc", "npc_id": "workshop_note", "name": "Scratched note", "dialogue": "npc_workshop_note", "sign": true, "facing": 90, "at": [20, 43]},
 		{"id": "soldier_1", "type": "enemy", "kind": "tin_soldier", "at": [19, 36]},
 		{"id": "soldier_2", "type": "enemy", "kind": "tin_soldier", "at": [28, 36]},
 		{"id": "soldier_3", "type": "enemy", "kind": "tin_soldier", "at": [24, 35]},

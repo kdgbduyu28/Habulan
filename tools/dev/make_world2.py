@@ -383,7 +383,7 @@ def level_2_d():
     m.room(19, 42, 27, 46); m.room(23, 41, 23, 41); m.room(15, 33, 32, 40)
     m.add("start", (23, 45), "start", facing=0); m.add("checkpoint", (23, 43), "cp1")
     m.goal("Open the workshop with the key", (23, 42)); m.add("gate", (23, 41), "entry_gate", requires_item="workshop_key")
-    m.add("npc", (20, 43), "note", npc_id="workshop_note", name="Scratched note", dialogue="npc_workshop_note", duwende=True, color="#7a7a86", vest="#4a4a52", facing=90)
+    m.add("npc", (20, 43), "note", npc_id="workshop_note", name="Scratched note", dialogue="npc_workshop_note", sign=True, facing=90)
     g = m.foe("tin_soldier", (19, 36), (28, 36), (24, 35)) + m.foe("lantern_wisp", (30, 34)) + m.foe("burrow_mite", (17, 38))
     m.add("encounter", (23, 40), "hall_fight", enemies=g, gates=["hall_door"]); m.goal("Clear the belt hall", (23, 36))
     m.add("conveyor", (16, 37), "belt_w", cells=[[x, 37] for x in range(16, 23)], dir="w", speed=2.2)

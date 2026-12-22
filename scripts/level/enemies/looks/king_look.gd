@@ -40,11 +40,11 @@ func _build(def: Dictionary) -> void:
 ## Arm poses: [right arm degrees, hammer degrees, body lean degrees].
 const POSES := {
 	"rest": [Vector3(-20, 0, 10), Vector3(-15, 0, 0), 0.0],
-	"side": [Vector3(-70, 80, 0), Vector3(-60, 0, 0), 0.0],
-	"sweep": [Vector3(-80, -80, 0), Vector3(-80, 0, 0), 0.0],
-	"over": [Vector3(-185, 0, 10), Vector3(-10, 0, 0), 14.0],
+	"side": [Vector3(-70, -80, 0), Vector3(-20, 0, 0), 0.0],
+	"sweep": [Vector3(-80, 80, 0), Vector3(-10, 0, 0), 0.0],
+	"over": [Vector3(-185, 0, 10), Vector3(210, 0, 0), 14.0],
 	"down": [Vector3(-55, 0, 5), Vector3(-75, 0, 0), -24.0],
-	"charge": [Vector3(-150, 0, 40), Vector3(0, 0, 0), 6.0],
+	"charge": [Vector3(-150, 0, 40), Vector3(130, 0, 0), 6.0],
 }
 
 

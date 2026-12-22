@@ -26,7 +26,8 @@ func _build(_def: Dictionary) -> void:
 		var pen := MeshPen.new()
 		BurrowLook.gear(pen, Vector3.ZERO, 0.28, 0.1, 9, brass)
 		var mi := MeshInstance3D.new()
-		mi.mesh = pen.commit(Flora.material(Color.WHITE))
+		mi.mesh = pen.commit(null)
+		mi.material_override = Toon.material(brass)
 		cog.add_child(mi)
 		_cogs.append(mi)
 	for i in 3:

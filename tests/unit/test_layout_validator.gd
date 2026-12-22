@@ -276,7 +276,7 @@ func test_hidden_until_boss_needs_aswang() -> void:
 			{"id": "late", "type": "exit", "hidden_until_boss": true, "at": [4, 1]},
 			{"id": "h", "type": "heart", "hidden_until_boss": true, "at": [3, 1]}])
 	var errs := LayoutValidator.validate(l)
-	assert_true(_has_error(errs, "exit 'late' is hidden_until_boss but the level has no aswang"))
+	assert_true(_has_error(errs, "exit 'late' is hidden_until_boss but the level has no boss"))
 	assert_true(_has_error(errs, "heart 'h' is hidden_until_boss"))
 
 

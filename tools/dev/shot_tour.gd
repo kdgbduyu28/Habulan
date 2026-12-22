@@ -22,7 +22,8 @@ func _go() -> void:
 		elif a.begins_with("--at="):
 			stops.append(a.substr(5).split(","))
 	var game := root.get_node("Game")
-	for k in ["intro_1_1", "pre_boss", "intro_1_2", "intro_1_3", "intro_1_4", "intro_1_d"]:
+	for k in ["intro_1_1", "pre_boss", "intro_1_2", "intro_1_3", "intro_1_4", "intro_1_d", "intro_2_1", "intro_2_2", "intro_2_3",
+			"intro_2_4", "intro_2_d", "pre_boss_2"]:
 		game.save.seen[k] = true
 	var id: String = game.level_id
 	var lvl = load("res://scenes/level.tscn").instantiate()

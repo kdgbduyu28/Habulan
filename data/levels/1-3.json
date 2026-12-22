@@ -182,7 +182,7 @@
 		{"id": "lm_balete_s", "type": "balete", "size": 2, "facing": 18, "at": [38, 25]},
 		{"id": "tun_a", "type": "root_tunnel", "to": "tun_b", "facing": 0, "at": [40, 13]},
 		{"id": "tun_b", "type": "root_tunnel", "to": "tun_a", "facing": 0, "at": [53, 7]},
-		{"id": "sec_tunnel", "type": "chest", "secret": true, "contents": {"gold": 70, "crystal_shards": 2}, "at": [55, 8]},
+		{"id": "sec_tunnel", "type": "chest", "contents": {"gold": 70, "crystal_shards": 2}, "at": [55, 8]},
 		{"id": "tun_lamp", "type": "lantern", "lit": true, "at": [56, 9]}
 	],
 	"links": [["post_west", "gate_exit"], ["post_east", "gate_exit"], ["post_north", "gate_exit"], ["lev_totoy", "gate_totoy"], ["sw_nene", "gate_nene"], ["winch_rav", "rb_1"], ["winch_rav", "rb_2"], ["winch_rav", "rb_3"], ["winch_rav", "rb_4"], ["winch_rav", "rb_5"]]
