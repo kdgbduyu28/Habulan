@@ -1,9 +1,9 @@
 class_name WorldMap
 extends VBoxContainer
-## The world map (START ADVENTURE): six world panels in a horizontal scroll. World 1 is open:
-## its 6 level cards show a picture of the level, its name, a done tick and one slot per hero
+## The world map (START ADVENTURE): six world panels in a horizontal scroll. An open world's
+## 6 level cards each show a picture of the level, its name, a done tick and one slot per hero
 ## extra (filled in the hero's colour when found, else empty with the hero's initial); a card
-## that can't be played yet is dark, with a lock. Worlds 2–6 show their name, their boss's
+## that can't be played yet is dark, with a lock. Closed worlds show their name, their boss's
 ## darkened drawing and "Coming soon". Debug builds have a "Dev rooms" strip under World 1. Tapping an open card builds a
 ## LevelPanel and emits `level_requested` (the lobby shows it in a panel).
 
@@ -12,8 +12,8 @@ signal level_requested(panel: LevelPanel)
 const CARD_SIZE := Vector2(236, 226)
 const DEV_CARD_HEIGHT := 80.0
 const SLOT := 26
-## Closed worlds whose boss has a drawing (UiKit.portrait_texture). The White Lady is the multo.
-const BOSS_ART := {2: "duwende", 3: "tikbalang", 4: "kapre", 5: "multo"}
+## Each world whose boss has a drawing (UiKit.portrait_texture). The White Lady is the multo.
+const BOSS_ART := {1: "aswang", 2: "duwende", 3: "tikbalang", 4: "kapre", 5: "multo"}
 
 var save: SaveGame
 ## The dev rooms strip (set it before setup).
@@ -217,7 +217,7 @@ func _card(id: String, height := CARD_SIZE.y) -> Button:
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
 	b.add_child(art)
 	if str(info.kind) == "boss":
-		_add_boss_face(b, open)
+		_add_boss_face(b, open, str(BOSS_ART.get(int(Campaign.find(id).get("world", 1)), "")))
 	var foot := ColorRect.new()
 	foot.color = Color(UiKit.INK, 0.82)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -288,8 +288,8 @@ func _badge(icon: String, node_name: String, at: Vector2, size_px: int) -> Contr
 
 
 ## The boss level's card shows who waits there.
-func _add_boss_face(b: Button, open: bool) -> void:
-	var tex := UiKit.portrait_texture("aswang")
+func _add_boss_face(b: Button, open: bool, boss: String) -> void:
+	var tex := UiKit.portrait_texture(boss)
 	if tex == null:
 		return
 	var r := TextureRect.new()

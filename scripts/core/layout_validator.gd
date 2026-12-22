@@ -5,6 +5,7 @@ extends RefCounted
 const MUST_BE_WALKABLE: PackedStringArray = [
 	"start", "checkpoint", "enemy", "block", "exit", "chest", "heart", "folklore",
 	"npc", "quest_item", "trap", "secret", "key_item", "encounter",
+	"bounce", "tool", "lift", "roller", "glowbug", "root_tunnel",
 ]
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
@@ -12,7 +13,13 @@ const NEIGHBOURS: Array[Vector2i] = [
 ## Marker types that may start a link (anything with is_active() in the level).
 const SOURCE_TYPES: PackedStringArray = [
 	"switch", "plate", "brazier", "seed_spot", "nest", "barrier", "spirit_lantern_post", "lever",
+	"tool",
 ]
+## Boss kinds whose death releases `hidden_until_boss` markers.
+const BOSS_KINDS: PackedStringArray = ["aswang", "duwende_king"]
+## The furthest (cells, Euclidean) and highest (levels) a bounce mushroom throws.
+const BOUNCE_REACH := 7.0
+const BOUNCE_RISE := 5
 
 ## How close (cells, Chebyshev) a hint must be to its puzzle.
 const HINT_RANGE := 3
@@ -39,6 +46,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 	_check_source_cells(l, out)
 	_check_boss_rewards(l, out)
 	_check_hints(l, out)
+	_check_travel(l, out)
 	for link in l.links:
 		var known := true
 		for end in (link as Array):
@@ -50,7 +58,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 	if starts.size() == 1:
 		var s: Vector2i = _cell_of(starts[0])
 		if s.x >= 0 and l.is_walkable(s.x, s.y):
-			var seen: Dictionary = reachable(l, s, trail_overrides(l))
+			var seen: Dictionary = reachable(l, s, trail_overrides(l), PuzzleSolver.hops(l, {}, {"all": true}))
 			for m in exits:
 				var e: Vector2i = _cell_of(m)
 				if e.x >= 0 and l.is_walkable(e.x, e.y) and not seen.has(e):
@@ -60,6 +68,63 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 				_check_heroes(l, exits, out)
 				_check_lantern_routes(l, exits, out)
 				_check_main_path(l, exits, out)
+				_check_tunnels(l, out)
+	return out
+
+
+## Bounce mushrooms and lifts land on a walkable `to` cell a bounce can reach; belts and rollers
+## stay on walkable cells; a root tunnel's `to` names another tunnel that leads back.
+static func _check_travel(l: LevelLayout, out: PackedStringArray) -> void:
+	for type in ["bounce", "lift", "roller"]:
+		for m in l.markers_of(type):
+			var mid := str((m as Dictionary).get("id", ""))
+			var from := _cell_of(m)
+			var to := to_cell(m)
+			if from.x < 0 or to.x < 0 or not l.is_walkable(to.x, to.y):
+				out.append("%s '%s' needs a walkable `to` cell" % [type, mid])
+				continue
+			var rise := _top_h(l.cell_at(to.x, to.y)) - _top_h(l.cell_at(from.x, from.y))
+			if type == "bounce" and (Vector2(to - from).length() > BOUNCE_REACH or rise > BOUNCE_RISE):
+				out.append("bounce '%s' can't throw that far" % mid)
+			if type == "roller" and (rise != 0 or (from.x != to.x and from.y != to.y)):
+				out.append("roller '%s' must roll straight on level ground" % mid)
+	for m in l.markers_of("conveyor"):
+		for c in marker_cells(m):
+			if not l.is_walkable(c.x, c.y):
+				out.append("conveyor '%s' covers [%d, %d], which isn't walkable" % [str((m as Dictionary).get("id", "")), c.x, c.y])
+	for m in l.markers_of("root_tunnel"):
+		var other := l.marker(str((m as Dictionary).get("to", "")))
+		if str(other.get("type", "")) != "root_tunnel" or str(other.get("to", "")) != str((m as Dictionary).get("id", "")):
+			out.append("root tunnel '%s' has no matching other end" % str((m as Dictionary).get("id", "")))
+
+
+## Every root tunnel leads somewhere real: with the Burrow Charm some hero reaches it.
+static func _check_tunnels(l: LevelLayout, out: PackedStringArray) -> void:
+	var tunnels := l.markers_of("root_tunnel")
+	if tunnels.is_empty():
+		return
+	var solves := _solves(l, {"has_charm": true})
+	for m in tunnels:
+		var ok := false
+		for id in solves:
+			ok = ok or (((solves[id] as Dictionary).solved as Dictionary).reached as Dictionary).has(_cell_of(m))
+		if not ok:
+			out.append("root tunnel '%s' can't be reached with the Burrow Charm" % str((m as Dictionary).get("id", "")))
+
+
+## A marker's `to: [col, row]` as a cell, or (-1, -1).
+static func to_cell(m: Variant) -> Vector2i:
+	return _cell_of({"at": (m as Dictionary).get("to")}) if m is Dictionary else Vector2i(-1, -1)
+
+
+## A marker's `cells` ([[col, row], ...]).
+static func marker_cells(m: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var cells: Variant = m.get("cells", [])
+	if cells is Array:
+		for c in (cells as Array):
+			if c is Array and (c as Array).size() == 2:
+				out.append(Vector2i(int(c[0]), int(c[1])))
 	return out
 
 
@@ -184,19 +249,19 @@ static func _check_source_cells(l: LevelLayout, out: PackedStringArray) -> void:
 						% [type, str((m as Dictionary).get("id", "")), at.x, at.y])
 
 
-## `hidden_until_boss` exits, hearts and key items need a boss (an `aswang` enemy marker)
+## `hidden_until_boss` exits, hearts and key items need a boss (an enemy marker of BOSS_KINDS)
 ## whose death releases them.
 static func _check_boss_rewards(l: LevelLayout, out: PackedStringArray) -> void:
 	var has_boss := false
 	for m in l.markers_of("enemy"):
-		if str((m as Dictionary).get("kind", "")) == "aswang":
+		if BOSS_KINDS.has(str((m as Dictionary).get("kind", ""))):
 			has_boss = true
 	if has_boss:
 		return
 	for type in ["exit", "heart", "key_item"]:
 		for m in l.markers_of(type):
 			if bool((m as Dictionary).get("hidden_until_boss", false)):
-				out.append("%s '%s' is hidden_until_boss but the level has no aswang"
+				out.append("%s '%s' is hidden_until_boss but the level has no boss"
 						% [type, str((m as Dictionary).get("id", ""))])
 
 
@@ -302,14 +367,14 @@ static func _check_encounters(l: LevelLayout, out: PackedStringArray) -> void:
 							% [eid, str(id)])
 
 
-## A link runs from a source marker to a gate.
+## A link runs from a source marker to a gate or a crystal lift.
 static func _check_link_types(l: LevelLayout, link: Array, out: PackedStringArray) -> void:
 	var from_m: Dictionary = l.marker(str(link[0]))
 	var to_m: Dictionary = l.marker(str(link[1]))
 	var to_type := str(to_m.get("type", ""))
 	var from_type := str(from_m.get("type", ""))
-	if to_type != "gate":
-		out.append("link %s must end at a gate, but '%s' is a %s" % [str(link), str(link[1]), to_type])
+	if to_type != "gate" and to_type != "lift":
+		out.append("link %s must end at a gate or lift, but '%s' is a %s" % [str(link), str(link[1]), to_type])
 	if not SOURCE_TYPES.has(from_type):
 		out.append("link %s must start at a source (%s), but '%s' is a %s"
 				% [str(link), ", ".join(SOURCE_TYPES), str(link[0]), from_type])
@@ -359,7 +424,8 @@ static func _check_heroes(l: LevelLayout, exits: Array, out: PackedStringArray) 
 ## Every cell reachable from `from` by 4-neighbour steps over walkable cells. `overrides`
 ## (Vector2i -> cell dict, {} = not walkable) replaces grid cells; PuzzleSolver uses it for
 ## closed gates, unbroken barriers, hidden slabs and grown vines, so both checks share one rule.
-static func reachable(l: LevelLayout, from: Vector2i, overrides: Dictionary = {}) -> Dictionary:
+## `hops` (Vector2i -> [Vector2i]) are longer moves: bounce mushrooms, lifts and root tunnels.
+static func reachable(l: LevelLayout, from: Vector2i, overrides: Dictionary = {}, hops: Dictionary = {}) -> Dictionary:
 	var seen: Dictionary = {}
 	if not _walkable(l, overrides, from):
 		return seen
@@ -369,6 +435,10 @@ static func reachable(l: LevelLayout, from: Vector2i, overrides: Dictionary = {}
 	while head < queue.size():
 		var cur: Vector2i = queue[head]
 		head += 1
+		for far in hops.get(cur, []):
+			if not seen.has(far) and _walkable(l, overrides, far):
+				seen[far] = true
+				queue.append(far)
 		var a: Dictionary = _cell(l, overrides, cur)
 		for d in NEIGHBOURS:
 			var nxt: Vector2i = cur + d

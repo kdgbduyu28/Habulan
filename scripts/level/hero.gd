@@ -369,8 +369,8 @@ func _physics_process(delta: float) -> void:
 			if _state_t <= 0.0:
 				_enter(State.IDLE)
 		State.DODGE:
-			velocity.x = _dodge_dir.x * DODGE_SPEED
-			velocity.z = _dodge_dir.z * DODGE_SPEED
+			velocity.x = _dodge_dir.x * DODGE_SPEED * loadout.dodge_mult
+			velocity.z = _dodge_dir.z * DODGE_SPEED * loadout.dodge_mult
 			_fall_only(delta, -1.0)
 			if _state_t <= 0.0:
 				_enter(State.IDLE)

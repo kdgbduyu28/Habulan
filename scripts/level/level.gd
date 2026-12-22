@@ -750,6 +750,8 @@ static func find_text(kind: String, n: int) -> String:
 			return "+%d metal scraps" % n
 		"spirit_dust":
 			return "+%d spirit dust" % n
+		"crystal_shards":
+			return "+%d crystal shards" % n
 	return "+%d %s" % [n, kind]
 
 

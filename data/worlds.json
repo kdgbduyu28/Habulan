@@ -7,7 +7,14 @@
       {"id": "1-D", "name": "Cursed Forest Shrine", "recommended": 3, "kind": "dungeon"},
       {"id": "1-B", "name": "Aswang", "recommended": 4, "kind": "boss"}
   ]},
-  "2": {"name": "Duwende Village", "boss": "Duwende King", "open": false},
+  "2": {"name": "Duwende Village", "boss": "Duwende King", "open": true, "levels": [
+      {"id": "2-1", "name": "Giant Root Arch", "recommended": 5, "kind": "level"},
+      {"id": "2-2", "name": "Mushroom Field", "recommended": 5, "kind": "level"},
+      {"id": "2-3", "name": "Hidden Market", "recommended": 6, "kind": "level"},
+      {"id": "2-4", "name": "Crystal Burrows", "recommended": 7, "kind": "level"},
+      {"id": "2-D", "name": "Buried Workshop", "recommended": 8, "kind": "dungeon"},
+      {"id": "2-B", "name": "Duwende King", "recommended": 8, "kind": "boss"}
+  ]},
   "3": {"name": "Tikbalang Mountains", "boss": "Tikbalang", "open": false},
   "4": {"name": "Kapre's Territory", "boss": "Kapre", "open": false},
   "5": {"name": "The Forgotten Village", "boss": "White Lady", "open": false},

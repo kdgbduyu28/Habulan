@@ -7,17 +7,23 @@ extends RefCounted
 const PIECES: PackedStringArray = ["floor", "wall", "ramp", "ladder", "crawl", "void", "bridge", "water"]
 ## `bridge` is walkable at its `h`; `water` is not (entering it is a fall-out, like void).
 const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl", "bridge"]
-## Level key `theme`: "dev" (placeholder boxes), "forest" (trees, grass, moonlight) or "shrine"
-## (the forest look with stone walls and a roof).
-const THEMES: PackedStringArray = ["dev", "forest", "shrine"]
+## Level key `theme`: "dev" (placeholder boxes), "forest" (trees, grass, moonlight), "shrine"
+## (the forest look with stone walls and a roof) or "burrow" (World 2: earth, roots, underground).
+const THEMES: PackedStringArray = ["dev", "forest", "shrine", "burrow"]
 ## Decoration markers: built by LevelBuilder, ignored by the validator (beyond being in the grid).
 const DECOR_TYPES: PackedStringArray = [
 	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint",
 	"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting",
+	"giant_mushroom", "crystals", "acorn", "slipper", "matchbox", "spool", "spoon", "stall",
+	"duwende_house", "root_arch", "music_box", "button", "gears",
 ]
 ## Decoration too big to walk through: `size` x `size` cells from `at`, every one a wall cell
 ## (the wall's own collision box is what stops the hero).
-const SOLID_DECOR: PackedStringArray = ["hut", "balete", "well", "kalesa", "anito", "ruin"]
+const SOLID_DECOR: PackedStringArray = [
+	"hut", "balete", "well", "kalesa", "anito", "ruin",
+	"giant_mushroom", "crystals", "acorn", "slipper", "matchbox", "spool", "spoon", "stall",
+	"duwende_house", "music_box", "gears",
+]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 ## Height (m) of a plain wall (Kit.WALL_HEIGHT reads this).
 const WALL_HEIGHT: float = 3.0
@@ -29,8 +35,11 @@ const MARKER_TYPES: PackedStringArray = [
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
 	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint",
 	"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting",
+	"giant_mushroom", "crystals", "acorn", "slipper", "matchbox", "spool", "spoon", "stall",
+	"duwende_house", "root_arch", "music_box", "button", "gears",
 	"npc", "quest_item", "trap", "secret",
 	"spirit_lantern_post", "key_item", "lever", "encounter",
+	"bounce", "tool", "lift", "conveyor", "roller", "glowbug", "root_tunnel",
 ]
 
 var id: String = ""

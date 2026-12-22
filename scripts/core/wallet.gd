@@ -1,8 +1,8 @@
 class_name Wallet
 extends RefCounted
-## Gold plus the World 1 materials. Amounts never go below 0; pay() is all or nothing.
+## Gold plus the materials (crystal shards from World 2). Amounts never go below 0; pay() is all or nothing.
 
-const MATERIALS: PackedStringArray = ["wood", "metal_scraps", "spirit_dust"]
+const MATERIALS: PackedStringArray = ["wood", "metal_scraps", "spirit_dust", "crystal_shards"]
 
 var gold := 0
 var mats := {}

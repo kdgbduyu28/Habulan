@@ -13,9 +13,9 @@ const EXTRA_XP := 25
 const SECRET_XP := 15
 const NEST_XP := 30
 const BOSS_XP := 80
-## Clearing this level always grants this key item (belt and braces against a soft-lock: 1-D's
-## entry gate needs it even if the run somehow skipped the pickup).
-const CLEAR_GRANTS := {"1-4": "shrine_key"}
+## Clearing this level always grants this key item (belt and braces against a soft-lock: 1-D's and
+## 2-D's entry gates need them even if the run somehow skipped the pickup).
+const CLEAR_GRANTS := {"1-4": "shrine_key", "2-4": "workshop_key"}
 
 var level_id := ""
 var hero_id := ""

@@ -3,8 +3,8 @@ extends RefCounted
 ## World map rules over data/worlds.json: which levels are unlocked and playable, the level
 ## cards, their hero-extra slots, and the dev rooms. Pure and static.
 ##
-## Unlocking: the first level of an open world is always open; every other level needs the one
-## before it cleared (so 1-B needs 1-D). A level without data/levels/<id>.json is "Coming soon".
+## Unlocking: 1-1 is always open; every other level needs the one before it cleared (so 1-B needs
+## 1-D, and 2-1 needs 1-B). A level without data/levels/<id>.json is "Coming soon".
 ## The dev rooms are always open and playable and never count as World 1 progress.
 
 const WORLDS := 6
@@ -43,9 +43,15 @@ static func is_unlocked(save: SaveGame, id: String) -> bool:
 		return false
 	var i := int(f.index)
 	if i == 0:
-		return true
+		return int(f.world) == 1 or _world_cleared(save, int(f.world) - 1)
 	var prev: Dictionary = levels(int(f.world))[i - 1]
 	return save.cleared.has(str(prev.get("id", "")))
+
+
+## World `w`'s last level (its boss) is cleared.
+static func _world_cleared(save: SaveGame, w: int) -> bool:
+	var list := levels(w)
+	return not list.is_empty() and save.cleared.has(str((list.back() as Dictionary).get("id", "")))
 
 
 ## The layout file exists.
@@ -101,10 +107,11 @@ static func dev_rooms() -> Array:
 	return Array(Db.DEV_LEVELS)
 
 
-## The first unlocked, playable, uncleared level of World 1 (the map's highlight), else "".
+## The first unlocked, playable, uncleared level (the map's highlight), else "".
 static func next_level(save: SaveGame) -> String:
-	for d in levels(1):
-		var id := str((d as Dictionary).get("id", ""))
-		if is_unlocked(save, id) and is_playable(id) and not save.cleared.has(id):
-			return id
+	for w in range(1, WORLDS + 1):
+		for d in levels(w):
+			var id := str((d as Dictionary).get("id", ""))
+			if is_unlocked(save, id) and is_playable(id) and not save.cleared.has(id):
+				return id
 	return ""

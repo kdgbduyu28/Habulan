@@ -17,7 +17,7 @@ extends RefCounted
 ## `opts`: {has_lantern: bool (default false), without: {hidden marker id: true}}. With
 ## has_lantern every hidden slab is walkable (the Spirit Lantern reveals them all); the
 ## validator's main checks run without it, so lantern routes never count for the exit.
-## `without` drops hidden markers entirely (the "is it on the main path" check). `blocked`
+## `has_charm` opens root tunnels. `without` drops hidden markers entirely (the "is it on the main path" check). `blocked`
 ## ({Vector2i: true}) makes cells unwalkable (the "can the key be skipped" check).
 
 
@@ -48,11 +48,35 @@ static func solve(l: LevelLayout, puzzle: Dictionary, opts: Dictionary = {}) -> 
 	var rounds := 0
 	while true:
 		rounds += 1
-		reached = LayoutValidator.reachable(l, start, _overrides(l, puzzle, active, opts))
+		reached = LayoutValidator.reachable(l, start, _overrides(l, puzzle, active, opts), hops(l, active, opts))
 		var changed := _activate(l, puzzle, reached, active)
 		if not changed or rounds > 512:
 			break
 	return {"reached": reached, "active": active}
+
+
+## Moves longer than a step (Vector2i -> [Vector2i]): every bounce mushroom one way, every powered
+## lift both ways, and root tunnels with `has_charm` (the Burrow Charm). `all` counts every lift.
+static func hops(l: LevelLayout, active: Dictionary, opts: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {}
+	for m in l.markers_of("bounce"):
+		_hop(out, LayoutValidator.cell_of(m), LayoutValidator.to_cell(m))
+	for m in l.markers_of("lift"):
+		if active.has(_id(m)) or bool(opts.get("all", false)):
+			_hop(out, LayoutValidator.cell_of(m), LayoutValidator.to_cell(m))
+			_hop(out, LayoutValidator.to_cell(m), LayoutValidator.cell_of(m))
+	if bool(opts.get("has_charm", false)):
+		for m in l.markers_of("root_tunnel"):
+			_hop(out, LayoutValidator.cell_of(m), LayoutValidator.cell_of(l.marker(str((m as Dictionary).get("to", "")))))
+	return out
+
+
+static func _hop(out: Dictionary, from: Vector2i, to: Vector2i) -> void:
+	if from.x < 0 or to.x < 0:
+		return
+	if not out.has(from):
+		out[from] = []
+	(out[from] as Array).append(to)
 
 
 ## The extra's cell was reached and, if it is hidden, this hero can reveal it (or carries the
@@ -253,8 +277,13 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 		if ok:
 			active[_id(m)] = true
 			changed = true
-	# Gates: open per mode over the sources linked to them.
-	for m in l.markers_of("gate"):
+	# Tools and lift crystals: picked up by walking onto them.
+	for m in l.markers_of("tool"):
+		if not active.has(_id(m)) and reached.has(LayoutValidator.cell_of(m)):
+			active[_id(m)] = true
+			changed = true
+	# Gates and lifts: open per mode over the sources linked to them.
+	for m in l.markers_of("gate") + l.markers_of("lift"):
 		if active.has(_id(m)):
 			continue
 		var states: Array[bool] = []

@@ -379,5 +379,407 @@
    "portrait": "ermitanyo",
    "text": "And if the path forks, look around. The forest still hides a few things worth finding."
   }
+ ],
+ "quest_m7_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The Aswang did not wake alone. Something under the ground has soured, and the small folk have stopped leaving their lights out."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "There is a duwende at the root arch called Kisap. Say \"tabi tabi po\", be polite, and do as you are told. You will feel a little... shorter."
+  }
+ ],
+ "quest_m7_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "So you have seen their front door. Few of us ever do."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The village is past the mushrooms. Walk softly."
+  }
+ ],
+ "quest_m8_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The mushroom field keeps strangers out. Some of what you see there will not be real."
+  }
+ ],
+ "quest_m8_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "You found the market! I traded a button there once. I am still not sure who won."
+  }
+ ],
+ "quest_m9_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The elders will not trust big folk, even small ones. Do them a good turn first."
+  }
+ ],
+ "quest_m9_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Three tools returned, and nothing asked for. They will talk about that for a hundred years."
+  }
+ ],
+ "quest_m10_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The old lift runs on crystal. Without it, no one reaches the workshop."
+  }
+ ],
+ "quest_m10_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "You heard the stones humming? Then the King is angry. Be careful, anak."
+  }
+ ],
+ "quest_m11_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The King was a toymaker, before. Everything in that workshop was built to make children laugh."
+  }
+ ],
+ "quest_m11_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The machines are still. Now there is only the one who built them."
+  }
+ ],
+ "quest_m12_given": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Do not hate him. That crystal on his back whispers. Break it, and see who is left."
+  }
+ ],
+ "quest_m12_claimed": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "The lights are back under the roots. I can see them from here."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Keep the charm close. The small doors know you now, even in our own forest."
+  }
+ ],
+ "intro_2_1": [
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "Hoy! Watch your feet, giants. Tabi tabi po goes both ways!"
+  },
+  {
+   "speaker": "Totoy",
+   "portrait": "totoy",
+   "text": "Did that mushroom just talk?"
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "Behind the mushroom. I am Kisap. Ermitanyo sent word, so hold still. This part tickles."
+  },
+  {
+   "speaker": "Nene",
+   "portrait": "nene",
+   "text": "Everything got big. No. We got small."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "Good, you're quick. Now follow the lamps under the root arch, and keep off the mites."
+  }
+ ],
+ "npc_kisap": [
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "The burrow starts under the big arch. Old roots make good stairs, if your legs are long enough."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "See a fat springy mushroom? Jump on it. It knows where it's throwing you, which is more than I can say for most things down here."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "And beetles are all shell in front. Go round the back."
+  }
+ ],
+ "intro_2_2": [
+  {
+   "speaker": "Boy Teks",
+   "portrait": "teks",
+   "text": "Glowing mushrooms. Either this is magic or I need to lie down."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "Spores. Do not lick anything. There are spirits here that wear other shapes. Only the real one has a shadow."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "The market door is on the far side."
+  }
+ ],
+ "npc_tanglaw": [
+  {
+   "speaker": "Tanglaw",
+   "portrait": "tanglaw",
+   "text": "Stop, stop! Did a glowbug come past? Round, bright, very pleased with itself?"
+  },
+  {
+   "speaker": "Tanglaw",
+   "portrait": "tanglaw",
+   "text": "I left the lamp open for one blink and three of them were gone. They run if you chase them, so corner them."
+  },
+  {
+   "speaker": "Tanglaw",
+   "portrait": "tanglaw",
+   "text": "Catch all three and I'll see you're paid in crystal."
+  }
+ ],
+ "npc_tanglaw_claimed": [
+  {
+   "speaker": "Tanglaw",
+   "portrait": "tanglaw",
+   "text": "All three! Look at them, not one bit sorry."
+  },
+  {
+   "speaker": "Tanglaw",
+   "portrait": "tanglaw",
+   "text": "Here. Fair is fair, and a duwende always pays."
+  }
+ ],
+ "intro_2_3": [
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "The Hidden Market. No big folk have stood here in two hundred years, so don't touch the stalls."
+  },
+  {
+   "speaker": "Apo Nuno",
+   "portrait": "apo_nuno",
+   "text": "Kisap. You brought children."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "I brought help, Apo."
+  },
+  {
+   "speaker": "Apo Nuno",
+   "portrait": "apo_nuno",
+   "text": "Then let them help. The mites have carried off our adze, our saw and our awl. Without them the lift gate stays shut."
+  },
+  {
+   "speaker": "Apo Nuno",
+   "portrait": "apo_nuno",
+   "text": "Bring all three home, and we will talk about trust."
+  }
+ ],
+ "npc_apo_nuno": [
+  {
+   "speaker": "Apo Nuno",
+   "portrait": "apo_nuno",
+   "text": "Three tools: the adze, the saw and the awl. The mites drag shiny things into dark corners."
+  },
+  {
+   "speaker": "Apo Nuno",
+   "portrait": "apo_nuno",
+   "text": "Our King would have made new ones in an afternoon. He does not come out any more. He only builds, and what he builds has teeth."
+  }
+ ],
+ "npc_mang_pukpok": [
+  {
+   "speaker": "Mang Pukpok",
+   "portrait": "mang_pukpok",
+   "text": "A carpenter without a hammer. You know what that makes me? A fellow with opinions about wood."
+  },
+  {
+   "speaker": "Mang Pukpok",
+   "portrait": "mang_pukpok",
+   "text": "The elders' tools matter more, I know. But if you see a hammer in one of those mite chests, it's mine."
+  }
+ ],
+ "npc_mang_pukpok_claimed": [
+  {
+   "speaker": "Mang Pukpok",
+   "portrait": "mang_pukpok",
+   "text": "There's my girl! Not a scratch on her."
+  },
+  {
+   "speaker": "Mang Pukpok",
+   "portrait": "mang_pukpok",
+   "text": "Take these scraps. Good metal, that. I was saving it for something special."
+  }
+ ],
+ "npc_aling_luya": [
+  {
+   "speaker": "Aling Luya",
+   "portrait": "aling_luya",
+   "text": "You have quick legs. Good. Lolo Butil has the shivers and will not walk here, and I cannot leave the pot."
+  },
+  {
+   "speaker": "Aling Luya",
+   "portrait": "aling_luya",
+   "text": "Take him this ginger tonic. He is in the house by the far wall. If he says it tastes bad, tell him that is how he knows it works."
+  }
+ ],
+ "npc_aling_luya_claimed": [
+  {
+   "speaker": "Aling Luya",
+   "portrait": "aling_luya",
+   "text": "He drank all of it? He must really have been ill."
+  },
+  {
+   "speaker": "Aling Luya",
+   "portrait": "aling_luya",
+   "text": "Thank you, children. Here, for your trouble."
+  }
+ ],
+ "npc_lolo_butil": [
+  {
+   "speaker": "Lolo Butil",
+   "portrait": "lolo_butil",
+   "text": "Is that Luya's tonic? I can smell it from here."
+  },
+  {
+   "speaker": "Lolo Butil",
+   "portrait": "lolo_butil",
+   "text": "Hm. Terrible. Tell her it is terrible. And tell her thank you."
+  }
+ ],
+ "npc_tingting": [
+  {
+   "speaker": "Tingting",
+   "portrait": "tingting",
+   "text": "I'm a scout! Well. I will be, when I find my badge. It's an acorn. Every scout has one."
+  },
+  {
+   "speaker": "Tingting",
+   "portrait": "tingting",
+   "text": "I was practising jumps on the high shelves and it fell off. Please don't tell Apo."
+  }
+ ],
+ "npc_tingting_claimed": [
+  {
+   "speaker": "Tingting",
+   "portrait": "tingting",
+   "text": "My badge! You climbed all the way up there?"
+  },
+  {
+   "speaker": "Tingting",
+   "portrait": "tingting",
+   "text": "You're scouts too, then. I made you one."
+  }
+ ],
+ "intro_2_4": [
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "The lift needs three crystals, and the burrows have plenty. They also have a brute."
+  },
+  {
+   "speaker": "Nene",
+   "portrait": "nene",
+   "text": "What kind of brute?"
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "The kind that runs straight at you and cannot turn. Stand near a wall and be somewhere else."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "The King's workshop key is at the top. This is as far as I go."
+  }
+ ],
+ "intro_2_d": [
+  {
+   "speaker": "Boy Teks",
+   "portrait": "teks",
+   "text": "It's all toys. Look: wheels, springs, a music box."
+  },
+  {
+   "speaker": "Totoy",
+   "portrait": "totoy",
+   "text": "Toys with spikes on."
+  },
+  {
+   "speaker": "Nene",
+   "portrait": "nene",
+   "text": "The Core must be driving them. Find it and shut it down."
+  }
+ ],
+ "pre_boss_2": [
+  {
+   "speaker": "Duwende King",
+   "portrait": "duwende_king",
+   "text": "Who let children into my workshop?"
+  },
+  {
+   "speaker": "Duwende King",
+   "portrait": "duwende_king",
+   "text": "Everything I made, they broke. Everything I gave, they lost. So now I build things that cannot be broken."
+  },
+  {
+   "speaker": "Nene",
+   "portrait": "nene",
+   "text": "The crystal on his back. It's humming."
+  },
+  {
+   "speaker": "Duwende King",
+   "portrait": "duwende_king",
+   "text": "Tick, tock, little ones. Mind the hammer!"
+  }
+ ],
+ "after_king": [
+  {
+   "speaker": "Duwende King",
+   "portrait": "duwende_king",
+   "text": "It is quiet. When did it get so quiet?"
+  },
+  {
+   "speaker": "Duwende King",
+   "portrait": "duwende_king",
+   "text": "I was making a music box. For the festival. I only wanted it to be perfect."
+  },
+  {
+   "speaker": "Duwende King",
+   "portrait": "duwende_king",
+   "text": "Take this charm. Every root tunnel will open for you, here and up above. Come back and play."
+  }
+ ],
+ "npc_workshop_note": [
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "I know, I said that was as far as I go. I got curious."
+  },
+  {
+   "speaker": "Kisap",
+   "portrait": "kisap",
+   "text": "That key opens the inner door. Past it, everything moves. Watch the floor belts, and don't argue with the big gears."
+  }
  ]
 }

@@ -7,6 +7,10 @@ extends RefCounted
 const BASE_STAMINA := 100.0
 const BASE_FOCUS := 100.0
 const STORY_TAKEN_MULT := 0.5
+## The Burrow Charm (the Duwende King's reward) once owned: a cheaper, longer dodge for every hero.
+const BURROW_CHARM := "burrow_charm"
+const BURROW_DODGE_COST := -5.0
+const BURROW_DODGE_MULT := 1.25
 const SPELLS: PackedStringArray = ["reveal", "spark", "gust", "ward"]
 
 var hero_id := ""
@@ -21,6 +25,8 @@ var damage_mult := 1.0
 ## Damage taken multiplier: hero x iron charm x difficulty.
 var taken_mult := 1.0
 var dodge_cost := 25.0
+## Dodge speed multiplier (the Burrow Charm).
+var dodge_mult := 1.0
 ## The hero's quick slot item ids, cut to the slot count.
 var quick: Array = []
 
@@ -56,7 +62,9 @@ static func build(save: SaveGame, id: String) -> Loadout:
 			* float((charms.mul as Dictionary).get("damage_taken", 1.0))
 	if str(save.settings.get("difficulty", "normal")) == "story":
 		lo.taken_mult *= STORY_TAKEN_MULT
-	lo.dodge_cost = maxf(0.0, float(ks.get("dodge_cost", 25.0)) + float((charms.add as Dictionary).get("dodge_cost", 0.0)))
+	lo.dodge_cost = maxf(0.0, float(ks.get("dodge_cost", 25.0)) + float((charms.add as Dictionary).get("dodge_cost", 0.0))
+			+ (BURROW_DODGE_COST if save.upgrades.has(BURROW_CHARM) else 0.0))
+	lo.dodge_mult = BURROW_DODGE_MULT if save.upgrades.has(BURROW_CHARM) else 1.0
 	ks["dodge_cost"] = lo.dodge_cost
 	lo.kit_stats = ks
 	var q: Variant = save.quick.get(id, [])
