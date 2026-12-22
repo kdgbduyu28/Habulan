@@ -107,12 +107,29 @@ func test_attacks_play_clips() -> void:
 		_send("attack_light", true)
 		for i in 8:
 			await wait_physics_frames(1)
-			if level.hero.figure.state() == "attack_light":
+			if level.hero.figure.state() == ("shoot" if id == "nene" else "attack_light"):
 				seen = true
 				break
 		_send("attack_light", false)
 		assert_true(seen, "%s's light attack plays its clip" % id)
 		await wait_physics_frames(1)
+
+
+func test_nene_heavy_is_a_kick_and_ends_facing_forward() -> void:
+	await _load("nene")
+	var fig := level.hero.figure
+	level.hero.kit.heavy()
+	assert_eq(fig.state(), "kick")
+	assert_string_contains(fig.clip_for("kick"), "Unarmed_Melee_Attack_Kick")
+	await wait_seconds(0.25)
+	assert_gt(absf(fig.rotation.y), 0.5, "she whirls round")
+	await wait_seconds(0.5)
+	assert_almost_eq(fig.rotation.y, 0.0, 0.001, "and ends facing forward")
+	level.hero.kit.heavy()
+	await wait_seconds(0.15)
+	level.hero._enter(Hero.State.DODGE)
+	await wait_physics_frames(3)
+	assert_almost_eq(fig.rotation.y, 0.0, 0.001, "a dodge cuts the whirl short")
 
 
 func test_kit_props_still_work() -> void:

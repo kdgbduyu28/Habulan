@@ -65,8 +65,8 @@ func test_locked_until_previous_cleared() -> void:
 	assert_eq(WorldMap.status_for({"playable": false, "unlocked": true}), "coming_soon")
 
 
-func test_panel_hero_change_is_used() -> void:
-	Game.select_hero("totoy")
+func test_panel_uses_the_lobby_hero() -> void:
+	Game.select_hero("nene")
 	var m := _map()
 	var got: Array = []
 	m.level_requested.connect(func(p: LevelPanel) -> void: got.append(p))
@@ -74,9 +74,10 @@ func test_panel_hero_change_is_used() -> void:
 	assert_not_null(panel)
 	add_child_autofree(panel)
 	assert_eq(got.size(), 1, "the lobby is asked to show it")
-	assert_eq(panel.hero_id, "totoy", "starts on the lobby's hero")
-	panel.set_hero("nene")
-	assert_eq(Game.save.selected_hero, "nene", "the switch is saved at once")
+	assert_eq(panel.hero_id, "nene", "the lobby's hero")
+	assert_eq(panel.hero_label.text, "Playing as Nene Tirador")
+	var buttons := panel.find_children("*", "Button", true, false)
+	assert_eq(buttons, [panel.play_button], "PLAY is the only button: no second hero choice")
 	panel.press_play()
 	assert_eq(Game.last_scene_request, Game.LEVEL, "PLAY starts the level")
 	assert_eq(Game.level_id, "dev-room")
@@ -84,7 +85,7 @@ func test_panel_hero_change_is_used() -> void:
 	var level := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
 	add_child_autofree(level)
 	await wait_physics_frames(2)
-	assert_eq(level.hero.hero_id, "nene", "the level starts with the panel's hero")
+	assert_eq(level.hero.hero_id, "nene", "the level starts with the lobby's hero")
 	Game.save.seen["intro"] = true
 	var lobby := (load("res://scenes/lobby3d.tscn") as PackedScene).instantiate() as Lobby3D
 	add_child_autofree(lobby)

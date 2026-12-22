@@ -1170,9 +1170,12 @@ func _reset_encounters() -> void:
 				g.hold_open()
 
 
-## Short label for the touch Use button: the target's prompt(), else "Push" or "Use".
+## Short label for the touch Use button: the target's prompt(), else "Use" ("Too heavy" for a
+## block only Totoy can move: the full prompt doesn't fit the button).
 func _interact_label() -> String:
-	return HUD3D.prompt_for(hero.interact_target)
+	if not HUD3D.prompt_enabled_for(hero.interact_target, hero) and hero.interact_target is PushableBlock:
+		return "Too heavy"
+	return HUD3D.prompt_for(hero.interact_target, hero)
 
 
 ## The hero kit's Guard/Aim and Skill labels (HeroKit.button_labels()).

@@ -99,21 +99,24 @@ func tool_dimmed() -> bool:
 			and (_hero.kit as TotoyKit).lid_out()
 
 
-## Interact prompt text for `t`: its prompt(), else "Push" for a block, else "Use".
-static func prompt_for(t: Variant) -> String:
+## Interact prompt text for `t`: its prompt(), else "Use". A block too heavy for `hero` says so.
+static func prompt_for(t: Variant, hero: Hero = null) -> String:
 	if t == null or not is_instance_valid(t):
 		return "Use"
+	if t is PushableBlock and not (t as PushableBlock).can_be_pushed_by(hero):
+		return "Too heavy: Totoy only"
 	if (t as Object).has_method("prompt"):
 		return str((t as Object).call("prompt"))
-	if t is PushableBlock:
-		return "Push"
 	return "Use"
 
 
-## False when the target says its prompt is refused for now (an NPC mid-fight): drawn greyed.
-static func prompt_enabled_for(t: Variant) -> bool:
+## False when the target says its prompt is refused for now (an NPC mid-fight) or is a block too
+## heavy for `hero`: drawn greyed.
+static func prompt_enabled_for(t: Variant, hero: Hero = null) -> bool:
 	if t == null or not is_instance_valid(t):
 		return true
+	if t is PushableBlock:
+		return (t as PushableBlock).can_be_pushed_by(hero)
 	if (t as Object).has_method("prompt_enabled"):
 		return bool((t as Object).call("prompt_enabled"))
 	return true
@@ -416,8 +419,8 @@ func _draw_prompt(size: Vector2) -> void:
 	if _device == "touch" or _hero.interact_target == null:
 		return
 	var key := "A" if _device == "pad" else "E"
-	var what := prompt_for(_hero.interact_target)
-	var col := UiKit.TEXT if prompt_enabled_for(_hero.interact_target) else UiKit.MUTED
+	var what := prompt_for(_hero.interact_target, _hero)
+	var col := UiKit.TEXT if prompt_enabled_for(_hero.interact_target, _hero) else UiKit.MUTED
 	_canvas.draw_string(_font(), Vector2(0, size.y - 70), "[%s]  %s" % [key, what],
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, col)
 

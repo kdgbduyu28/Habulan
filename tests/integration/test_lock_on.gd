@@ -48,6 +48,19 @@ func test_enemy_hidden_then_lit_auto_locks() -> void:
 	assert_eq(lock.target, e, "lit later, it locks on its next wind-up")
 
 
+func test_no_auto_lock_right_after_a_dodge() -> void:
+	var e := _enemy(["enemies", "lockable"])
+	await wait_physics_frames(3)
+	lock._set_target(e)
+	lock._on_hero_dodged()
+	assert_null(lock.target)
+	e.windup_started.emit()
+	assert_null(lock.target, "free to get away")
+	lock._dodge_free = 0.0
+	e.windup_started.emit()
+	assert_eq(lock.target, e, "later it locks again")
+
+
 func test_connects_once() -> void:
 	var e := _enemy(["enemies", "lockable"])
 	await wait_physics_frames(6)

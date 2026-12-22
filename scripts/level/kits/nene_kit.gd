@@ -1,18 +1,16 @@
 class_name NeneKit
 extends HeroKit
-## Nene: jab -> jab -> kick (ComboChain), a spin-kick heavy that hits all around, and a
-## slingshot. Guard/Aim tapped (< TAP_TIME) fires a quick shot at the lock target or straight
-## ahead; held, it enters aim mode (the Hero walks at half speed and faces the camera) and Light
-## fires the current ammo instead of jabbing. Skill cycles the ammo. Nene can't block.
+## Nene: Light fires the slingshot at the lock target or straight ahead, Heavy is a spin kick that
+## hits all around. Guard/Aim tapped (< TAP_TIME) fires the same quick shot; held, it enters aim
+## mode (the Hero walks at half speed and faces the camera) and Light fires along the camera.
+## Skill cycles the ammo. Nene can't block.
 ## The slingshot and pouch are HeroProps; each move plays its Figure clip (HeroAnim shows the
 ## aim pose while aiming).
 
 signal ammo_changed(ammo: String)
 
 const HIT_START := 0.35  ## fraction of a move's time before its hit lands
-const HIT_LENGTH := 0.4  ## fraction of a move's time the hitbox stays open
 const BUFFER_WINDOW := 0.12
-const KNOCK := 2.5
 const TAP_TIME := 0.2
 const SPIN_RADIUS := 1.6
 const SHOT_HAND := Vector3(0.0, 0.9, 0.0)
@@ -22,8 +20,6 @@ var ammo := Cycler.new(PackedStringArray(["pebble", "seed", "resin", "spark"]))
 ## The most recent shot (tests and the HUD read it); may already be freed.
 var last_shot: Projectile = null
 
-var _chain := ComboChain.new()
-var _clock := 0.0
 var _busy_t := 0.0
 var _buffer := ""
 var _last_move := ""
@@ -32,29 +28,17 @@ var _aim_t := 0.0
 var _aiming := false
 var _rearmed := false  # a hold re-asserted after a forced release: never a tap shot
 var _shot_cd := 0.0
+var _shot_queued := false  # Light pressed just before the cooldown ended
 
-var _hitbox: Hitbox = null
-var _fire_in := -1.0
-var _fire_info: HitInfo = null
-var _fire_len := 0.0
 var _spin_in := -1.0
 var _spin_shape := SphereShape3D.new()
+var _whirl: Tween = null
 
 
 
 func setup(p_hero: Hero, p_stats: Dictionary) -> void:
 	super.setup(p_hero, p_stats)
 	_spin_shape.radius = SPIN_RADIUS
-	_hitbox = Hitbox.new()
-	_hitbox.name = "MeleeHitbox"
-	_hitbox.set_team("hero")
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.2, 1.0, 1.0)
-	shape.shape = box
-	_hitbox.add_child(shape)
-	_hitbox.position = Vector3(0.0, 0.8, -1.0)
-	add_child(_hitbox)
 
 
 # --- state ----------------------------------------------------------------------------------
@@ -76,16 +60,19 @@ func current_ammo() -> String:
 	return ammo.current()
 
 
-## Name of the last melee move started: "jab1", "jab2", "kick" or "spin".
+## Name of the last melee move started ("spin").
 func last_move() -> String:
 	return _last_move
 
 
 func _physics_process(delta: float) -> void:
-	_clock += delta
 	_shot_cd = maxf(0.0, _shot_cd - delta)
 	if hero == null:
 		return
+	if _shot_queued and _shot_cd <= 0.0:
+		_shot_queued = false
+		if not _interrupted() and _busy_t <= 0.0:
+			light()
 	if _aim_down:
 		_aim_t += delta
 		if not _aiming and _aim_t >= TAP_TIME:
@@ -93,11 +80,6 @@ func _physics_process(delta: float) -> void:
 	if _busy_t > 0.0 and _interrupted():
 		_cancel_action()
 		return
-	if _fire_in >= 0.0:
-		_fire_in -= delta
-		if _fire_in < 0.0:
-			_hitbox.fire(_fire_info, _fire_len)
-			_fire_in = -1.0
 	if _spin_in >= 0.0:
 		_spin_in -= delta
 		if _spin_in < 0.0:
@@ -119,11 +101,8 @@ func _interrupted() -> bool:
 func _cancel_action() -> void:
 	_busy_t = 0.0
 	_buffer = ""
-	_fire_in = -1.0
-	_fire_info = null
 	_spin_in = -1.0
-	if _hitbox != null:
-		_hitbox.cancel()
+	_stop_whirl()
 
 
 func _run_buffer() -> void:
@@ -148,22 +127,20 @@ func _forward() -> Vector3:
 	return Vector3(-sin(hero.facing), 0.0, -cos(hero.facing))
 
 
-# --- melee ------------------------------------------------------------------------------------
+# --- attacks ----------------------------------------------------------------------------------
 
 
+## Fires the slingshot: along the camera while aiming, else a quick shot. A press in the last
+## BUFFER_WINDOW s of the shot cooldown fires when it ends.
 func light() -> void:
 	if hero == null:
 		return
-	if _aiming:
-		_fire(_shot_dir(_shot_origin(), true))
-		return
 	if _defer("light"):
 		return
-	var step := _chain.press(_clock)
-	if step == 3:
-		_start_move(int(stat("kick_damage", 8.0)), int(stat("kick_stagger", 15.0)), stat("kick_time", 0.4), "kick")
-	else:
-		_start_move(int(stat("jab_damage", 6.0)), int(stat("jab_stagger", 4.0)), stat("jab_time", 0.25), "jab%d" % step)
+	if _shot_cd > 0.0:
+		_shot_queued = _shot_cd <= BUFFER_WINDOW
+		return
+	_fire(_shot_dir(_shot_origin(), _aiming))
 
 
 ## Spin kick: hits every enemy-side Hurtbox within SPIN_RADIUS, knocked outward.
@@ -174,30 +151,13 @@ func heavy() -> void:
 		return
 	if not hero.vitals.spend(stat("heavy_cost", 20.0)):
 		return
-	_chain.reset()
 	var time := stat("spin_time", 0.55)
 	_busy_t = time
 	_spin_in = time * HIT_START
 	_last_move = "spin"
 	_play_pose("spin", time)
+	_start_whirl(time)
 	Audio.sfx("swing_heavy", 0.85)
-
-
-func _start_move(dmg: int, stagger: int, time: float, pose: String) -> void:
-	_busy_t = time
-	_last_move = pose
-	var info := HitInfo.new()
-	info.damage = out_damage(dmg)
-	info.stagger = stagger
-	info.knock = _forward() * KNOCK
-	info.from_pos = hero.global_position
-	info.team = "hero"
-	info.source = "melee"
-	_fire_info = info
-	_fire_in = time * HIT_START
-	_fire_len = time * HIT_LENGTH
-	_play_pose(pose, time)
-	Audio.sfx("swing")
 
 
 func _spin_hit() -> void:
@@ -341,15 +301,27 @@ func _fire(dir: Vector3) -> bool:
 # --- animation --------------------------------------------------------------------------------
 
 
-## Plays the figure clip for a move, stretched over `time`: the jabs and the kick ->
-## attack_light, the spin kick -> attack_heavy, a shot -> shoot.
+## Plays the figure clip for a move, stretched over `time`: the spin kick -> kick,
+## a shot -> shoot.
 func _play_pose(pose: String, time: float) -> void:
 	if hero == null or hero.figure == null:
 		return
-	var st := "attack_light"
-	match pose:
-		"spin":
-			st = "attack_heavy"
-		"shot":
-			st = "shoot"
-	hero.figure.play_over(st, time)
+	hero.figure.play_over("kick" if pose == "spin" else "shoot", time)
+
+
+## Turns the figure once around during the spin kick (visual only; the hero's facing stays).
+func _start_whirl(time: float) -> void:
+	_stop_whirl()
+	if hero.figure == null or not hero.figure.is_inside_tree():
+		return
+	_whirl = hero.figure.create_tween()
+	_whirl.tween_property(hero.figure, "rotation:y", TAU, time)
+	_whirl.tween_callback(_stop_whirl)
+
+
+func _stop_whirl() -> void:
+	if _whirl != null:
+		_whirl.kill()
+		_whirl = null
+	if hero != null and hero.figure != null and is_instance_valid(hero.figure):
+		hero.figure.rotation.y = 0.0

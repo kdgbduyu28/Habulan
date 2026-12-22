@@ -6,6 +6,8 @@ extends CharacterBody3D
 signal died
 signal hurt(quarters: int)
 signal lid_returned
+## A dodge started (LockOn lets go of its target).
+signal dodged
 
 enum State { IDLE, MOVE, AIR, LEDGE, LADDER, PUSH, DODGE, ACT, HURT, DEAD }
 
@@ -28,7 +30,7 @@ const DODGE_COST := 25.0
 const HURT_TIME := 0.35
 const INVULN_TIME := 0.8
 const SAFE_INTERVAL := 0.5
-const PUSH_REACH := 0.9
+const PUSH_REACH := 1.2  # = INTERACT_REACH: whenever the prompt shows, the push works
 const INTERACT_REACH := 1.2
 const ACT_SPEED_MULT := 0.4
 const AIM_SPEED_MULT := 0.5
@@ -522,8 +524,8 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if traversal.try_ladder(wish):
 		return
 	var holding: bool = inp.held.get("interact", false)
-	if holding and wish.length() < 0.3 and interact_target is PushableBlock:
-		(interact_target as PushableBlock).hold_tick(delta)  # held still: the reset
+	if traversal.tick_block_use(delta, inp, wish):
+		return
 	if holding and traversal.try_push(wish):
 		return
 	if not holding and _ledge_cd <= 0.0 and inp.move.length() > 0.3 and traversal.wants_ledge():

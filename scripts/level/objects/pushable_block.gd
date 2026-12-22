@@ -1,6 +1,7 @@
 class_name PushableBlock
 extends AnimatableBody3D
-## A block pushed one cell at a time. The origin sits on the floor top of its cell. Once it has
+## A block pushed one cell at a time: a press of Interact (HeroTraversal.tick_block_use), or
+## Interact held while walking into it. The origin sits on the floor top of its cell. Once it has
 ## been pushed, holding Interact on it for HOLD_RESET s sends it back to its home cell (a stuck
 ## block in a corner), fading out and in; it refuses while the home cell is occupied.
 
@@ -39,9 +40,14 @@ func reset() -> void:
 		position = _home
 
 
-## The Use prompt: the hold reset once it has been pushed.
+## The Use prompt: also the hold reset once it has been pushed.
 func prompt() -> String:
-	return "Hold: reset block" if pushed else "Push"
+	return "Push (hold: reset)" if pushed else "Push"
+
+
+## Whether `hero` is strong enough for this block (the prompt says so when not).
+func can_be_pushed_by(hero: Hero) -> bool:
+	return weight != "heavy" or hero == null or hero.can_push_heavy()
 
 
 ## One physics step of Interact held on it (the Hero calls this). After HOLD_RESET s of holding

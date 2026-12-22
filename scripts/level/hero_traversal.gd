@@ -3,7 +3,13 @@ extends RefCounted
 ## Ledge, ladder, push and crawl handling for Hero. Move-only split of hero.gd: every state
 ## variable and constant stays on Hero (`hero.*`, `Hero.*`); this helper only reads and writes them.
 
+## Longest press on an already pushed block that still counts as a push, not a hold to reset.
+const PUSH_TAP := 0.3
+
 var hero: Hero
+
+var _use_t := -1.0  # how long Interact has been down on a pushed block; < 0: no press
+var _use_frame := -10
 
 
 # --- crawl --------------------------------------------------------------------------------------
@@ -22,8 +28,48 @@ func update_crawl() -> void:
 # --- push -------------------------------------------------------------------------------------
 
 
+## Interact on the block in front, without needing the stick. A press pushes it one cell. Once it
+## has been pushed, a press while standing still could also be the start of the hold that sends it
+## home, so that push waits for a release within PUSH_TAP s. Returns true when a push started.
+func tick_block_use(delta: float, inp: HeroInput, wish: Vector3) -> bool:
+	var frame := Engine.get_physics_frames()
+	if frame - _use_frame > 1:
+		_use_t = -1.0  # interrupted (hurt, dodge, push...): that press is over
+	_use_frame = frame
+	var block := hero.interact_target as PushableBlock
+	var still := wish.length() < 0.3
+	if block == null:
+		_use_t = -1.0
+		return false
+	if inp.pressed.get("interact", false):
+		_use_t = -1.0
+		if block.pushed and still:
+			_use_t = 0.0
+			return false
+		return _push_block(-hero._front_normal)
+	if _use_t < 0.0:
+		return false
+	if not still:
+		_use_t = -1.0
+		return false
+	if inp.held.get("interact", false):
+		_use_t += delta
+		block.hold_tick(delta)
+		return false
+	var tapped := _use_t < PUSH_TAP
+	_use_t = -1.0
+	return tapped and _push_block(-hero._front_normal)
+
+
+## Interact held while walking into the block: keeps pushing, cell after cell.
 func try_push(wish: Vector3) -> bool:
-	if not (hero.interact_target is PushableBlock) or hero.layout == null or wish.length() < 0.3:
+	if wish.length() < 0.3:
+		return false
+	return _push_block(wish)
+
+
+func _push_block(wish: Vector3) -> bool:
+	if not (hero.interact_target is PushableBlock) or hero.layout == null:
 		return false
 	if hero._front_dist > Hero.PUSH_REACH:
 		return false
@@ -237,6 +283,7 @@ func try_dodge(wish: Vector3) -> bool:
 	hero.facing = atan2(-hero._dodge_dir.x, -hero._dodge_dir.z)
 	hero.rotation.y = hero.facing
 	hero._enter(Hero.State.DODGE)
+	hero.dodged.emit()
 	Audio.sfx("dodge")
 	return true
 

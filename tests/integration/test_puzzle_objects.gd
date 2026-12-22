@@ -458,7 +458,7 @@ func test_block_hold_reset() -> void:
 	var b: PushableBlock = await _pushed_block()
 	var home := level.layout.world_pos(5.0, 2.0, 0.0)
 	assert_almost_eq(b.position.x, level.layout.world_pos(6.0, 2.0, 0.0).x, 0.01, "pushed one cell")
-	assert_eq(b.prompt(), "Hold: reset block", "the prompt offers the reset after a push")
+	assert_eq(b.prompt(), "Push (hold: reset)", "the prompt offers the reset after a push")
 	assert_false(b.hold_tick(0.5))
 	assert_false(b.hold_tick(0.5), "1.0 s is not enough")
 	assert_true(b.hold_tick(0.6), "1.5 s of holding starts the reset")

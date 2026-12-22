@@ -22,7 +22,7 @@ func _load(hero_id: String) -> void:
 
 
 func after_each() -> void:
-	for a in ["move_forward", "aim", "guard", "attack_light"]:
+	for a in ["move_forward", "aim", "guard", "attack_light", "interact", "dodge"]:
 		if InputMap.has_action(a):
 			Input.action_release(a)
 	get_tree().paused = false
@@ -45,17 +45,20 @@ func test_totoy_keeps_totoy_kit_and_teks_gets_teks_kit() -> void:
 	assert_true(level.hero.kit is TeksKit)
 
 
-func test_light_chain_three_steps() -> void:
+func test_nene_light_shoots() -> void:
 	await _load("nene")
 	var kit := level.hero.kit as NeneKit
 	kit.light()
-	assert_eq(kit.last_move(), "jab1")
-	await wait_seconds(0.3)
+	var first := kit.last_shot
+	assert_true(is_instance_valid(first), "Light fires without aiming")
+	assert_eq(first.info.source, "shot")
+	assert_eq(level.hero.figure.state(), "shoot")
 	kit.light()
-	assert_eq(kit.last_move(), "jab2")
-	await wait_seconds(0.3)
+	assert_eq(kit.last_shot, first, "the shot cooldown holds")
+	await wait_seconds(0.27)
 	kit.light()
-	assert_eq(kit.last_move(), "kick")
+	await wait_seconds(0.2)
+	assert_ne(kit.last_shot, first, "a press just before the cooldown ends still fires")
 
 
 func test_quick_shot_spawns_projectile_with_ammo_element() -> void:
@@ -291,7 +294,11 @@ func test_held_cast_through_dodge_does_not_recast() -> void:
 	var kit: TeksKit = await _teks()
 	_set_spell(kit, "reveal")
 	_send("guard", true)
-	await wait_physics_frames(3)
+	# After a slow load several physics steps can run before the queued press is delivered.
+	for i in 30:
+		await wait_physics_frames(1)
+		if level.hero.vitals.focus.value < 90.0:
+			break
 	assert_almost_eq(level.hero.vitals.focus.value, 80.0, 0.5, "the press casts reveal once")
 	level.hero._enter(Hero.State.DODGE)  # a forced release while Cast stays held
 	await wait_seconds(0.6)
@@ -437,3 +444,73 @@ func test_damage_numbers_toggle() -> void:
 	e.take_hit(info)
 	assert_eq(get_tree().get_nodes_in_group(HUD3D.NUMBER_GROUP).size(), 1, "one number per hit")
 	Game.save.settings["damage_numbers"] = old
+
+
+# --- pushing with Interact, dodging out of a lock -----------------------------------------------
+
+
+func _tap_interact(frames := 3) -> void:
+	_send("interact", true)
+	await wait_physics_frames(frames)
+	_send("interact", false)
+	await wait_physics_frames(2)
+
+
+## The hero starts on (2, 6) facing north; the block sits on (2, 5).
+func test_interact_press_pushes_light_block_for_every_hero() -> void:
+	for id in Db.HERO_IDS:
+		await _load(id)
+		var b := _block("light", Vector2i(2, 5))
+		await wait_physics_frames(3)
+		assert_eq(HUD3D.prompt_for(level.hero.interact_target, level.hero), "Push", id)
+		await _tap_interact()
+		await wait_seconds(0.6)
+		assert_almost_eq(b.position.z, level.layout.world_pos(2.0, 4.0, 0.0).z, 0.05, "%s: one cell" % id)
+		await _tap_interact()
+		await wait_seconds(0.6)
+		assert_almost_eq(b.position.z, level.layout.world_pos(2.0, 3.0, 0.0).z, 0.05, "%s: a second tap" % id)
+		_send("interact", true)
+		await wait_seconds(2.2)
+		_send("interact", false)
+		await wait_physics_frames(2)
+		assert_false(b.pushed, "%s: holding still sends it home" % id)
+		assert_almost_eq(b.position.z, level.layout.world_pos(2.0, 5.0, 0.0).z, 0.05, id)
+
+
+func test_first_press_held_does_not_reset() -> void:
+	await _load("teks")
+	var b := _block("light", Vector2i(2, 5))
+	await wait_physics_frames(3)
+	_send("interact", true)
+	await wait_seconds(2.6)
+	_send("interact", false)
+	await wait_physics_frames(2)
+	assert_almost_eq(b.position.z, level.layout.world_pos(2.0, 4.0, 0.0).z, 0.05, "pushed once, not sent home")
+
+
+func test_heavy_block_only_for_totoy() -> void:
+	for id in Db.HERO_IDS:
+		await _load(id)
+		var b := _block("heavy", Vector2i(2, 5))
+		var z0 := b.position.z
+		await wait_physics_frames(3)
+		var strong: bool = id == "totoy"
+		assert_eq(HUD3D.prompt_for(level.hero.interact_target, level.hero),
+				"Push" if strong else "Too heavy: Totoy only", id)
+		assert_eq(HUD3D.prompt_enabled_for(level.hero.interact_target, level.hero), strong, id)
+		await _tap_interact()
+		await wait_seconds(0.6)
+		assert_eq(absf(b.position.z - z0) > 1.0, strong, "%s moves it: %s" % [id, strong])
+
+
+func test_dodge_releases_lock() -> void:
+	await _load("nene")
+	var foe := Node3D.new()
+	level.add_child(foe)
+	foe.global_position = level.hero.global_position + Vector3(0, 0, -4)
+	level.lock_on._set_target(foe)
+	assert_eq(level.hero.lock_target, foe)
+	level.hero.traversal.try_dodge(Vector3(0, 0, 1))
+	assert_null(level.lock_on.target, "the dodge lets go")
+	assert_null(level.hero.lock_target)
+	assert_eq(level.hero.state, Hero.State.DODGE)

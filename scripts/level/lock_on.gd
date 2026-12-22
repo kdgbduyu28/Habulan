@@ -10,6 +10,8 @@ signal changed(target)
 const MASK_WORLD := 1
 const AUTO_LOCK_RADIUS := 6.0
 const RETICLE_SIZE := 64
+## Seconds after a dodge before touch auto-lock may grab a target again.
+const DODGE_FREE_TIME := 2.0
 
 var target: Node3D = null
 ## Set by Level/TouchControls while a touch session is active.
@@ -18,6 +20,7 @@ var touch_active := false
 var _hero: Node3D = null
 var _camera: Node = null
 var _occluded_for := 0.0
+var _dodge_free := 0.0
 var _connected: Dictionary = {}
 var _reticle: Sprite3D = Sprite3D.new()
 
@@ -40,6 +43,8 @@ func setup(hero: Node3D, camera: Node) -> void:
 	_camera = camera
 	if camera != null and "lock_on" in camera:
 		camera.set("lock_on", self)
+	if hero != null and hero.has_signal("dodged") and not hero.is_connected("dodged", _on_hero_dodged):
+		hero.connect("dodged", _on_hero_dodged)
 
 
 func toggle() -> void:
@@ -63,6 +68,12 @@ func release() -> void:
 		_set_target(null)
 
 
+## A dodge lets go of the target, so the player can turn and get away.
+func _on_hero_dodged() -> void:
+	_dodge_free = DODGE_FREE_TIME
+	release()
+
+
 func next() -> void:
 	if target == null or _hero == null:
 		return
@@ -76,6 +87,7 @@ func next() -> void:
 func _physics_process(delta: float) -> void:
 	if _hero == null or not is_instance_valid(_hero):
 		return
+	_dodge_free = maxf(0.0, _dodge_free - delta)
 	_scan_new_lockables()
 	if target != null:
 		if not is_instance_valid(target):
@@ -176,7 +188,7 @@ func _scan_new_lockables() -> void:
 
 
 func _on_windup(n: Node) -> void:
-	if target != null or not touch_active or _hero == null:
+	if target != null or not touch_active or _hero == null or _dodge_free > 0.0:
 		return
 	if not _auto_lock_enabled() or not is_instance_valid(n) or not (n is Node3D):
 		return

@@ -23,6 +23,7 @@ const STATES := {
 	"jump": "Jump_Idle", "fall": "Jump_Idle", "land": "Jump_Land",
 	"dodge": "Dodge_Forward", "block": "Blocking", "block_hit": "Block_Hit",
 	"attack_light": "1H_Melee_Attack_Slice_Horizontal", "attack_heavy": "2H_Melee_Attack_Chop",
+	"kick": "Unarmed_Melee_Attack_Kick",
 	"throw": "Throw", "aim": "1H_Ranged_Aiming", "shoot": "1H_Ranged_Shoot",
 	"cast": "Spellcast_Shoot", "cast_hold": "Spellcasting",
 	"hurt": "Hit_A", "death": "Death_A", "cheer": "Cheer", "interact": "Interact",
