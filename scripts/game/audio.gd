@@ -19,12 +19,17 @@ const SFX_MAP := {
 	# Enemies
 	"windup": "skill", "screech": "skill", "screech_rasp": "slash2", "enemy_hit": "hit",
 	# World
-	"gate": "door", "lantern_lit": "potion", "quest_done": "level_up", "page": "page",
+	"flutter": "dodge", "gate": "door", "lantern_lit": "potion", "quest_done": "level_up", "page": "page",
 }
 ## Random pitch spread of every play (x 1 +- JITTER) unless the call passes its own.
 const JITTER := 0.08
 ## Music name -> file in assets/audio/music: the village loop for the lobby, the cave loop in stages.
 const MUSIC_MAP := {"lobby": "overworld", "stage": "dungeon"}
+## Ambient beds: looping .wav files, played quietly under the music (they follow the SFX setting).
+const AMBIENCE_DIR := "res://assets/audio/ambience/"
+const BEDS: PackedStringArray = ["night", "wind", "river"]
+const BED_DB := -12.0
+const BED_FADE := 1.5
 ## Minimum seconds between two plays of the same sound (fast fire would otherwise be a buzz).
 const MIN_GAP := 0.05
 
@@ -37,6 +42,8 @@ var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _track := ""
 var _last := {}
+## Bed name -> {player, want, level}: loudness 0..1 wanted and playing now.
+var _beds := {}
 
 
 func _ready() -> void:
@@ -56,6 +63,8 @@ func _ready() -> void:
 ## On quit, stop every player and drop the streams so no playback outlives the engine
 ## (otherwise Godot reports leaked Ogg playbacks and "resources still in use" at exit).
 func _exit_tree() -> void:
+	for b in _beds.values():
+		_voices.append(b.player)
 	for p in _voices + [_music_a, _music_b]:
 		if p != null:
 			(p as AudioStreamPlayer).stop()
@@ -74,6 +83,57 @@ func apply_settings(settings: Dictionary) -> void:
 		var t := _track
 		_track = ""
 		music(t)
+
+
+## Sets the ambient beds to {name: loudness 0..1}; every bed not named fades out. {} = silence.
+func ambience(beds: Dictionary) -> void:
+	for bed in BEDS:
+		ambience_level(bed, float(beds.get(bed, 0.0)))
+
+
+## Fades one bed toward `level` (0..1).
+func ambience_level(bed: String, level: float) -> void:
+	if not BEDS.has(bed):
+		return
+	if not _beds.has(bed):
+		if level <= 0.0:
+			return
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -80.0
+		add_child(p)
+		_beds[bed] = {"player": p, "want": 0.0, "level": 0.0}
+	_beds[bed].want = clampf(level, 0.0, 1.0)
+
+
+## The loudness a bed is heading for (0 when it was never asked for).
+func ambience_wanted(bed: String) -> float:
+	return float(_beds[bed].want) if _beds.has(bed) else 0.0
+
+
+func _process(delta: float) -> void:
+	# Headless runs have no output, and a loop playing at quit is reported as a leak.
+	if _beds.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	for bed in _beds:
+		var b: Dictionary = _beds[bed]
+		var p: AudioStreamPlayer = b.player
+		b.level = move_toward(float(b.level), float(b.want) if sfx_on else 0.0, delta / BED_FADE)
+		if float(b.level) <= 0.0:
+			if p.playing:
+				p.stop()
+			continue
+		if not p.playing:
+			var s := _stream(AMBIENCE_DIR + str(bed) + ".wav")
+			if s == null:
+				continue
+			if s is AudioStreamWAV:
+				var w := s as AudioStreamWAV
+				w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				w.loop_begin = 0
+				w.loop_end = int(w.get_length() * float(w.mix_rate))
+			p.stream = s
+			p.play()
+		p.volume_db = BED_DB + linear_to_db(float(b.level))
 
 
 func _stream(path: String) -> AudioStream:

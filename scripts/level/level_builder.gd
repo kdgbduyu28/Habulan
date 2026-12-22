@@ -22,24 +22,14 @@ const HUT_HEIGHT: float = 3.4
 const LANTERN_FLAME := Color("#ffb347")
 const LANTERN_UNLIT := Color("#3a3a3a")
 const SPIRIT_LIGHT := Color("#9fe8ff")
-## KayKit pieces (assets/models/kaykit/): forest pines (green night tint), dead trees 1 in 5.
-const PINES: PackedStringArray = [
-	"halloween/tree_pine_yellow_large.gltf", "halloween/tree_pine_yellow_medium.gltf",
-	"halloween/tree_pine_yellow_small.gltf",
-]
-const DEAD_TREES: PackedStringArray = [
-	"halloween/tree_dead_large.gltf", "halloween/tree_dead_medium.gltf", "halloween/tree_dead_small.gltf",
-]
-const PINE_TINT := Color("#3c6b47")
-const DEAD_TINT := Color("#8a8a9a")
-## A KayKit tree is scaled so it stands this tall (times the cell's seeded size), as the old
-## trunk + canopy did.
-const TREE_HEIGHT := 3.4
+## Multimeshes of plants are split into squares of this many cells, so what is behind the camera
+## or far away is not drawn.
+const CHUNK := 10
 const SHRINE_WALL := "dungeon/wall.gltf.glb"
 const SHRINE_FLOOR := "dungeon/floor_tile_large.gltf.glb"
 const HUT_WALL := Color("#7a5a3a")
 const HUT_ROOF := Color("#8a7a4a")
-const HUT_OVERHANG := 0.2
+const HUT_OVERHANG := 0.34
 const SHRINE_LIT := Color("#ffcf6a")
 
 ## The MultiMesh group keys of the last build_geometry (tests read them; headless runs drop
@@ -117,6 +107,7 @@ static func floor_height(c: Dictionary) -> int:
 static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = null) -> void:
 	var size: float = l.cell
 	var themed := l.theme != "dev"
+	var look: GroundLook = GroundLook.make(l, Moods.of(l)) if themed else null
 	# (name) -> {piece, transforms}: MultiMesh groups keyed by piece + height.
 	var groups: Dictionary = {}
 	var bodies: Dictionary = {}
@@ -207,21 +198,24 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = 
 						water = WaterZone.new()
 						geometry.add_child(water)
 					water.add_cell(centre, fh, size)
+	if themed:
+		_add_wilds(l, groups, hf)
 	last_groups = {}
 	for name in groups:
 		last_groups[name] = (groups[name].transforms as Array).size()
-		geometry.add_child(_multimesh_instance(str(name), groups[name], size))
+		for inst in _instances(str(name), groups[name], size, look):
+			geometry.add_child(inst)
 	for key in floor_tools:
 		var mi := MeshInstance3D.new()
 		mi.name = "ForestFloor_%s" % str(key)
 		mi.mesh = (floor_tools[key] as SurfaceTool).commit()
-		mi.material_override = Toon.material(Kit.color("path" if str(key) == "path" else "floor"))
+		mi.material_override = look.ground
 		geometry.add_child(mi)
 	if hf != null:
 		var terrain := MeshInstance3D.new()
 		terrain.name = "Terrain"
 		terrain.mesh = terrain_mesh(l, hf)
-		terrain.material_override = Toon.material(Kit.color("floor").darkened(0.15))
+		terrain.material_override = look.hills
 		# Visual hills only block the follow camera (never the hero, enemies or the navmesh bake,
 		# which reads layer 1 only), so the spring arm doesn't end up inside them.
 		var cam_body := StaticBody3D.new()
@@ -234,7 +228,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = 
 		terrain.add_child(cam_body)
 		geometry.add_child(terrain)
 	if themed:
-		_add_abyss(l, geometry)
+		_add_abyss(l, geometry, look)
 	for piece in BODY_NAMES:
 		var body: StaticBody3D = bodies[piece]
 		if body.get_child_count() > 0 or piece == "floor":
@@ -286,13 +280,16 @@ static func terrain_mesh(l: LevelLayout, hf: HeightField) -> ArrayMesh:
 	return st.commit()
 
 
-## Every cell a `hut` marker covers ({Vector2i: true}): `size` 1 or 2 cells square from its `at`.
+## Every cell a hut or other solid landmark covers ({Vector2i: true}): `size` cells square from `at`.
 ## The validator requires them to be wall cells; the builder draws ground there instead of trees.
 static func hut_cells(l: LevelLayout) -> Dictionary:
 	var out: Dictionary = {}
-	for m in l.markers_of("hut"):
+	var solid: Array = []
+	for type in LevelLayout.SOLID_DECOR:
+		solid.append_array(l.markers_of(type))
+	for m in solid:
 		var at := _marker_cell(m)
-		var sz := clampi(int((m as Dictionary).get("size", 1)), 1, 2)
+		var sz := clampi(int((m as Dictionary).get("size", 1)), 1, 3)
 		for dr in sz:
 			for dc in sz:
 				out[at + Vector2i(dc, dr)] = true
@@ -346,48 +343,128 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 		_add_shrine_wall_faces(l, groups, col, row, centre, size)
 		return
 	if is_cliff(l, col, row):
-		var lifted := centre + Vector3(0, wall_lift(l, hf, col, row), 0)
-		_group_add(groups, "rock_face", "rock_face", Transform3D(Basis.IDENTITY, lifted))
+		var rng := scatter_rng(l, col, row, 20)
+		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		var tall := rng.randf_range(0.85, 1.25) * l.wall_top(col, row) / Kit.WALL_HEIGHT
+		_group_add(groups, "rock_face", "rock_face",
+				Transform3D(turn * Basis.from_scale(Vector3(1.0, tall, 1.0)), centre))
 		return
-	# Detailed KayKit pines only where the player sees them up close: within PINE_REACH cells
-	# of walkable ground. Deeper forest keeps the cheap cones (dark silhouettes in the fog);
-	# pines everywhere put 1-1 at ~4,000 trees / 2M+ triangles, far too heavy for phones.
-	var pines := pine_transforms(l, col, row, hf) if near_walkable(l, col, row, PINE_REACH) else []
-	if pines.is_empty():
-		for t in tree_transforms(l, col, row, hf):
-			_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
-			_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
+	# Full trees only where the player sees them up close, within NEAR_TREES cells of walkable
+	# ground. Deeper forest keeps cheap round crowns, dark shapes in the haze.
+	if near_walkable(l, col, row, NEAR_TREES):
+		for p in flora_transforms(l, col, row, hf):
+			_add_plant(l, groups, str(p[0]), p[1], 0.0)
 		return
-	for p in pines:
-		var rel := str((p as Array)[0])
-		_group_add_mesh(groups, rel.get_file().get_basename(), _tree_mesh(rel), (p as Array)[1])
-
-
-static func _tree_mesh(rel: String) -> Mesh:
-	return Kit.model_mesh(rel, "", DEAD_TINT if rel.contains("dead") else PINE_TINT)
-
-
-## [[model rel, Transform3D], ...] for wall cell (col, row): the same seeded spots, turns and
-## sizes as tree_transforms, each tree a KayKit pine (or a dead tree, 1 in 5) scaled to
-## TREE_HEIGHT x its size. [] when the models are missing (the cone trees stand in).
-static func pine_transforms(l: LevelLayout, col: int, row: int, hf: HeightField = null) -> Array:
-	var out: Array = []
-	var i := 0
 	for t in tree_transforms(l, col, row, hf):
-		var trunk: Transform3D = (t as Array)[0]
-		var sc := trunk.basis.get_scale().x
-		var base := trunk.origin - Vector3(0, Kit.TREE_TRUNK_H * 0.5 * sc, 0)
-		var pick := scatter_rng(l, col, row, 50 + i)
-		i += 1
-		var list := DEAD_TREES if pick.randf() < 0.2 else PINES
-		var rel := list[pick.randi_range(0, list.size() - 1)]
-		var mesh := _tree_mesh(rel)
-		if mesh == null:
-			return []
-		var k := TREE_HEIGHT * sc / maxf(Kit.model_height(mesh), 0.01)
-		var basis := trunk.basis.orthonormalized().scaled(Vector3(k, k, k))
-		out.append([rel, Transform3D(basis, base)])
+		_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
+		_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
+
+
+## One plant into its chunked group. `reach` > 0 stops drawing it beyond that many metres.
+static func _add_plant(l: LevelLayout, groups: Dictionary, kind: String, t: Transform3D, reach: float) -> void:
+	var mesh := Flora.mesh(kind, Moods.color(Moods.of(l), "tint"))
+	if mesh == null:
+		return
+	var key := "flora_" + kind
+	_group_add_mesh(groups, key, mesh, t)
+	groups[key]["chunk"] = float(CHUNK) * l.cell
+	groups[key]["reach"] = reach
+	# Tufts and litter cast no shadow: too many, too small.
+	groups[key]["shadow"] = reach <= 0.0
+
+
+## [[Flora kind, Transform3D], ...] for wall cell (col, row): one tall tree and the undergrowth
+## that closes the gap between it and the clearing. Neighbouring cells share a character (bamboo
+## grove, banana patch, old forest), so places look different from each other.
+static func flora_transforms(l: LevelLayout, col: int, row: int, hf: HeightField = null) -> Array:
+	var out: Array = []
+	var rng := scatter_rng(l, col, row, 50)
+	var ground := Vector3((float(col) + 0.5) * l.cell, wall_lift(l, hf, col, row), (float(row) + 0.5) * l.cell)
+	var kind := _tree_kind(l, col, row, rng)
+	var sc := rng.randf_range(0.82, 1.2)
+	var at := ground + Vector3(rng.randf_range(-0.35, 0.35), -0.08, rng.randf_range(-0.35, 0.35))
+	out.append([kind, _stand(rng, at, sc)])
+	if kind != "bamboo" and rng.randf() < 0.35:
+		out.append(["tibig", _stand(rng, ground + Vector3(rng.randf_range(-0.7, 0.7), -0.08, rng.randf_range(-0.7, 0.7)),
+				rng.randf_range(0.7, 1.0))])
+	for i in 2 + rng.randi_range(0, 1):
+		var a := TAU * (float(i) + rng.randf() * 0.7) / 3.0
+		var spot := ground + Vector3(cos(a), 0.0, sin(a)) * l.cell * rng.randf_range(0.34, 0.48)
+		out.append([Flora.UNDERGROWTH[rng.randi() % Flora.UNDERGROWTH.size()], _stand(rng, spot, rng.randf_range(0.8, 1.35))])
 	return out
+
+
+static func _stand(rng: RandomNumberGenerator, at: Vector3, sc: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc)), at)
+
+
+static func _tree_kind(l: LevelLayout, col: int, row: int, rng: RandomNumberGenerator) -> String:
+	if rng.randf() < float(Moods.of(l).get("dead", 0.05)):
+		return "bare"
+	# One character per 6-cell patch, frayed at its borders.
+	var pc := floori((float(col) + rng.randf_range(-1.5, 1.5)) / 6.0)
+	var pr := floori((float(row) + rng.randf_range(-1.5, 1.5)) / 6.0)
+	var patch := scatter_rng(l, pc, pr, 60).randf()
+	if patch < 0.2:
+		return "bamboo"
+	if patch < 0.38:
+		return "banana" if rng.randf() < 0.65 else "coconut"
+	if patch < 0.5:
+		return "coconut" if rng.randf() < 0.5 else "tibig"
+	return "broadleaf_a" if rng.randf() < 0.55 else "broadleaf_b"
+
+
+## What grows and juts out over a themed level: cliff panels on every drop, ground cover, vines,
+## trees on the far hills.
+static func _add_wilds(l: LevelLayout, groups: Dictionary, hf: HeightField) -> void:
+	var dense := true
+	var loop := Engine.get_main_loop() as SceneTree
+	var display := loop.root.get_node_or_null("Display") if loop != null else null
+	if display != null:
+		dense = str(display.call("profile")) != "low"
+	var add := func(kind: String, t: Transform3D, reach: float) -> void:
+		_add_plant(l, groups, kind, t, reach)
+	for f in Crags.faces(l, hf):
+		_group_add_mesh(groups, "crag", Crags.panel(l.cell), f)
+		var rng := scatter_rng(l, int(f.origin.x * 2.0), int(f.origin.z * 2.0), 70)
+		if l.theme == "forest" and rng.randf() < 0.3:
+			add.call("vines", Transform3D(f.basis.orthonormalized(), f.origin + f.basis.orthonormalized().z * 0.2), GroundCover.NEAR_RANGE)
+	if l.theme != "forest":
+		_add_overgrowth(l, add)
+		return
+	GroundCover.scatter(l, dense, add)
+	for ring in [1, 2, 3]:
+		for k in range(0, Crags.RING_STEPS, 1 if dense else 2):
+			var rng := scatter_rng(l, k, ring, 910)
+			var at := Crags.hill_point(l, ring, k)
+			var sc := rng.randf_range(1.0, 1.7)
+			_group_add(groups, "tree_canopy", "tree_canopy",
+					Transform3D(Basis.from_scale(Vector3.ONE * sc), at + Vector3(0, Kit.TREE_CANOPY_H * 0.35 * sc, 0)))
+
+
+## The shrine: the forest pushing back in. Vines on the walls, roots, litter and rubble.
+static func _add_overgrowth(l: LevelLayout, add: Callable) -> void:
+	var bare := GroundCover.bare_cells(l)
+	for row in l.depth:
+		for col in l.width:
+			var c := l.cell_at(col, row)
+			if str(c.get("piece", "")) != "floor" or bare.has(Vector2i(col, row)):
+				continue
+			var rng := scatter_rng(l, col, row, 80)
+			var y := float(int(c.get("h", 0)))
+			var centre := Vector3((float(col) + 0.5) * l.cell, y, (float(row) + 0.5) * l.cell)
+			for d in LayoutValidator.NEIGHBOURS:
+				if str(l.cell_at(col + d.x, row + d.y).get("piece", "")) != "wall":
+					continue
+				var dir := Vector3(float(d.x), 0.0, float(d.y))
+				if rng.randf() < 0.24:
+					add.call("vines", Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.z)),
+							centre + dir * (l.cell * 0.5 - 0.06) + Vector3.UP * (Kit.WALL_HEIGHT - y * 0.5)), GroundCover.NEAR_RANGE)
+				if rng.randf() < 0.22:
+					add.call(["roots", "fern", "pebbles", "grass"][rng.randi() % 4],
+							_stand(rng, centre + dir * l.cell * 0.4 + Vector3.UP * 0.05, rng.randf_range(0.7, 1.2)), GroundCover.NEAR_RANGE)
+			if rng.randf() < 0.12:
+				add.call("leaves", _stand(rng, centre + Vector3.UP * 0.05, 1.0), GroundCover.NEAR_RANGE)
 
 
 ## KayKit dungeon wall panels on the faces of a shrine wall cell that border walkable cells,
@@ -414,8 +491,8 @@ static func _add_shrine_wall_faces(l: LevelLayout, groups: Dictionary, col: int,
 
 ## True when the walkable cells around wall (col, row) (8 neighbours) stand at two or more
 ## different floor heights: the wall is a cliff between levels.
-## Wall cells farther than this (Chebyshev, in cells) from walkable ground get cone trees.
-const PINE_REACH := 1
+## Wall cells farther than this (Chebyshev, in cells) from walkable ground get cheap trees.
+const NEAR_TREES := 1
 
 
 ## True when a walkable cell lies within `reach` cells (Chebyshev) of (col, row).
@@ -464,14 +541,14 @@ static func tree_transforms(l: LevelLayout, col: int, row: int, hf: HeightField 
 
 ## Themed void: a dark plane far below with a thin mist layer above it. The shrine also gets a
 ## roof seen only from below (single-sided, facing down) so the follow camera looks through it.
-static func _add_abyss(l: LevelLayout, geometry: Node3D) -> void:
+static func _add_abyss(l: LevelLayout, geometry: Node3D, look: GroundLook) -> void:
 	var w := float(l.width) * l.cell
 	var d := float(l.depth) * l.cell
 	var centre := Vector3(w * 0.5, 0.0, d * 0.5)
 	var abyss := MeshInstance3D.new()
 	abyss.name = "Abyss"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(w + 60.0, d + 60.0)
+	pm.size = Vector2(w + 160.0, d + 160.0)
 	abyss.mesh = pm
 	abyss.position = centre + Vector3(0, minf(l.kill_y + 2.0, -4.0), 0)
 	var dark := StandardMaterial3D.new()
@@ -485,14 +562,17 @@ static func _add_abyss(l: LevelLayout, geometry: Node3D) -> void:
 	mm.size = Vector2(w + 60.0, d + 60.0)
 	mist.mesh = mm
 	mist.position = centre + Vector3(0, -1.6, 0)
-	var fog := StandardMaterial3D.new()
-	fog.albedo_color = Color(0.55, 0.6, 0.75, 0.3)
-	fog.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fog.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mist.material_override = fog
+	mist.material_override = look.mist
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	geometry.add_child(mist)
-	if l.theme == "shrine":
+	if l.theme == "forest" or l.open_sky:
+		var far := MeshInstance3D.new()
+		far.name = "FarHills"
+		far.mesh = Crags.far_hills(l)
+		far.material_override = look.hills
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		geometry.add_child(far)
+	if l.theme == "shrine" and not l.open_sky:
 		var roof := MeshInstance3D.new()
 		roof.name = "Roof"
 		var rm := PlaneMesh.new()
@@ -543,7 +623,35 @@ static func _group_add_mesh(groups: Dictionary, key: String, mesh: Mesh, t: Tran
 	(groups[key].transforms as Array).append(t)
 
 
-static func _multimesh_instance(key: String, group: Dictionary, size: float) -> MultiMeshInstance3D:
+## The MultiMeshInstance3Ds for a group: one, or one per occupied square of a chunked group.
+static func _instances(key: String, group: Dictionary, size: float, look: GroundLook = null) -> Array:
+	if not group.has("chunk"):
+		return [_multimesh_instance(key, group, size, look)]
+	var step := float(group.chunk)
+	var squares: Dictionary = {}
+	for t in (group.transforms as Array):
+		var o := (t as Transform3D).origin
+		var sq := Vector2i(floori(o.x / step), floori(o.z / step))
+		if not squares.has(sq):
+			squares[sq] = []
+		(squares[sq] as Array).append(t)
+	var out: Array = []
+	for sq in squares:
+		var part := group.duplicate()
+		part.transforms = squares[sq]
+		var inst := _multimesh_instance("%s_%d_%d" % [key, sq.x, sq.y], part, size, look)
+		var reach := float(group.get("reach", 0.0))
+		if reach > 0.0:
+			# The range is measured to the square's centre: allow for its half diagonal.
+			inst.visibility_range_end = reach + step * 0.7
+		if not bool(group.get("shadow", true)):
+			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		out.append(inst)
+	return out
+
+
+static func _multimesh_instance(key: String, group: Dictionary, size: float,
+		look: GroundLook = null) -> MultiMeshInstance3D:
 	var piece: String = group.piece
 	var transforms: Array = group.transforms
 	var mm := MultiMesh.new()
@@ -556,10 +664,18 @@ static func _multimesh_instance(key: String, group: Dictionary, size: float) -> 
 	var inst := MultiMeshInstance3D.new()
 	inst.name = key
 	inst.multimesh = mm
+	if look != null and piece in ["crag", "rock_face", "pillar", "crawl", "ramp"]:
+		inst.material_override = look.ground
+		return inst
+	if look != null and piece == "water":
+		inst.material_override = look.water
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return inst
 	if model is Mesh:
 		return inst  # KayKit surfaces carry their own toon materials
 	var colour_piece: String = "floor" if piece == "pillar" else piece
-	inst.material_override = Kit.water_material() if piece == "water" else Toon.material(Kit.color(colour_piece))
+	var ink := not piece in ["tree_canopy", "tree_trunk"]
+	inst.material_override = Kit.water_material() if piece == "water" else Toon.material(Kit.color(colour_piece), ink)
 	if piece == "water":
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return inst
@@ -692,7 +808,7 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 	var cell := _marker_cell(m)
 	# On a heightmapped level, decor standing on a wall cell rides the hills (huts excepted: the
 	# heightmap keeps hut cells flat and the terrain has no quad under them).
-	if hf != null and str(m.type) != "hut" and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
+	if hf != null and not LevelLayout.SOLID_DECOR.has(str(m.type)) and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
 		pos += Vector3(0, wall_lift(l, hf, cell.x, cell.y), 0)
 	var rng := scatter_rng(l, cell.x, cell.y, 7)
 	match str(m.type):
@@ -735,6 +851,13 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 				light.position = Vector3(0, glow_y + 0.05, 0)
 				n.add_child(light)
 			decor.add_child(n)
+		"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting":
+			var span := l.cell * float(clampi(int(m.get("size", 1)), 1, 3))
+			var n := Landmarks.build(m, span, Moods.color(Moods.of(l), "tint") if l.theme != "dev" else Color.WHITE)
+			n.name = str(m.id)
+			n.position = pos + Vector3((span - l.cell) * 0.5, 0.0, (span - l.cell) * 0.5)
+			n.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
+			decor.add_child(n)
 		"hut":
 			var sz := clampi(int(m.get("size", 1)), 1, 2)
 			var fp := l.cell * float(sz) * 0.9
@@ -742,15 +865,7 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			n.name = str(m.id)
 			n.position = pos + Vector3(float(sz - 1) * l.cell * 0.5, 0.0, float(sz - 1) * l.cell * 0.5)
 			n.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
-			var walls := _box_mesh(Vector3(fp, 2.2, fp), Vector3(0, 1.1, 0), HUT_WALL)
-			walls.name = "Walls"
-			n.add_child(walls)
-			# Plank seams: thin darker bands round the walls.
-			for k in 3:
-				n.add_child(_box_mesh(Vector3(fp + 0.02, 0.04, fp + 0.02), Vector3(0, 0.55 + 0.55 * k, 0), HUT_WALL.darkened(0.3)))
-			var door := _box_mesh(Vector3(0.7, 1.3, 0.02), Vector3(0, 0.65, fp * 0.5 + 0.02), Color("#1b1410"))
-			door.name = "Door"
-			n.add_child(door)
+			_add_kubo(n, fp)
 			n.add_child(make_hut_roof(fp))
 			n.add_child(make_hut_body(fp))
 			decor.add_child(n)
@@ -851,6 +966,32 @@ static func _dir_yaw(m: Dictionary) -> float:
 	return deg_to_rad(float(m.get("facing", 0.0)))
 
 
+## A bahay kubo's body: a woven box on bamboo stilts with a door, a lit window and a ladder.
+static func _add_kubo(n: Node3D, fp: float) -> void:
+	var deck := 0.55
+	var tall := 1.65
+	var walls := _box_mesh(Vector3(fp * 0.9, tall, fp * 0.9), Vector3(0, deck + tall * 0.5, 0), HUT_WALL)
+	walls.name = "Walls"
+	n.add_child(walls)
+	n.add_child(_box_mesh(Vector3(fp, 0.12, fp), Vector3(0, deck, 0), HUT_WALL.darkened(0.35)))
+	var half := fp * 0.45
+	for x: float in [-half, half]:
+		for z: float in [-half, half]:
+			n.add_child(_box_mesh(Vector3(0.13, deck + tall, 0.13), Vector3(x, (deck + tall) * 0.5, z), Color("#9a8a52")))
+	for k in 3:
+		n.add_child(_box_mesh(Vector3(fp * 0.9 + 0.03, 0.05, fp * 0.9 + 0.03), Vector3(0, deck + 0.4 + 0.45 * k, 0), Color("#9a8a52")))
+	var front := fp * 0.45 + 0.02
+	var door := _box_mesh(Vector3(0.6, 1.2, 0.04), Vector3(-fp * 0.16, deck + 0.62, front), Color("#1b1410"))
+	door.name = "Door"
+	n.add_child(door)
+	var pane := _box_mesh(Vector3(0.42, 0.42, 0.04), Vector3(fp * 0.24, deck + 0.95, front), LANTERN_FLAME)
+	pane.name = "Window"
+	pane.material_override = Toon.material(LANTERN_FLAME, false, LANTERN_FLAME.darkened(0.25))
+	n.add_child(pane)
+	for k in 3:
+		n.add_child(_box_mesh(Vector3(0.6, 0.06, 0.14), Vector3(-fp * 0.16, 0.14 + 0.17 * k, front + 0.42 - 0.13 * k), Color("#9a8a52")))
+
+
 ## A hut's nipa roof: a 4-sided thatch pyramid overhanging the walls by HUT_OVERHANG.
 static func make_hut_roof(fp: float) -> MeshInstance3D:
 	var roof := MeshInstance3D.new()
@@ -858,12 +999,12 @@ static func make_hut_roof(fp: float) -> MeshInstance3D:
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.0
 	cm.bottom_radius = (fp * 0.5 + HUT_OVERHANG) * sqrt(2.0)
-	cm.height = 1.3
+	cm.height = 1.7
 	cm.radial_segments = 4
 	cm.rings = 1
 	roof.mesh = cm
 	roof.rotation.y = PI / 4.0  # square to the walls
-	roof.position = Vector3(0, 2.2 + 0.65, 0)
+	roof.position = Vector3(0, 2.1 + 0.85, 0)
 	roof.material_override = Toon.material(HUT_ROOF)
 	return roof
 

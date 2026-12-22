@@ -122,7 +122,10 @@ static func mesh(piece: String, cell: float) -> Mesh:
 			# A flat quad at y 0 (the builder places it WATER_DROP below the cell's h).
 			_add_quad(st, Vector3(-half, 0.0, -half), Vector3(half, 0.0, -half),
 					Vector3(half, 0.0, half), Vector3(-half, 0.0, half), Vector3(0, -1.0, 0))
-		"rock_face", "stone_wall":
+		"rock_face":
+			_meshes[key] = Crags.boulder(cell)
+			return _meshes[key]
+		"stone_wall":
 			_add_box(st, Vector3(-half, 0.0, -half), Vector3(half, WALL_HEIGHT, half))
 		"pillar":
 			# Unit-height column, scaled in Y per instance to fill from 0 up under a raised floor.
@@ -140,12 +143,11 @@ static func mesh(piece: String, cell: float) -> Mesh:
 static func _primitive(piece: String, _cell: float) -> Mesh:
 	match piece:
 		"tree_canopy":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.0
-			c.bottom_radius = 0.9
+			var c := SphereMesh.new()
+			c.radius = 1.5
 			c.height = TREE_CANOPY_H
 			c.radial_segments = 7
-			c.rings = 1
+			c.rings = 3
 			return c
 		"tree_trunk":
 			var t := CylinderMesh.new()
@@ -173,9 +175,9 @@ static func _primitive(piece: String, _cell: float) -> Mesh:
 	return null
 
 
-## Tree parts (forest theme): the canopy cone sits on the trunk.
-const TREE_TRUNK_H: float = 0.8
-const TREE_CANOPY_H: float = 2.6
+## Tree parts (forest theme): the round canopy sits on the trunk.
+const TREE_TRUNK_H: float = 2.4
+const TREE_CANOPY_H: float = 3.6
 
 
 ## A box whose four top corners are raised by `top_dy` (in the order -x-z, +x-z, +x+z, -x+z):

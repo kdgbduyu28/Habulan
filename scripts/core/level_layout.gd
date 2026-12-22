@@ -11,7 +11,13 @@ const WALKABLE: PackedStringArray = ["floor", "ramp", "ladder", "crawl", "bridge
 ## (the forest look with stone walls and a roof).
 const THEMES: PackedStringArray = ["dev", "forest", "shrine"]
 ## Decoration markers: built by LevelBuilder, ignored by the validator (beyond being in the grid).
-const DECOR_TYPES: PackedStringArray = ["lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint"]
+const DECOR_TYPES: PackedStringArray = [
+	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint",
+	"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting",
+]
+## Decoration too big to walk through: `size` x `size` cells from `at`, every one a wall cell
+## (the wall's own collision box is what stops the hero).
+const SOLID_DECOR: PackedStringArray = ["hut", "balete", "well", "kalesa", "anito", "ruin"]
 const DIRS: PackedStringArray = ["", "n", "e", "s", "w"]
 ## Height (m) of a plain wall (Kit.WALL_HEIGHT reads this).
 const WALL_HEIGHT: float = 3.0
@@ -22,6 +28,7 @@ const MARKER_TYPES: PackedStringArray = [
 	"switch", "plate", "gate", "barrier", "brazier", "torch", "hidden", "trail", "extra",
 	"seed_spot", "nest", "chest", "heart", "folklore", "objective",
 	"lantern", "hut", "rock", "log", "shrine_stone", "fence", "grave", "hint",
+	"balete", "well", "kalesa", "anito", "ruin", "campfire", "bangka", "bunting",
 	"npc", "quest_item", "trap", "secret",
 	"spirit_lantern_post", "key_item", "lever", "encounter",
 ]
@@ -42,6 +49,10 @@ var hints_required := false
 var objective := ""
 ## Look of the level (THEMES).
 var theme := "dev"
+## The time of night (Moods.NAMES); "" uses the theme's default.
+var mood := ""
+## Whether a shrine-theme level has no roof (level key `open_sky`), so the sky shows.
+var open_sky := false
 ## Seed for the theme's scatter (tree positions, floor jitter): level key `seed`, else the id's hash.
 var scatter_seed := 0
 ## The raw level JSON, for keys only the Level reads (intro_dialogue).
@@ -73,6 +84,12 @@ static func parse(d: Dictionary) -> LevelLayout:
 	if not THEMES.has(l.theme):
 		l.errors.append("unknown theme '%s'" % l.theme)
 		l.theme = "dev"
+	l.mood = str(d.get("mood", ""))
+	if l.mood != "" and not Moods.NAMES.has(l.mood):
+		l.errors.append("unknown mood '%s'" % l.mood)
+		l.mood = ""
+	var sky: Variant = d.get("open_sky", false)
+	l.open_sky = sky if sky is bool else false
 	var sd: Variant = d.get("seed")
 	l.scatter_seed = int(sd) if (sd is int or sd is float) else hash(l.id)
 	if l.cell <= 0.0:

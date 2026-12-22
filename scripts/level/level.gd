@@ -127,6 +127,7 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 	_wire_objects()
 	_wire_puzzles()
 	_add_ui()
+	_add_ambience()
 	_wire_encounters()
 	if not resume.is_empty():
 		_apply_resume(resume)
@@ -277,7 +278,12 @@ func _clear() -> void:
 # --- building ----------------------------------------------------------------------------
 
 func _add_lighting() -> void:
-	var themed := layout != null and layout.theme != "dev"
+	var mood := Moods.of(layout)
+	if not mood.is_empty():
+		for n in WorldSky.build(mood):
+			_own(n)
+		return
+	# Dev rooms: plain, dark and cheap.
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#0d0b16")
@@ -289,27 +295,29 @@ func _add_lighting() -> void:
 	env.fog_light_color = Color("#151a2a")
 	env.fog_depth_begin = 12.0
 	env.fog_depth_end = 45.0
-	if themed:
-		# Moonlit forest: an emissive night sky (energy above 1 so it reads as glowing blue,
-		# not black), cool ambient and blue fog.
-		env.background_color = Color("#1a2448")
-		env.background_energy_multiplier = 1.4
-		env.ambient_light_color = Color("#34406a")
-		env.ambient_light_energy = 0.6
-		env.fog_light_color = Color("#1a2440")
-		env.fog_depth_begin = 14.0
-		env.fog_depth_end = 55.0
 	var we := WorldEnvironment.new()
 	we.name = "Environment"
 	we.environment = env
 	_own(we)
 	var moon := DirectionalLight3D.new()
 	moon.name = "moon"
-	moon.light_color = Color("#c4d0ff") if themed else Color("#b8c4ff")
-	moon.light_energy = 1.05 if themed else 0.9
+	moon.light_color = Color("#b8c4ff")
+	moon.light_energy = 0.9
 	moon.shadow_enabled = true
 	moon.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
 	_own(moon)
+
+
+## Fireflies, leaves, birds, watching eyes and the night's sounds (themed levels only).
+func _add_ambience() -> void:
+	var mood := Moods.of(layout)
+	Audio.ambience(mood.get("beds", {}))
+	if mood.is_empty():
+		return
+	var amb := Ambience.new()
+	amb.name = "Ambience"
+	amb.setup(layout, mood, hero)
+	_own(amb)
 
 
 func _marker_pos(m: Dictionary) -> Vector3:

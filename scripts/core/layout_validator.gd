@@ -147,19 +147,23 @@ static func _check_hints(l: LevelLayout, out: PackedStringArray) -> void:
 				out.append("puzzle '%s' has no hint within %d cells" % [str((m as Dictionary).get("id", "")), HINT_RANGE])
 
 
-## A hut is solid (LevelBuilder gives it collision), so every cell it covers must be a wall cell.
+## Big decor (huts, landmarks) is solid, so every cell it covers must be a wall cell.
 static func _check_huts(l: LevelLayout, out: PackedStringArray) -> void:
-	for m in l.markers_of("hut"):
+	var solid: Array = []
+	for type in LevelLayout.SOLID_DECOR:
+		solid.append_array(l.markers_of(type))
+	for m in solid:
 		var at := _cell_of(m)
 		if at.x < 0 or not _in_grid(l, at):
 			continue  # already reported by the parser
 		var hid := str((m as Dictionary).get("id", ""))
-		var sz := clampi(int((m as Dictionary).get("size", 1)), 1, 2)
+		var sz := clampi(int((m as Dictionary).get("size", 1)), 1, 3)
 		for dr in sz:
 			for dc in sz:
 				var c := at + Vector2i(dc, dr)
 				if str(l.cell_at(c.x, c.y).get("piece", "")) != "wall":
-					out.append("hut '%s' covers walkable cell [%d, %d]" % [hid, c.x, c.y])
+					out.append("%s '%s' covers walkable cell [%d, %d]"
+							% [str((m as Dictionary).get("type", "")), hid, c.x, c.y])
 
 
 ## Whether `c` lies inside the grid's width and depth.

@@ -78,6 +78,7 @@ func _ready() -> void:
 	refresh()
 	_show_summary()
 	Audio.music("lobby")
+	Audio.ambience({"night": 0.5})
 	if Game.reopen_map:
 		Game.reopen_map = false
 		start_adventure()
