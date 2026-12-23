@@ -136,6 +136,8 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 	_start_tutorial(resume)
 	_loaded = true
 	_play_intro()
+	if feedback != null and follow_cam != null:
+		feedback.warm_up(follow_cam.camera)
 
 
 ## A first-time player's first 1-1 teaches the controls (Tutorial decides; it can be skipped).

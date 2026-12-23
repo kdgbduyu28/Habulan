@@ -193,20 +193,69 @@ func sparks(pos: Vector3, colour: Color) -> CPUParticles3D:
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.0
 	p.color = colour
-	var m := BoxMesh.new()
-	m.size = Vector3(0.07, 0.07, 0.07)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color.WHITE
-	m.material = mat
-	p.mesh = m
+	p.mesh = _spark_mesh()
 	p.position = pos
 	add_child(p)
 	p.emitting = true
 	if is_inside_tree():
 		get_tree().create_timer(SPARK_TIME + 0.15, true).timeout.connect(p.queue_free)
 	return p
+
+
+static var _spark: BoxMesh = null
+
+
+## Shared and kept: a material's shader is dropped with its last user, and compiling it again
+## (on the web, a freeze) would come with every hit.
+static func _spark_mesh() -> BoxMesh:
+	if _spark == null:
+		_spark = BoxMesh.new()
+		_spark.size = Vector3(0.07, 0.07, 0.07)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color.WHITE
+		_spark.material = mat
+	return _spark
+
+
+## How many drawn frames the effects are kept in view by warm_up().
+const WARM_FRAMES := 12
+
+
+## Draws every combat effect once, too small to see, in front of `camera`. A browser or phone
+## compiles an effect the first time it is drawn, which would otherwise freeze the first fight.
+func warm_up(camera: Camera3D) -> void:
+	if camera == null or DisplayServer.get_name() == "headless":
+		return
+	for i in WARM_FRAMES:
+		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(camera) or not camera.is_inside_tree():
+			return
+		# Again every few frames: a slow first frame could use up a short effect before it is drawn.
+		if i % 3 == 2:
+			_draw_specks(camera.global_position - camera.global_basis.z * 3.0)
+
+
+func _draw_specks(at: Vector3) -> void:
+	var tiny := Vector3.ONE * 0.002
+	var before := get_children()
+	sparks(at, WHITE)
+	impact(at, WHITE, tiny.x)
+	dust(at, 2, 0.01)
+	var trail := SwingTrail.new()
+	add_child(trail)
+	trail.show_speck(at)
+	var white := MeshInstance3D.new()
+	white.mesh = _spark_mesh()
+	white.material_overlay = _white_material()
+	add_child(white)
+	for c in get_children():
+		if not before.has(c) and c is Node3D and c != trail:
+			(c as Node3D).scale = tiny
+			(c as Node3D).global_position = at
+	for n: Node in [trail, white]:
+		get_tree().create_timer(0.3, true).timeout.connect(n.queue_free)
 
 
 ## Spark colour for a hit: white melee (and shots and cards), gold lid, orange spark, purple

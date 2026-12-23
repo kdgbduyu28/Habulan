@@ -24,6 +24,17 @@ func _init() -> void:
 	mesh = _im
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	material_override = _shared()
+	custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
+
+
+static var _mat: StandardMaterial3D = null
+
+
+## One material for every trail, kept so its shader is only ever compiled once.
+static func _shared() -> StandardMaterial3D:
+	if _mat != null:
+		return _mat
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -31,8 +42,8 @@ func _init() -> void:
 	m.vertex_color_use_as_albedo = true
 	m.disable_receive_shadows = true
 	m.no_depth_test = false
-	material_override = m
-	custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
+	_mat = m
+	return m
 
 
 ## Follows `a` (offset `a_at`) and `b` (`b_at`) for `seconds`, after `delay`.
@@ -45,6 +56,13 @@ func start(a: Node3D, a_at: Vector3, b: Node3D, b_at: Vector3, seconds: float, c
 	_delay = delay
 	_colour = colour
 	_points.clear()
+
+
+## A still ribbon a few millimetres long at `at` (Feedback.warm_up).
+func show_speck(at: Vector3) -> void:
+	_points = [[at, at + Vector3.UP * 0.004, 0.0], [at + Vector3.RIGHT * 0.004, at + Vector3(0.004, 0.004, 0), 0.0]]
+	_draw_strip()
+	set_process(false)
 
 
 func stop() -> void:
