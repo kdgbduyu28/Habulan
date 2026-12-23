@@ -12,6 +12,8 @@ const MASK_WORLD := 1
 
 var hero: Hero = null
 var stats: Dictionary = {}
+## The ribbon behind this hero's swings (made on first use).
+var trail: SwingTrail = null
 
 
 func setup(p_hero: Hero, p_stats: Dictionary) -> void:
@@ -116,6 +118,63 @@ func _snap_target(eye: Vector3, fwd: Vector3) -> Node3D:
 			best_angle = a
 			best = n as Node3D
 	return best
+
+
+## Leaves a ribbon between two points riding the figure for `seconds`, starting after `delay`.
+func swing_trail(a: Node3D, a_at: Vector3, b: Node3D, b_at: Vector3, seconds: float, colour: Color, delay := 0.0) -> void:
+	if a == null or b == null or not is_inside_tree():
+		return
+	if trail == null:
+		trail = SwingTrail.new()
+		add_child(trail)
+	trail.start(a, a_at, b, b_at, seconds, colour, delay)
+
+
+## The ribbon behind a kicking right foot.
+func kick_trail(seconds: float, colour: Color, delay := 0.0) -> void:
+	if hero == null or hero.figure == null or not hero.figure.is_model():
+		return
+	swing_trail(hero.figure.limb("lowerleg.r"), Vector3.ZERO, hero.figure.limb("toes.r"), Vector3(0.0, 0.25, 0.0),
+			seconds, colour, delay)
+
+
+## With aim assist on and no lock, turns a swing toward the nearest foe within `reach` m and
+## `half_deg` of where the hero faces (or is steering), so close blows land.
+func face_foe(reach := 2.8, half_deg := 75.0) -> void:
+	if hero == null or not hero.is_inside_tree() or not bool(SaveGame.setting("aim_assist", true)):
+		return
+	if hero.lock_target != null and is_instance_valid(hero.lock_target):
+		return
+	var want := hero_forward()
+	if hero.input != null and hero.input.move.length() > 0.3:
+		want = HeroMotion.camera_relative(hero.input.move, hero.cam_yaw).normalized()
+	var best := Vector3.ZERO
+	var best_d := reach
+	for n in hero.get_tree().get_nodes_in_group("enemies"):
+		if not n is Node3D or (n.has_method("is_alive") and not bool(n.call("is_alive"))):
+			continue
+		var d := (n as Node3D).global_position - hero.global_position
+		if absf(d.y) > 1.5:
+			continue
+		d.y = 0.0
+		if d.length() < 0.05 or d.length() > best_d or rad_to_deg(want.angle_to(d)) > half_deg:
+			continue
+		best = d
+		best_d = d.length()
+	if best != Vector3.ZERO:
+		hero.turn_to(atan2(-best.x, -best.z))
+
+
+## How this attack starts: "sprint", "dodge" (just out of one), "air" or "".
+func opening() -> String:
+	if hero == null:
+		return ""
+	if hero.sprinting:
+		return "sprint"
+	if hero.dodge_attack_t > 0.0:
+		hero.dodge_attack_t = 0.0
+		return "dodge"
+	return "air" if hero.is_inside_tree() and not hero.is_on_floor() else ""
 
 
 ## The hero's flat facing direction (-Z at facing 0).

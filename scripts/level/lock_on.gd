@@ -28,6 +28,7 @@ var _reticle: Sprite3D = Sprite3D.new()
 func _init() -> void:
 	name = "LockOn"
 	_reticle.name = "Reticle"
+	_reticle.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	_reticle.top_level = true
 	_reticle.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_reticle.no_depth_test = true

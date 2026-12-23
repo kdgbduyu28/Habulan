@@ -183,7 +183,23 @@ func is_revealed() -> bool:
 	return _reveal_t > 0.0
 
 
+## Kind -> [its voice, pitch]. The wind-up plays it as is, a hurt higher and a death lower.
+const VOICES := {
+	"forest_imp": ["voice_imp", 1.0], "root_husk": ["voice_husk", 1.0], "root_husk_elite": ["voice_husk", 0.7],
+	"shadow_bat": ["voice_bat", 1.0], "lantern_wisp": ["voice_wisp", 1.0], "burrow_mite": ["voice_mite", 1.0],
+	"crystal_beetle": ["voice_beetle", 1.0], "decoy_spirit": ["voice_wisp", 0.75], "tunnel_brute": ["voice_brute", 1.0],
+	"tin_soldier": ["voice_soldier", 1.0], "aswang": ["shriek", 1.0], "duwende_king": ["voice_brute", 1.2],
+}
+
+
+## Lets out this kind's voice at `pitch` times its own.
+func voice(pitch := 1.0, db := 0.0) -> void:
+	var v: Array = VOICES.get(kind, ["voice_husk", 1.2])
+	Audio.sfx_at(str(v[0]), global_position, float(v[1]) * pitch, db)
+
+
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	if _def.is_empty():
 		setup(kind)
 	add_to_group("enemies")
@@ -201,6 +217,7 @@ func _ready() -> void:
 
 	_figure = Figure.new()
 	_figure.name = "Figure"
+	_figure.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_figure)
 
 	_hurtbox = Hurtbox.new()
@@ -412,7 +429,7 @@ func _enter(next: String) -> void:
 			_face_target()  # locked from here until the lunge ends
 			_set_telegraph(true)
 			windup_started.emit()
-			Audio.sfx("windup", 0.6)
+			voice()
 		"attack":
 			var info := HitInfo.new()
 			info.damage_q = int(_def.get("damage_q", 1))
@@ -422,6 +439,7 @@ func _enter(next: String) -> void:
 			info.from_pos = global_position
 			info.team = "enemy"
 			_hitbox.fire(info, EnemyBrain.ATTACK_TIME)
+			Audio.sfx_at("enemy_swing", global_position, 1.0 / maxf(size_mult, 0.5))
 		"stagger":
 			_combo_left = 0
 			_fast_windup = false
@@ -484,7 +502,8 @@ func take_hit(info: HitInfo) -> void:
 		return
 	hp -= info.damage
 	HUD3D.damage_number(self, lock_point(), info.damage, info.heavy)
-	Audio.sfx("enemy_hit")
+	if hp > 0 and randf() < 0.6:  # not every blow gets a cry
+		voice(1.3, -5.0)
 	poise -= info.stagger
 	if info.slow > 0.0:
 		apply_slow(info.slow, info.slow_time)
@@ -496,12 +515,20 @@ func take_hit(info: HitInfo) -> void:
 		return
 	if _elook != null:
 		_elook.hit()
+		_elook.recoil(basis.inverse() * _knock_dir(info), info.weight)
 	if info.element == "gust":
 		_gust_hit(info)
 	if poise <= 0:
 		poise = int(_def.get("poise", 1))
 		if _state != "stagger" and _can_stagger():
 			_enter("stagger")
+
+
+## Which way a hit throws it: along the knock, else away from the hit.
+func _knock_dir(info: HitInfo) -> Vector3:
+	var d := info.knock if info.knock.length() > 0.1 else global_position - info.from_pos
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else -_forward()
 
 
 ## Whether a poise break may stagger it now (the Aswang is immune while dousing or summoning).
@@ -516,7 +543,11 @@ func _gust_hit(_info: HitInfo) -> void:
 
 func _die() -> void:
 	_alive = false
-	Audio.sfx("enemy_die", 0.8)
+	Audio.sfx_at("enemy_die", global_position)
+	voice(0.7)
+	var lv := get_tree().get_first_node_in_group("level") as Level if is_inside_tree() else null
+	if lv != null:
+		lv.dust(global_position + Vector3.UP * 0.3 * size_mult, 12, 1.6 * size_mult)
 	_enter("dead")
 	remove_from_group("lockable")
 	remove_from_group("enemies")

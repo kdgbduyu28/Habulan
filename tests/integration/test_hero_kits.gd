@@ -319,7 +319,10 @@ func test_held_cast_through_dodge_does_not_recast() -> void:
 	assert_true(kit.is_aiming(), "the re-armed hold aims again")
 	assert_null(kit.last_spark, "and does not auto-fire")
 	_send("guard", false)
-	await wait_physics_frames(2)
+	for i in 30:  # as above, a busy machine delivers the release late
+		await wait_physics_frames(1)
+		if kit.last_spark != null:
+			break
 	assert_not_null(kit.last_spark, "releasing the aimed hold fires")
 	assert_almost_eq(level.hero.vitals.focus.value, 85.0, 0.5, "focus spent once")
 

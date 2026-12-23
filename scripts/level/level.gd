@@ -330,6 +330,8 @@ func _add_lighting() -> void:
 func _add_ambience() -> void:
 	var mood := Moods.of(layout)
 	Audio.ambience(mood.get("beds", {}))
+	Audio.fight("")
+	Audio.echo(layout.theme == "burrow" or layout.theme == "shrine")
 	if mood.is_empty():
 		return
 	var amb := Ambience.new()
@@ -828,6 +830,7 @@ func _on_hero_hurt(quarters: int) -> void:
 
 ## Kill counted (bestiary and XP), then its drops spill where it fell.
 func _on_enemy_died(e: Enemy) -> void:
+	_fight_kills += 1
 	if result == null or not is_instance_valid(e):
 		return
 	var def := Db.enemy(e.kind)
@@ -972,6 +975,16 @@ func sparks(pos: Vector3, colour: Color) -> void:
 		feedback.sparks(pos, colour)
 
 
+func impact(pos: Vector3, colour: Color, size: float) -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.impact(pos, colour, size)
+
+
+func dust(pos: Vector3, count: int, spread := 1.1) -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.dust(pos, count, spread)
+
+
 func hurt_flash() -> void:
 	if feedback != null and is_instance_valid(feedback):
 		feedback.hurt_flash()
@@ -1014,6 +1027,66 @@ func _physics_process(delta: float) -> void:
 	_tick_objective()
 	_tick_encounters()
 	_tick_boss_bar()
+	_tick_fight(delta)
+
+
+# --- fight music ------------------------------------------------------------------------------
+
+const FIGHT_RANGE := 15.0
+const FIGHT_HOLD := 3.0
+var _fight_check := 0.0
+var _fight_hold := 0.0
+var _fight_kills := 0
+
+
+## The drums come in while an awake foe is near, and stay FIGHT_HOLD s after the last one. A won
+## fight ends on a gong; running away just lets them fade.
+func _tick_fight(delta: float) -> void:
+	_fight_hold = maxf(0.0, _fight_hold - delta)
+	_fight_check -= delta
+	if _fight_check > 0.0:
+		return
+	_fight_check = 0.25
+	var kind := fight_near()
+	var was := Audio.fight_kind()
+	if kind != "":
+		_fight_hold = FIGHT_HOLD
+		if was == "":
+			Audio.sfx("fight_start")
+		if was != "boss":
+			Audio.fight(kind)
+	elif was != "" and (_fight_hold <= 0.0 or not _foe_near):
+		if not _foe_near and _fight_kills > 0:
+			Audio.sfx("fight_won")
+		_fight_kills = 0
+		Audio.fight("")
+
+
+## Any living foe within FIGHT_RANGE at the last fight_near(), awake or not.
+var _foe_near := false
+
+
+## "boss", "fight" or "": who is awake and after the hero near by.
+func fight_near() -> String:
+	_foe_near = false
+	var out := ""
+	if hero == null or cleared or hero.state == Hero.State.DEAD:
+		return out
+	for n in get_tree().get_nodes_in_group("enemies"):
+		if not n is Node3D or not n.has_method("is_alive") or not bool(n.call("is_alive")):
+			continue
+		var boss := n is Aswang or n is DuwendeKing
+		if (n as Node3D).global_position.distance_to(hero.global_position) > (FIGHT_RANGE * 2.0 if boss else FIGHT_RANGE):
+			continue
+		_foe_near = true
+		if n.has_method("state") and ["idle", "dead"].has(str(n.call("state"))) and not boss:
+			continue
+		if boss and str(n.call("state")) == "idle":
+			continue
+		if boss:
+			return "boss"
+		out = "fight"
+	return out
 
 
 # --- objective, quick slots, boss bar ---------------------------------------------------------
@@ -1323,6 +1396,7 @@ func _begin_death() -> void:
 		return
 	_dying = true
 	Audio.sfx("death")
+	Audio.fight("")
 	if result != null:
 		result.deaths += 1
 	_death_t = 0.0
@@ -1523,4 +1597,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			_capture_mouse()
 			_swallow_click = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		input.add_mouse((event as InputEventMouseMotion).relative)
+		input.add_mouse((event as InputEventMouseMotion).screen_relative)

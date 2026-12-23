@@ -11,6 +11,7 @@ signal stats_requested
 ## Slider key -> [min, max, step, shown as %].
 const SLIDERS := {
 	"cam_sens": [0.3, 2.0, 0.1, false],
+	"cam_distance": [0.7, 1.4, 0.05, true],
 	"music_vol": [0.0, 1.0, 0.05, true],
 	"sfx_vol": [0.0, 1.0, 0.05, true],
 	"render_scale": [0.5, 1.0, 0.05, true],
@@ -115,7 +116,9 @@ func _rebuild() -> void:
 		c.queue_free()
 	_group("Camera")
 	_slider("cam_sens", "Camera sensitivity")
+	_slider("cam_distance", "Camera distance")
 	_toggle("cam_invert_y", "Invert camera Y")
+	_toggle("cam_recenter", "Swing behind me when I run")
 	_toggle("shake", "Camera shake")
 	_group("Combat")
 	_choice("difficulty", "Difficulty")

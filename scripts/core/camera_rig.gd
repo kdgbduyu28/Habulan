@@ -66,3 +66,23 @@ static func apply_input(yaw: float, pitch: float, cam: Vector2, sens: float, inv
 	if invert_y:
 		py = -py
 	return Vector2(yaw - cam.x * k, clamp_pitch(pitch + py))
+
+
+## Stick response: gentle near the centre for fine aim, full speed at the rim; up and down turn
+## slower than left and right.
+static func stick_curve(cam: Vector2) -> Vector2:
+	var v := cam.limit_length(1.0)
+	return Vector2(v.x, v.y * 0.7) * lerpf(0.35, 1.0, v.length())
+
+
+## How far the view slides from the hero toward a locked target, so both stay in frame.
+static func lock_shift(hero_pos: Vector3, target_pos: Vector3) -> Vector3:
+	return ((target_pos - hero_pos) * 0.22).limit_length(1.5)
+
+
+## Arm length after `delta`: straight in when something is in the way (`hit` < `cur`), slowly back
+## out when it clears, so trees and corners don't make the view jump.
+static func ease_arm(cur: float, hit: float, want: float, delta: float) -> float:
+	if hit < cur - 0.05:
+		return minf(hit + 0.2, want)
+	return lerpf(cur, want, 1.0 - exp(-3.5 * delta))

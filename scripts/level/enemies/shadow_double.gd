@@ -179,3 +179,4 @@ func _move(delta: float) -> void:
 	_knock_vel = Vector3.ZERO
 	velocity = Vector3.ZERO
 	global_position = p
+	reset_physics_interpolation()

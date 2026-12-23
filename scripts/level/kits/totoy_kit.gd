@@ -1,6 +1,6 @@
 class_name TotoyKit
 extends HeroKit
-## Totoy: arnis stick (3-hit chain, overhead heavy), trash-can lid (guard, timed-block counter,
+## Totoy: arnis stick (three-hit chains over several routes, overhead heavy), trash-can lid (guard, timed-block counter,
 ## shield bash) and lid throw (skill). The stick and lid are HeroProps on the figure's hands;
 ## each action plays its Figure clip fitted to the action time.
 
@@ -9,9 +9,32 @@ const HIT_LENGTH := 0.4  ## fraction of a move's time the hitbox stays open
 const BUFFER_WINDOW := 0.12  ## a press this close to the move's end is queued
 const KNOCK := 3.0
 const NO_GUARD_AGE := 99.0
+## The chain's routes: every opener differs from every finisher, so no swing plays twice running.
+const ROUTES := [
+	["slice", "diag", "spin"], ["stab", "slice", "chop"], ["diag", "kick", "dual"],
+	["chop", "stab", "big_slice"], ["punch", "diag", "chop"], ["slice", "stab", "dual"],
+]
+const CHAIN_RESET := 0.85
+const CHAIN_PAUSE := 0.5
+## Move -> [figure state, step forward in m, what draws the ribbon]. The heavy moves are at the end.
+const MOVES := {
+	"slice": ["atk_slice", 0.35, "stick"], "diag": ["atk_diag", 0.35, "stick"],
+	"stab": ["atk_stab", 0.6, "stick"], "chop": ["atk_chop", 0.45, "stick"],
+	"kick": ["atk_kick", 0.5, "foot"], "punch": ["atk_punch", 0.4, ""],
+	"spin": ["atk_spin", 0.6, "stick"], "dual": ["atk_dual_slice", 0.6, "stick"],
+	"big_slice": ["atk_big_slice", 0.7, "stick"], "slam": ["atk_big_chop", 0.6, "stick"],
+	"dash": ["atk_big_stab", 1.6, "stick"], "riposte": ["atk_dual_stab", 0.9, "stick"],
+	"air": ["atk_chop", 0.0, "stick"], "bash": ["bash", 0.7, ""],
+	"counter": ["atk_big_slice", 0.8, "stick"], "heavy": ["attack_heavy", 0.5, "stick"],
+	"heavy_spin": ["atk_spin", 0.6, "stick"],
+}
+const TRAIL := Color(1.0, 0.93, 0.75, 0.6)
+const TRAIL_BIG := Color(1.0, 0.72, 0.35, 0.8)
 const LID_HAND := Vector3(0.0, 0.8, 0.0)
 
-var _chain := ComboChain.new()
+var _chain := ComboBook.new(ROUTES, CHAIN_RESET, CHAIN_PAUSE, "slam")
+var _heavies := 0
+var _last_move := ""
 var _clock := 0.0
 var _busy_t := 0.0
 var _want_guard := false
@@ -128,6 +151,8 @@ func _cancel_action() -> void:
 	_buffer = ""
 	_fire_in = -1.0
 	_fire_info = null
+	if trail != null:
+		trail.stop()
 	if _hitbox != null:
 		_hitbox.cancel()
 
@@ -161,25 +186,55 @@ func _defer(kind: String) -> bool:
 func light() -> void:
 	if _defer("light"):
 		return
+	face_foe()
 	if _counter_t > 0.0:
 		_counter_t = 0.0
 		_chain.reset()
 		var base := int(stat("counter_damage", 20.0))
 		_start_move(
 			CombatRules.enemy_damage(base, true), int(stat("counter_stagger", 50.0)),
-			stat("light_time", 0.32), "counter", true)
+			stat("light_time", 0.32), "counter", true, 2)
 		return
 	if is_guarding():
 		if not hero.vitals.spend(stat("bash_cost", 15.0)):
 			return
 		_chain.reset()
-		_start_move(int(stat("bash_damage", 5.0)), int(stat("bash_stagger", 30.0)), stat("bash_time", 0.35), "bash")
+		_start_move(int(stat("bash_damage", 5.0)), int(stat("bash_stagger", 30.0)), stat("bash_time", 0.35), "bash", false, 1)
 		return
-	var step := _chain.press(_clock)
-	if step == 3:
-		_start_move(int(stat("sweep_damage", 15.0)), int(stat("sweep_stagger", 20.0)), stat("sweep_time", 0.45), "sweep")
+	match opening():
+		"sprint":
+			_chain.opened_with("dash", _clock)
+			_finisher("dash")
+			return
+		"dodge":
+			_chain.opened_with("riposte", _clock)
+			_light("riposte")
+			return
+		"air":
+			_chain.opened_with("air", _clock)
+			_light("air")
+			return
+	var hit := _chain.press(_clock)
+	if int(hit.step) < ComboBook.MAX:
+		_light(str(hit.move))
+	elif bool(hit.paused):  # the held-back finisher: slower, and it staggers harder
+		_start_move(int(stat("sweep_damage", 15.0)), int(stat("sweep_stagger", 20.0)) * 2,
+				stat("sweep_time", 0.45) * 1.25, str(hit.move), false, 2)
 	else:
-		_start_move(int(stat("light_damage", 10.0)), int(stat("light_stagger", 8.0)), stat("light_time", 0.32), "light%d" % step)
+		_finisher(str(hit.move))
+
+
+func _light(move: String) -> void:
+	_start_move(int(stat("light_damage", 10.0)), int(stat("light_stagger", 8.0)), stat("light_time", 0.32), move)
+
+
+func _finisher(move: String) -> void:
+	_start_move(int(stat("sweep_damage", 15.0)), int(stat("sweep_stagger", 20.0)), stat("sweep_time", 0.45), move, false, 1)
+
+
+## The move last started (a MOVES key).
+func last_move() -> String:
+	return _last_move
 
 
 func heavy() -> void:
@@ -190,12 +245,16 @@ func heavy() -> void:
 	if not hero.vitals.spend(stat("heavy_cost", 20.0)):
 		return
 	_chain.reset()
-	_start_move(int(stat("heavy_damage", 25.0)), int(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7), "heavy", true)
+	face_foe()
+	_heavies += 1
+	_start_move(int(stat("heavy_damage", 25.0)), int(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7),
+			"heavy" if _heavies % 2 == 1 else "heavy_spin", true, 2)
 
 
 ## `is_heavy` tags the hit for puzzles (heavy and counter hits break cracked walls).
-func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := false) -> void:
+func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := false, weight := 0) -> void:
 	_busy_t = time
+	_last_move = pose
 	var info := HitInfo.new()
 	info.damage = out_damage(dmg)
 	info.stagger = stagger
@@ -204,12 +263,28 @@ func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := 
 	info.team = "hero"
 	info.source = "melee"
 	info.heavy = is_heavy
+	info.weight = weight
+	var move: Array = MOVES.get(pose, MOVES["slice"])
+	info.sound = "clang" if pose == "bash" else ("clack" if str(move[2]) == "stick" else "")
 	_fire_info = info
 	_fire_in = time * HIT_START
 	_fire_len = time * HIT_LENGTH
 	_play_pose(pose, time)
-	if is_heavy:
-		Audio.sfx("swing_heavy", 0.85)
+	hero.step_in(_forward(), float(move[1]), time * 0.75)
+	var colour := TRAIL_BIG if weight > 0 else TRAIL
+	match str(move[2]):
+		"stick":
+			var stick: Variant = hero.props.get("stick")
+			if stick is Node3D and is_instance_valid(stick):
+				swing_trail(stick, Vector3(0.0, 0.25, 0.0), stick, Vector3(0.0, 1.12, 0.0), time * 0.5, colour, time * 0.18)
+		"foot":
+			kick_trail(time * 0.5, colour, time * 0.18)
+	if hero.figure != null:
+		hero.figure.kick(Vector3.FORWARD, 0.10 + 0.07 * weight)
+	if pose == "kick" or pose == "dash":
+		Audio.sfx("effort_dash" if pose == "dash" else "kick")
+	elif weight > 0:
+		Audio.sfx("swing_heavy", 1.1 - 0.12 * weight)
 	else:
 		Audio.sfx("swing")
 
@@ -282,16 +357,18 @@ func skill() -> void:
 	lid.info.stagger = int(stat("lid_stagger", 10.0))
 	lid.info.team = "hero"
 	lid.info.source = "lid"
+	lid.info.sound = "clang"
 	lid.add_child(_make_lid_mesh())
 	lid.returned.connect(_on_lid_returned)
 	level.add_child(lid)
 	lid.global_position = start
+	lid.reset_physics_interpolation()
 	_lid = lid
 	Audio.sfx("lid_throw")
 	if _lid_held != null and is_instance_valid(_lid_held):
 		_lid_held.visible = false
 	_busy_t = 0.25
-	_play_pose("throw", 0.25)
+	hero.figure.play_move("throw", 0.25, 0.3)
 
 
 func _on_lid_returned() -> void:
@@ -330,6 +407,7 @@ class Lid extends Node3D:
 
 	func _init() -> void:
 		_shape.radius = RADIUS
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 
 	func _physics_process(delta: float) -> void:
 		if hero == null or not is_instance_valid(hero) or hero.state == Hero.State.DEAD:
@@ -375,7 +453,7 @@ class Lid extends Node3D:
 		return get_world_3d().direct_space_state.intersect_ray(q)
 
 	func _catch() -> void:
-		Audio.sfx("lid_catch", 1.3)
+		Audio.sfx("lid_catch")
 		returned.emit()
 		queue_free()
 
@@ -403,15 +481,8 @@ class Lid extends Node3D:
 # --- animation ------------------------------------------------------------------------------
 
 
-## Plays the figure clip for a move, stretched over the move's `time`: heavy -> attack_heavy,
-## throw -> throw, every other swing (chain, sweep, counter, bash) -> attack_light.
+## Plays the figure clip for `pose` (MOVES) with its contact inside the hit window.
 func _play_pose(pose: String, time: float) -> void:
 	if hero == null or hero.figure == null:
 		return
-	var st := "attack_light"
-	match pose:
-		"heavy":
-			st = "attack_heavy"
-		"throw":
-			st = "throw"
-	hero.figure.play_over(st, time)
+	hero.figure.play_move(str(MOVES.get(pose, MOVES["slice"])[0]), time)

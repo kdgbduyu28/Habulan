@@ -26,6 +26,7 @@ var _t := 0.0
 var _tell_tween: Tween = null
 var _hit_tween: Tween = null
 var _telling := false
+var _recoil_tween: Tween = null
 
 
 ## Builds the look for enemy definition `def` (its `color`), `p_height` tall.
@@ -99,6 +100,22 @@ func hit() -> void:
 	_body.scale = HIT_SQUASH
 	_hit_tween = create_tween()
 	_hit_tween.tween_property(_body, "scale", Vector3.ONE, HIT_TIME)
+
+
+## Thrown back along `dir` (this look's space) and swaying upright again; `weight` 0..2.
+func recoil(dir: Vector3, weight: int) -> void:
+	if not is_inside_tree():
+		return
+	if _recoil_tween != null:
+		_recoil_tween.kill()
+	var a := 0.24 + 0.17 * weight
+	# Tipping the head toward `dir` turns about the flat axis square to it.
+	rotation = Vector3(dir.z * a, 0.0, -dir.x * a)
+	position = Vector3(dir.x, 0.0, dir.z) * 0.06 * (1 + weight)
+	_recoil_tween = create_tween().set_parallel(true)
+	_recoil_tween.tween_property(self, "rotation", Vector3.ZERO, 0.32 + 0.1 * weight) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.07 + 0.03 * weight)
+	_recoil_tween.tween_property(self, "position", Vector3.ZERO, 0.2).set_ease(Tween.EASE_OUT)
 
 
 ## Sinks and shrinks to nothing over `time`.

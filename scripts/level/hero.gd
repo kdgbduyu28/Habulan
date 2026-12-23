@@ -34,6 +34,15 @@ const PUSH_REACH := 1.2  # = INTERACT_REACH: whenever the prompt shows, the push
 const INTERACT_REACH := 1.2
 const ACT_SPEED_MULT := 0.4
 const AIM_SPEED_MULT := 0.5
+## Sprint: Dodge kept held after a dodge. Stamina per second; a jump is held to running speed, so
+## gaps stay as wide as the levels mean them to be.
+const SPRINT_MULT := 1.36
+const SPRINT_ACCEL := 12.0
+const SPRINT_DRAIN := 14.0
+## An attack this soon after a dodge is a dodge attack.
+const DODGE_ATTACK_TIME := 0.25
+const LAND_SOFT := 3.0
+const LAND_HARD := 9.0
 const MASK_WORLD := 1
 const LAYER_HERO := 2
 const MASK_WORLD_ENEMY := 1 | 4
@@ -54,6 +63,10 @@ var interact_target: Node3D = null
 var carrying: Node3D = null
 var lock_target: Node3D = null
 var state: State = State.IDLE
+## Sprinting now (Dodge held since the last dodge, stamina left, moving).
+var sprinting := false
+## Seconds left in which an attack counts as coming out of a dodge.
+var dodge_attack_t := 0.0
 var last_safe := Vector3.ZERO
 ## Feet y when last on the floor; an air ledge grab can never reach beyond this ground.
 var last_ground_y := 0.0
@@ -88,6 +101,18 @@ var _ladder_cd := 0.0
 var _ladder: Area3D = null
 var _push_dir := Vector3i.ZERO
 var _dodge_dir := Vector3.ZERO
+var _dodge_clip := "dodge"
+## Dodge has stayed down since the last dodge began.
+var _sprint_armed := false
+## An attack pressed mid-dodge, played as it ends: "", "light" or "heavy".
+var _dodge_queue := ""
+## The step a swing takes: velocity now, and how fast it dies away.
+var _step_in := Vector3.ZERO
+var _step_in_decay := 0.0
+var _fall_v := 0.0
+var _airborne := false
+var _last_flat := Vector3.ZERO
+var _hurt_flip := false
 var _knock := Vector3.ZERO
 var _tween: Tween = null
 var _iframes := 0.0
@@ -101,6 +126,8 @@ var _step_t := 0.0
 
 func _init() -> void:
 	traversal.hero = self
+	# The body moves on physics ticks: draw it in between them. The figure animates per frame.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	collision_layer = LAYER_HERO
 	collision_mask = MASK_WORLD_ENEMY
 	floor_snap_length = 0.3
@@ -171,6 +198,7 @@ func _build_figure(id: String, def: Dictionary) -> void:
 		figure.queue_free()
 	figure = Figure.new()
 	figure.name = "Figure"
+	figure.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(figure)
 	figure.setup_model(id, STAND_HEIGHT, Color(str(def.get("color", "#c8372d"))))
 	props = HeroProps.attach(figure, id)
@@ -262,7 +290,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 		return
 	if ward_hits > 0 and ward_time > 0.0 and not (info is HitInfo and (info as HitInfo).unblockable):
 		ward_hits -= 1  # the ward salt takes the hit
-		Audio.sfx("block", 0.7)
+		Audio.sfx("block", 1.2)
 		if ward_hits <= 0:
 			ward_time = 0.0
 		return
@@ -274,22 +302,24 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 				who.call("on_timed_block")
 		if (res == "timed" or res == "block") and figure != null:
 			figure.play("block_hit")
+			figure.kick(Vector3.BACK, 0.25)
 		if res == "timed":
-			Audio.sfx("timed_block", 1.4)
-			Audio.sfx("timed_ring", 1.6)
+			Audio.sfx("timed_block")
+			Audio.sfx("timed_ring")
+			Audio.duck(8.0, 0.7)
 			var lv := _level()
 			if lv != null:
 				lv.hit_stop(Feedback.TIMED_STOP)
 				lv.sparks(global_position + Vector3.UP * 0.9 + _facing_dir() * 0.5, Feedback.GOLD)
 			return
 		if res == "block":
-			Audio.sfx("block", 0.7)
+			Audio.sfx("block")
 			return
 	drop_carried()
 	var taken := vitals.damage(quarters)
 	hurt.emit(taken)
 	if taken > 0 and not vitals.is_dead():
-		Audio.sfx("hurt", 0.6)  # a death plays Level's death sound instead
+		Audio.sfx("hurt")  # a death plays Level's death sound instead
 	if taken > 0:
 		var lv := _level()
 		if lv != null:
@@ -332,6 +362,9 @@ func revive(pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 	_invuln_t = INVULN_TIME
 	_enter(State.IDLE)
+	if figure != null:
+		figure.settle()
+	reset_physics_interpolation()
 
 
 ## Ward salt: absorbs the next `hits` hits within `seconds`.
@@ -353,6 +386,7 @@ func _physics_process(delta: float) -> void:
 	_ledge_cd = maxf(0.0, _ledge_cd - delta)
 	_ladder_cd = maxf(0.0, _ladder_cd - delta)
 	_state_t = maxf(0.0, _state_t - delta)
+	dodge_attack_t = maxf(0.0, dodge_attack_t - delta)
 	var inp: HeroInput = input if input != null else _zero_input
 	_areas.clear()
 	for a in _sensor.get_overlapping_areas():
@@ -371,11 +405,18 @@ func _physics_process(delta: float) -> void:
 			if _state_t <= 0.0:
 				_enter(State.IDLE)
 		State.DODGE:
-			velocity.x = _dodge_dir.x * DODGE_SPEED * loadout.dodge_mult
-			velocity.z = _dodge_dir.z * DODGE_SPEED * loadout.dodge_mult
+			var v := DODGE_SPEED * loadout.dodge_mult * HeroMotion.dodge_curve(1.0 - _state_t / DODGE_TIME)
+			velocity.x = _dodge_dir.x * v
+			velocity.z = _dodge_dir.z * v
 			_fall_only(delta, -1.0)
+			if inp.pressed.get("attack_light", false):
+				_dodge_queue = "light"
+			elif inp.pressed.get("attack_heavy", false):
+				_dodge_queue = "heavy"
+			if not inp.held.get("dodge", false):
+				_sprint_armed = false
 			if _state_t <= 0.0:
-				_enter(State.IDLE)
+				_end_dodge()
 		State.PUSH:
 			traversal.tick_push(delta)
 		State.RIDE:
@@ -397,8 +438,32 @@ func _animate() -> void:
 		return
 	match state:
 		State.DEAD, State.HURT, State.DODGE:
+			figure.lean(0.0, 0.0)
 			return
-	figure.locomote(HeroAnim.state_for(self))
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	_lean_body(flat)
+	figure.locomote(HeroAnim.state_for(self), flat.length())
+
+
+## Leans into speed, turns and hard stops.
+func _lean_body(flat: Vector3) -> void:
+	var speed := flat.length()
+	var pitch := 0.0
+	var roll := 0.0
+	if state == State.MOVE or state == State.IDLE:
+		if lock_target != null and is_instance_valid(lock_target):
+			var side := basis.inverse() * flat
+			roll = -side.x * 0.025
+			pitch = side.z * 0.015
+		else:
+			pitch = -0.22 if sprinting else -0.012 * speed
+			if speed > 2.0 and _last_flat.length() > 2.0:
+				var turn := wrapf(atan2(-flat.x, -flat.z) - atan2(-_last_flat.x, -_last_flat.z), -PI, PI)
+				roll = clampf(turn / get_physics_process_delta_time() * speed * 0.012, -0.3, 0.3)
+			if speed < _last_flat.length() - 0.2 and _last_flat.length() > 2.0:
+				pitch = 0.16  # braking: the weight stays back
+	_last_flat = flat
+	figure.lean(pitch, roll)
 
 
 func is_crawling() -> bool:
@@ -431,6 +496,11 @@ func _enter(s: State) -> void:
 		_release_kit_holds()
 	var was := state
 	state = s
+	_step_in = Vector3.ZERO
+	if s != State.IDLE and s != State.MOVE and s != State.AIR and s != State.ACT:
+		sprinting = false
+		if s != State.DODGE:
+			_sprint_armed = false
 	match s:
 		State.HURT:
 			_state_t = HURT_TIME
@@ -448,9 +518,12 @@ func _animate_enter(s: State, was: State) -> void:
 		return
 	match s:
 		State.HURT:
-			figure.play_over("hurt", HURT_TIME)
+			_hurt_flip = not _hurt_flip
+			figure.play_over("hurt" if _hurt_flip else "hurt_b", HURT_TIME)
+			figure.kick(basis.inverse() * _knock.normalized(), 0.45)
 		State.DODGE:
-			figure.play_over("dodge", DODGE_TIME)
+			figure.play_over(_dodge_clip, DODGE_TIME)
+			figure.squash(0.22)
 		State.DEAD:
 			figure.play("death")
 		State.IDLE:
@@ -485,6 +558,9 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 
 	var wish := HeroMotion.camera_relative(inp.move, cam_yaw)
 	var speed := HeroMotion.speed_for(inp.move.length(), _walk, _run)
+	_tick_sprint(delta, inp, speed)
+	if sprinting:
+		speed = _run * SPRINT_MULT if is_on_floor() else _run
 	if _crawling:
 		speed = minf(speed, _walk)
 	if state == State.ACT:
@@ -493,7 +569,10 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		speed *= AIM_SPEED_MULT
 	var target := wish.normalized() * speed if speed > 0.0 else Vector3.ZERO
 	var accel := GROUND_ACCEL if is_on_floor() else AIR_ACCEL
-	var h := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, accel * delta)
+	var h := Vector3(velocity.x, 0.0, velocity.z)
+	if sprinting and is_on_floor() and h.length() >= _run * 0.95:
+		accel = SPRINT_ACCEL + 26.0 * (1.0 - clampf(h.normalized().dot(wish.normalized()), 0.0, 1.0))
+	h = h.move_toward(target, accel * delta)
 	velocity.x = h.x
 	velocity.z = h.z
 
@@ -501,6 +580,10 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		velocity.y -= GRAVITY * delta
 	if _jump_buf > 0.0 and _coyote > 0.0 and not _crawling and state != State.ACT:
 		velocity.y = JUMP_VELOCITY
+		h = h.limit_length(_run)
+		velocity.x = h.x
+		velocity.z = h.z
+		_take_off()
 		_coyote = 0.0
 		_jump_buf = 0.0
 		floor_snap_length = 0.0
@@ -508,12 +591,16 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		floor_snap_length = 0.3
 
 	_update_facing(delta, wish)
-	if drift != Vector3.ZERO and is_on_floor():
-		velocity += drift
-		move_and_slide()
-		velocity -= drift
-	else:
-		move_and_slide()
+	if not is_on_floor():
+		_airborne = true
+		_fall_v = -velocity.y
+	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO)
+	velocity += extra
+	move_and_slide()
+	velocity -= extra
+	if _airborne and is_on_floor():
+		_airborne = false
+		_touch_down()
 
 	if state != State.ACT:
 		if not is_on_floor():
@@ -543,16 +630,140 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 		traversal.try_ledge()
 
 
-## Footsteps while walking or running on the floor (Footsteps sets the cadence).
+## Footsteps on the floor: when the figure's foot lands, or by the clock (Footsteps) without one.
 func _tick_steps(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0.0, velocity.z).length()
 	if not is_on_floor() or flat <= 0.5:
 		_step_t = Footsteps.RUN_GAP  # the first step of a new walk sounds soon
 		return
 	_step_t += delta
-	if Footsteps.due(_step_t, flat > (_walk + _run) * 0.5):
-		_step_t = 0.0
-		Audio.sfx("step", 0.9 if _crawling else 1.0)
+	var fell := false
+	if figure != null and figure.is_model():
+		fell = figure.foot_fell() and _step_t > 0.12
+	else:
+		fell = Footsteps.due(_step_t, flat > (_walk + _run) * 0.5)
+	if not fell:
+		return
+	_step_t = 0.0
+	var ground := Footsteps.surface(layout, global_position)
+	Audio.sfx("step_" + ground, 0.95 if sprinting else 1.0, 0.1, Footsteps.loudness(flat, _crawling))
+	if sprinting:
+		_dust(3)
+
+
+## Keeps `sprinting` true while Dodge stays held after a dodge and there is stamina to burn.
+func _tick_sprint(delta: float, inp: HeroInput, speed: float) -> void:
+	if not inp.held.get("dodge", false):
+		_sprint_armed = false
+	var was := sprinting
+	sprinting = _sprint_armed and speed > 0.0 and state != State.ACT and not _crawling \
+			and not is_aiming() and not _guard_on and lock_target == null
+	if sprinting and is_on_floor() and not vitals.drain(SPRINT_DRAIN * delta):
+		sprinting = false
+		_sprint_armed = false  # winded: it takes a new dodge
+	if was and not sprinting and speed <= 0.0 and is_on_floor():
+		Audio.sfx("skid", 1.0, 0.1, -4.0)
+		_dust(6)
+
+
+## The dodge runs out: into a sprint, a queued attack, or a stop.
+func _end_dodge() -> void:
+	_enter(State.IDLE)
+	dodge_attack_t = DODGE_ATTACK_TIME
+	var q := _dodge_queue
+	_dodge_queue = ""
+	if q == "" or kit == null or carrying != null:
+		return
+	if q == "light":
+		kit.light()
+	else:
+		kit.heavy()
+
+
+## Sets up a dodge along `dir` (HeroTraversal.try_dodge). Locked on, the hero keeps facing the
+## target and rolls sideways or back; otherwise they turn into the roll.
+func begin_dodge(dir: Vector3) -> void:
+	_dodge_dir = dir
+	_dodge_queue = ""
+	_dodge_clip = "dodge"
+	if lock_target != null and is_instance_valid(lock_target):
+		_dodge_clip = HeroAnim.dodge_for(dir, facing)
+	else:
+		turn_to(atan2(-dir.x, -dir.z))
+	_enter(State.DODGE)
+	_sprint_armed = true
+	_dust(6)
+
+
+## Faces `yaw` at once; the figure swivels there over a few frames.
+func turn_to(yaw: float) -> void:
+	if figure != null and is_instance_valid(figure):
+		figure.twist(wrapf(yaw - facing, -PI, PI))
+	facing = wrapf(yaw, -PI, PI)
+	rotation.y = facing
+
+
+## A swing's step: about `dist` m along `dir` over `time`, ended by a foe, a wall or an edge.
+func step_in(dir: Vector3, dist: float, time: float) -> void:
+	if not is_on_floor() or time <= 0.0:
+		return
+	_step_in = dir * (2.0 * dist / time)
+	_step_in_decay = _step_in.length() / time
+
+
+func _tick_step_in(delta: float) -> Vector3:
+	if _step_in == Vector3.ZERO:
+		return Vector3.ZERO
+	var v := _step_in
+	_step_in = _step_in.move_toward(Vector3.ZERO, _step_in_decay * delta)
+	if not is_on_floor() or not _safe_ahead(v.normalized()):
+		_step_in = Vector3.ZERO
+		return Vector3.ZERO
+	return v
+
+
+## Floor to stand on, no water and nobody in the way just ahead along `dir`.
+func _safe_ahead(dir: Vector3) -> bool:
+	var at := global_position + dir * (RADIUS + 0.25)
+	if _ray(at + Vector3.UP * 0.5, at + Vector3.DOWN * 0.5).is_empty():
+		return false
+	if layout != null:
+		var cell := layout.cell_at(floori(at.x / layout.cell), floori(at.z / layout.cell))
+		if str(cell.get("piece", "")) == "water":
+			return false
+	for n in get_tree().get_nodes_in_group("enemies"):
+		if n is Node3D and (n as Node3D).global_position.distance_to(at) < 0.7:
+			return false
+	return true
+
+
+func _take_off() -> void:
+	Audio.sfx("jump")
+	if figure != null:
+		figure.squash(-0.14)
+		figure.play_soft("jump_start", 1.6)
+		figure.seek_soft(0.3)
+
+
+## Feet on the ground again: the harder the fall, the deeper the bend and the louder the thud.
+func _touch_down() -> void:
+	if _fall_v < LAND_SOFT:
+		return
+	var k := clampf(inverse_lerp(LAND_SOFT, LAND_HARD, _fall_v), 0.0, 1.0)
+	Audio.sfx("land", 1.1 - 0.2 * k, 0.08, lerpf(-12.0, -2.0, k))
+	Audio.sfx("step_" + Footsteps.surface(layout, global_position))
+	if figure != null:
+		figure.squash(0.08 + 0.2 * k)
+		if k > 0.35 and (state == State.AIR or state == State.IDLE):
+			figure.play_soft("land", 1.5)
+	if k > 0.3:
+		_dust(4 + int(6.0 * k))
+
+
+func _dust(count: int) -> void:
+	var lv := _level()
+	if lv != null:
+		lv.dust(global_position, count)
 
 
 ## Forwards presses and held changes to the kit (all guarded; no kit means no-op).

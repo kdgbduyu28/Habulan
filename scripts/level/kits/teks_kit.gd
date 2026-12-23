@@ -1,7 +1,7 @@
 class_name TeksKit
 extends HeroKit
 ## Boy Teks: playing cards and four spells paid for with focus (Vitals.focus).
-## Light: card -> card -> a 3-card fan (ComboChain). Heavy: a fan of `fan_count` cards for
+## Light: card -> card -> a 3-card fan (ComboBook). Heavy: a fan of `fan_count` cards for
 ## `heavy_cost` stamina. Guard/Aim casts the current spell:
 ##   reveal (on press): every "hidden" node and every enemy within `reveal_radius` m gets
 ##     reveal(`reveal_time`);
@@ -24,7 +24,6 @@ const CARD_HAND := Vector3(0.0, 0.9, 0.0)
 const PURPLE := Color("#6b3fa0")
 const SPELL_COST_DEFAULTS := {"reveal": 20.0, "spark": 15.0, "gust": 15.0, "ward": 25.0}
 ## The cast sound ("spell") is pitched per spell so each one reads apart.
-const SPELL_PITCH := {"reveal": 0.8, "spark": 1.2, "gust": 0.9, "ward": 0.7}
 
 var spells := Cycler.new(PackedStringArray(["reveal", "spark", "gust", "ward"]))
 ## The cards of the most recent throw (tests and the HUD read them); entries may be freed.
@@ -32,7 +31,18 @@ var last_cards: Array[Projectile] = []
 ## The most recent spark; may already be freed.
 var last_spark: Projectile = null
 
-var _chain := ComboChain.new()
+## Card routes; the third throw of each is the three-card fan.
+const ROUTES := [
+	["flick", "slice", "dual"], ["toss", "flick", "big_slice"], ["slice", "toss", "dual"], ["diag", "flick", "spin"],
+]
+## Throw -> figure state.
+const THROWS := {
+	"flick": "flick", "slice": "atk_slice", "diag": "atk_diag", "toss": "toss", "dual": "atk_dual_slice",
+	"big_slice": "atk_big_slice", "spin": "atk_spin", "fan": "throw",
+}
+const TRAIL := Color(0.78, 0.6, 1.0, 0.55)
+
+var _chain := ComboBook.new(ROUTES)
 var _clock := 0.0
 var _busy_t := 0.0
 var _buffer := ""
@@ -162,8 +172,9 @@ func light() -> void:
 		return
 	if _defer("light"):
 		return
-	var step := _chain.press(_clock)
-	_throw(3 if step == 3 else 1, "fan3" if step == 3 else "card%d" % step)
+	face_foe(stat("card_range", 4.0), 50.0)
+	var hit := _chain.press(_clock)
+	_throw(3 if int(hit.step) == ComboBook.MAX else 1, str(hit.move))
 
 
 func heavy() -> void:
@@ -195,6 +206,8 @@ func _throw(count: int, pose: String) -> void:
 		var info := HitInfo.new()
 		info.team = "hero"
 		info.source = "card"
+		info.sound = "flick"
+		info.weight = 1 if count > 3 else 0
 		info.damage = out_damage(int(stat("card_damage", 7.0)))
 		info.stagger = int(stat("card_stagger", 5.0))
 		var p := _projectile("Card", info, d, stat("card_speed", 20.0), stat("card_range", 4.0))
@@ -203,10 +216,16 @@ func _throw(count: int, pose: String) -> void:
 		p.add_visual(mi)
 		level.add_child(p)
 		p.global_position = from
+		p.reset_physics_interpolation()
 		last_cards.append(p)
 	_busy_t = stat("card_time", 0.3)
 	_play_pose(pose, _busy_t)
-	Audio.sfx("card", 1.25)
+	var hand := hero.figure.slot("hand_r") if hero.figure != null else null
+	swing_trail(hand, Vector3.ZERO, hand, Vector3(0.0, 0.55, 0.0), _busy_t * 0.6, TRAIL)
+	hero.figure.kick(Vector3.FORWARD, 0.06 + 0.03 * mini(count, 4))
+	Audio.sfx("card", 1.1)
+	if count > 1:
+		Audio.sfx("swing", 1.25, 0.08, -3.0)
 
 
 func _origin() -> Vector3:
@@ -305,7 +324,8 @@ func cast_spell(spell: String) -> bool:
 			return false
 	spell_cast.emit(spell)
 	_play_pose("cast", 0.45)
-	Audio.sfx("spell", float(SPELL_PITCH.get(spell, 1.0)))
+	Audio.sfx("spell_" + spell)
+	hero.figure.squash(0.1)
 	return true
 
 
@@ -431,10 +451,11 @@ func _fire_spark(d: Vector3) -> bool:
 	var from := _origin()
 	level.add_child(p)
 	p.global_position = from
+	p.reset_physics_interpolation()
 	last_spark = p
 	spell_cast.emit("spark")
 	_play_pose("cast", 0.45)
-	Audio.sfx("spell", float(SPELL_PITCH.get("spark", 1.0)))
+	Audio.sfx("spell_spark")
 	return true
 
 
@@ -448,15 +469,11 @@ func on_hit(info: HitInfo) -> String:
 # --- animation --------------------------------------------------------------------------------
 
 
-## Plays the figure clip for an action, stretched over `time`: the light chain's cards ->
-## attack_light (a flick), the heavy fan -> throw, a spell -> cast.
+## Plays the figure clip for an action: a throw (THROWS) or a spell.
 func _play_pose(pose: String, time: float) -> void:
 	if hero == null or hero.figure == null:
 		return
-	var st := "attack_light"
-	match pose:
-		"fan":
-			st = "throw"
-		"cast":
-			st = "cast"
-	hero.figure.play_over(st, time)
+	if pose == "cast":
+		hero.figure.play_over("cast", time)
+	else:
+		hero.figure.play_move(str(THROWS.get(pose, "flick")), time, 0.3)

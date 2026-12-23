@@ -36,6 +36,8 @@ pick "$TMP/rpg" "cloth1.ogg" "$A/audio/sfx/dodge.ogg"
 pick "$TMP/rpg" "metalLatch.ogg" "$A/audio/sfx/chest.ogg"
 pick "$TMP/rpg" "footstep00.ogg" "$A/audio/sfx/step.ogg"
 pick "$TMP/rpg" "beltHandle1.ogg" "$A/audio/sfx/pickup.ogg"
+for i in 1 2 3 4; do pick "$TMP/rpg" "cloth$i.ogg" "$A/audio/sfx/cloth_$i.ogg"; done
+for i in 1 2 3; do pick "$TMP/rpg" "metalPot$i.ogg" "$A/audio/sfx/pot_$i.ogg"; done
 pick "$TMP/ui" "confirmation_001.ogg" "$A/audio/sfx/ui_confirm.ogg"
 pick "$TMP/ui" "click_001.ogg" "$A/audio/sfx/ui_click.ogg"
 pick "$TMP/ui" "error_004.ogg" "$A/audio/sfx/ui_error.ogg"

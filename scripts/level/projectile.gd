@@ -27,6 +27,10 @@ var _done := false
 var _shape := SphereShape3D.new()
 
 
+func _init() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+
+
 ## Adds the caller's mesh as the visible part of the shot.
 func add_visual(mesh: Node3D) -> void:
 	if mesh != null:

@@ -7,6 +7,7 @@ extends RefCounted
 const VERSION := 3
 const SETTINGS_DEFAULTS := {
 	"music": true, "sfx": true, "cam_sens": 1.0, "cam_invert_y": false, "shake": true,
+	"cam_distance": 1.0, "cam_recenter": true,
 	"vibration": true, "damage_numbers": true, "subtitle_size": "normal",
 	"touch_auto_lock": true, "aim_assist": true, "difficulty": "normal", "quality": "",
 	"enemy_bars": "combat", "low_health_pulse": true, "control_tips": true,

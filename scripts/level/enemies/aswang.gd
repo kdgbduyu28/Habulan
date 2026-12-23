@@ -72,6 +72,7 @@ func _ready() -> void:
 	_screech.name = "Screech"
 	add_child(_screech)
 	global_position = home + Vector3.UP * HOVER
+	reset_physics_interpolation()
 
 
 ## A dark disc that stays on the floor under the body: only the real Aswang has one.
@@ -227,8 +228,8 @@ func _enter(next: String) -> void:
 			_face_target()
 			dive_target = _target_ground()
 			windup_started.emit()
-			Audio.sfx("screech", 0.45)
-			Audio.sfx("screech_rasp", 0.5)
+			Audio.sfx_at("screech", global_position, 0.95, 3.0)
+			Audio.sfx_at("screech_rasp", global_position)
 		"dive":
 			_show_screech(false)
 			_arrived = false
@@ -398,6 +399,7 @@ func _move(delta: float) -> void:
 	_knock_vel = Vector3.ZERO  # it doesn't get knocked about
 	velocity = Vector3.ZERO
 	global_position = p
+	reset_physics_interpolation()
 
 
 ## Death: the doubles go with it, a scream, then the base sink. Level reveals the rewards.
@@ -414,7 +416,7 @@ func _die() -> void:
 	var scream := _make_label("AIEEEE!", SCREECH_COLOR, 72, 2.6)
 	scream.visible = true
 	add_child(scream)
-	Audio.sfx("boss_roar", 0.5)
+	Audio.sfx_at("boss_roar", global_position, 0.7, 4.0)
 	super._die()
 	# Sink to the floor wherever it fell (the base tween sinks the figure into it).
 	create_tween().tween_property(self, "global_position:y", home.y, 0.4)

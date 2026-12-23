@@ -30,3 +30,9 @@ static func turn_toward(cur_yaw: float, target_yaw: float, max_step: float) -> f
 	if absf(diff) <= max_step:
 		return target_yaw
 	return wrapf(cur_yaw + signf(diff) * max_step, -PI, PI)
+
+
+## Dodge speed as a multiple of its average, `p` 0..1 through it: a fast start that eases out over
+## the same distance (the curve's mean is 1).
+static func dodge_curve(p: float) -> float:
+	return 1.6 - 1.2 * clampf(p, 0.0, 1.0)

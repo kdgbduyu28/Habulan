@@ -14,6 +14,10 @@ var team: String = "enemy"
 var source: String = "melee"
 var element: String = ""
 var heavy: bool = false
+## How hard it lands, for the pause, shake and sound: 0 light, 1 a combo's finisher, 2 heavy.
+var weight: int = 0
+## The weapon's own sound on top of the hit ("clack", "clang", "flick"), or "".
+var sound: String = ""
 ## Speed multiplier while resin holds (0 = no slow), for `slow_time` seconds.
 var slow: float = 0.0
 var slow_time: float = 0.0
@@ -33,6 +37,8 @@ func duplicate_info() -> HitInfo:
 	c.source = source
 	c.element = element
 	c.heavy = heavy
+	c.weight = weight
+	c.sound = sound
 	c.slow = slow
 	c.slow_time = slow_time
 	c.attacker = attacker

@@ -98,6 +98,12 @@ func test_locomotion_states() -> void:
 	assert_eq(HeroAnim.state_for(h), "push")
 
 
+const ATTACKS := {
+	"totoy": ["atk_slice", "atk_diag", "atk_chop", "atk_stab", "atk_punch"], "nene": ["shoot", "shoot_b"],
+	"teks": ["flick", "atk_slice", "atk_diag", "toss"],
+}
+
+
 func test_attacks_play_clips() -> void:
 	for id in Db.HERO_IDS:
 		await _load(id)
@@ -107,7 +113,7 @@ func test_attacks_play_clips() -> void:
 		_send("attack_light", true)
 		for i in 8:
 			await wait_physics_frames(1)
-			if level.hero.figure.state() == ("shoot" if id == "nene" else "attack_light"):
+			if level.hero.figure.state() in ATTACKS[id]:
 				seen = true
 				break
 		_send("attack_light", false)

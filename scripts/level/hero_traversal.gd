@@ -306,10 +306,11 @@ func try_dodge(wish: Vector3) -> bool:
 	if not ok:
 		return false
 	hero.drop_carried()
-	hero._dodge_dir = wish.normalized() if wish.length() > 0.1 else hero._facing_dir()
-	hero.facing = atan2(-hero._dodge_dir.x, -hero._dodge_dir.z)
-	hero.rotation.y = hero.facing
-	hero._enter(Hero.State.DODGE)
+	var locked := hero.lock_target != null and is_instance_valid(hero.lock_target)
+	var dir := hero._facing_dir() * (-1.0 if locked else 1.0)  # no stick, locked on: hop back
+	if wish.length() > 0.1:
+		dir = wish.normalized()
+	hero.begin_dodge(dir)
 	hero.dodged.emit()
 	Audio.sfx("dodge")
 	return true

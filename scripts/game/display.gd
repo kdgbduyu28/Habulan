@@ -36,6 +36,9 @@ var _turn_layer: CanvasLayer
 
 
 func _ready() -> void:
+	# Only what moves on physics ticks (hero, foes, shots, the camera) opts in to being drawn in
+	# between them; everything tweened per frame keeps its own timing.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	handheld = _is_handheld()
 	_profile = default_profile()

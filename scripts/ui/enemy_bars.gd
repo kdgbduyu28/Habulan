@@ -184,7 +184,7 @@ func _read(e: Entry, delta: float) -> void:
 		e.show_t = QUIET_TIME
 	else:
 		e.show_t = maxf(0.0, e.show_t - delta)
-	e.at = bar_point(n)
+	e.at = bar_point(n) + draw_offset(n)
 	var max_poise := int(n.max_poise) if "max_poise" in n else 0
 	e.staggered = n.has_method("state") and str(n.call("state")) == "stagger"
 	if max_poise <= 1:
@@ -243,6 +243,14 @@ static func bar_point(n: Object) -> Vector3:
 	if n.has_method("lock_point"):
 		return (n.call("lock_point") as Vector3) + Vector3.UP * 0.9
 	return (n as Node3D).global_position + Vector3.UP
+
+
+## How far the drawn enemy is from its physics position (it is drawn in between ticks).
+static func draw_offset(n: Object) -> Vector3:
+	var at := n as Node3D
+	if at == null or not at.is_inside_tree():
+		return Vector3.ZERO
+	return at.get_global_transform_interpolated().origin - at.global_position
 
 
 static func title_for(n: Object) -> String:

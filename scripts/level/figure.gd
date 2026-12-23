@@ -28,10 +28,46 @@ const STATES := {
 	"cast": "Spellcast_Shoot", "cast_hold": "Spellcasting",
 	"hurt": "Hit_A", "death": "Death_A", "cheer": "Cheer", "interact": "Interact",
 	"sit": "Sit_Floor_Idle", "climb": "Interact", "push": "Walking_C", "crawl": "Walking_C",
+	"strafe_l": "Running_Strafe_Left", "strafe_r": "Running_Strafe_Right", "walk_back": "Walking_Backwards",
+	"jump_start": "Jump_Start", "hurt_b": "Hit_B",
+	"dodge_back": "Dodge_Backward", "dodge_l": "Dodge_Left", "dodge_r": "Dodge_Right",
+	"atk_slice": "1H_Melee_Attack_Slice_Horizontal", "atk_diag": "1H_Melee_Attack_Slice_Diagonal",
+	"atk_chop": "1H_Melee_Attack_Chop", "atk_stab": "1H_Melee_Attack_Stab",
+	"atk_spin": "2H_Melee_Attack_Spin", "atk_big_slice": "2H_Melee_Attack_Slice",
+	"atk_big_stab": "2H_Melee_Attack_Stab", "atk_big_chop": "2H_Melee_Attack_Chop",
+	"atk_dual_slice": "Dualwield_Melee_Attack_Slice", "atk_dual_stab": "Dualwield_Melee_Attack_Stab",
+	"atk_kick": "Unarmed_Melee_Attack_Kick", "atk_punch": "Unarmed_Melee_Attack_Punch_A",
+	"bash": "Block_Attack", "toss": "Throw", "flick": "Spellcast_Shoot", "shoot_b": "2H_Ranged_Shoot",
 }
+## Swing clips -> [where the useful wind-up starts, when the hand or foot moves fastest], in
+## seconds (measured by tools/dev/measure_clips.gd). play_move() puts the second one on the hit.
+const CONTACT := {
+	"atk_slice": [0.08, 0.27], "atk_diag": [0.14, 0.40], "atk_chop": [0.30, 0.60],
+	"atk_stab": [0.16, 0.40], "atk_spin": [0.86, 1.17], "atk_big_slice": [0.14, 0.40],
+	"atk_big_stab": [0.16, 0.40], "atk_big_chop": [0.46, 0.80], "atk_dual_slice": [0.28, 0.56],
+	"atk_dual_stab": [0.16, 0.40], "atk_kick": [0.10, 0.33], "atk_punch": [0.20, 0.45],
+	"attack_heavy": [0.30, 0.80], "kick": [0.10, 0.33], "bash": [0.12, 0.36], "throw": [0.42, 0.72],
+	"toss": [0.42, 0.72], "flick": [0.0, 0.10], "shoot": [0.0, 0.12], "shoot_b": [0.0, 0.14],
+}
+## Walk cycles -> [ground speed (m/s) at which the clip plays at its own rate, the two moments of
+## the cycle (0..1) a foot lands].
+const GAITS := {
+	"run": [3.8, 0.10, 0.60], "walk": [1.7, 0.45, 0.95], "strafe_l": [3.8, 0.07, 0.57],
+	"strafe_r": [3.8, 0.08, 0.56], "walk_back": [2.4, 0.06, 0.53], "crawl": [1.2, 0.42, 0.92],
+	"push": [1.2, 0.42, 0.92],
+}
+const GAIT_MIN := 0.6
+const GAIT_MAX := 2.2
+## Seconds to blend into a state (BLEND for the rest). Moves snap in, walking eases.
+const BLENDS := {
+	"idle": 0.22, "walk": 0.18, "run": 0.16, "strafe_l": 0.16, "strafe_r": 0.16, "walk_back": 0.18,
+	"fall": 0.2, "dodge": 0.05, "dodge_back": 0.05, "dodge_l": 0.05, "dodge_r": 0.05, "hurt": 0.04,
+	"hurt_b": 0.04, "land": 0.05, "jump_start": 0.05,
+}
+const MOVE_BLEND := 0.06
 ## States that repeat until another is requested. The rest play once, then idle.
 const LOOPING: PackedStringArray = [
-	"idle", "walk", "run", "jump", "fall", "block", "aim", "cast_hold", "sit", "climb", "push", "crawl",
+	"idle", "walk", "run", "strafe_l", "strafe_r", "walk_back", "jump", "fall", "block", "aim", "cast_hold", "sit", "climb", "push", "crawl",
 ]
 ## One-shots that hold their last frame instead of returning to idle.
 const HOLD: PackedStringArray = ["death"]
@@ -50,6 +86,7 @@ var look_id := ""
 var _body: Node3D
 var _scale := 1.0
 var _crouched := false
+var _crouch_k := 1.0
 var _height := BASE_HEIGHT
 var _model: Node3D = null
 var _skeleton: Skeleton3D = null
@@ -62,6 +99,21 @@ var _state := ""
 var _oneshot := false
 var _speed := 1.0
 var _always := false
+## Seconds until walking may cut the current one-shot short (its follow-through is only for show).
+var _free_t := INF
+## The walking state last asked for: what a finished one-shot blends back into.
+var _loco := ""
+## The gait's place in its cycle at the last foot_fell() call (-1 = not walking).
+var _phase := -1.0
+## Body language on top of the clips, all easing to rest: lean and its goal (pitch, roll), the
+## kick of a hit or a swing, a squash (+) or stretch (-) and the turn still to be shown.
+var _lean := Vector2.ZERO
+var _lean_goal := Vector2.ZERO
+var _kick := Vector2.ZERO
+var _squash := 0.0
+var _squash_v := 0.0
+var _twist := 0.0
+var _limbs: Dictionary = {}
 ## [state, speed] requested before the player was in the tree.
 var _pending: Array = []
 
@@ -306,6 +358,11 @@ func _clear() -> void:
 	_pending = []
 	_crouched = false
 	look_id = ""
+	_free_t = INF
+	_loco = ""
+	_phase = -1.0
+	_limbs = {}
+	settle()
 
 
 func body() -> Node3D:
@@ -356,7 +413,8 @@ func set_crouch(on: bool) -> void:
 	_crouched = on
 	if _model != null:
 		var k := minf(CROUCH_SCALE, (Kit.CRAWL_CEILING - 0.1) / maxf(_height, 0.01))
-		_body.scale = Vector3(1.0, k if on else 1.0, 1.0)
+		_crouch_k = k if on else 1.0
+		_body.scale = Vector3(1.0, _crouch_k, 1.0)
 		return
 	_body.scale = Vector3(_scale, _scale * (0.6 if on else 1.0), _scale)
 
@@ -406,7 +464,8 @@ func clip_length(p_state: String) -> float:
 
 ## Plays `p_state`. A looping state already playing carries on; a one-shot restarts. Unknown
 ## states play idle. No-op on a placeholder.
-func play(p_state: String, speed := 1.0) -> void:
+## `blend` < 0 takes the state's own (BLENDS), `from` starts a one-shot part-way in.
+func play(p_state: String, speed := 1.0, blend := -1.0, from := 0.0) -> void:
 	if _player == null:
 		return
 	if not STATES.has(p_state):
@@ -424,13 +483,18 @@ func play(p_state: String, speed := 1.0) -> void:
 	_pending = []  # a request in the tree supersedes one queued before it
 	if looping and p_state == _state and _player.is_playing() and _player.current_animation == clip:
 		return
+	var phase := _cycle() if GAITS.has(_state) and GAITS.has(p_state) else -1.0
 	_state = p_state
 	_oneshot = not looping
+	_free_t = INF
 	_speed = maxf(speed, 0.01)
+	_player.speed_scale = 1.0
 	var same := _player.current_animation == clip
-	_player.play(clip, BLEND, _speed)
-	if same:
-		_player.seek(0.0, true)
+	_player.play(clip, blend if blend >= 0.0 else float(BLENDS.get(p_state, BLEND)), _speed)
+	if phase >= 0.0:
+		_player.seek(phase * _player.current_animation_length)  # the same foot stays in front
+	elif same or from > 0.0:
+		_player.seek(from, true)
 
 
 ## Plays a one-shot stretched to last `seconds` (the caller's gameplay timer).
@@ -439,12 +503,131 @@ func play_over(p_state: String, seconds: float) -> void:
 	play(p_state, length / seconds if seconds > 0.0 and length > 0.0 else 1.0)
 
 
-## A looping locomotion state (Hero / HeroAnim): ignored while a one-shot plays or a held
-## one-shot (death) is showing.
-func locomote(p_state: String) -> void:
-	if _oneshot or HOLD.has(_state):
+## Plays a swing so that its contact (CONTACT) falls `contact` of the way through a move of
+## `seconds`. The clip runs on into its follow-through, which walking may cut short once the move
+## is over.
+func play_move(p_state: String, seconds: float, contact := 0.37) -> void:
+	var c: Variant = CONTACT.get(p_state)
+	if not c is Array or seconds <= 0.0:
+		play_over(p_state, seconds)
 		return
+	var from := float(c[0])
+	play(p_state, clampf((float(c[1]) - from) / (contact * seconds), 0.3, 4.0), MOVE_BLEND, from)
+	_free_t = seconds
+
+
+## Take-off or landing: shown until walking has something better to do.
+func play_soft(p_state: String, speed := 1.0) -> void:
+	play(p_state, speed)
+	_free_t = 0.0
+
+
+## Skips to `at` seconds into the current one-shot.
+func seek_soft(at: float) -> void:
+	if _player != null and _oneshot and _player.is_playing():
+		_player.seek(at, true)
+
+
+## A looping locomotion state (Hero / HeroAnim) at `ground_speed` m/s (the feet keep up with
+## it; < 0 leaves the clip's own rate). Ignored while a one-shot plays, or a held one-shot (death)
+## is showing.
+func locomote(p_state: String, ground_speed := -1.0) -> void:
+	_loco = p_state
+	if HOLD.has(_state):
+		return
+	if _oneshot:
+		var leaving := _state == "jump_start" and p_state != "jump"
+		if _free_t > 0.0 or ((p_state == "idle" or p_state == "jump") and not leaving):
+			return
 	play(p_state)
+	if _player != null and GAITS.has(p_state) and ground_speed >= 0.0:
+		_player.speed_scale = clampf(ground_speed / float(GAITS[p_state][0]), GAIT_MIN, GAIT_MAX)
+
+
+## Where the current clip is in its cycle, 0..1.
+func _cycle() -> float:
+	if _player == null or _player.current_animation == "":
+		return 0.0
+	return clampf(_player.current_animation_position / maxf(_player.current_animation_length, 0.01), 0.0, 1.0)
+
+
+## True once each time a foot lands since the last call, while a gait plays.
+func foot_fell() -> bool:
+	if _player == null or not GAITS.has(_state) or not _player.is_playing():
+		_phase = -1.0
+		return false
+	var was := _phase
+	_phase = _cycle()
+	if was < 0.0:
+		return false
+	for i in [1, 2]:
+		var at := float(GAITS[_state][i])
+		if (was < at and _phase >= at) or (_phase < was and (at > was or at <= _phase)):
+			return true
+	return false
+
+
+# --- body language ------------------------------------------------------------------------------
+
+## Leans toward `pitch` (negative = forward) and `roll` (positive = to its left), in radians.
+func lean(pitch: float, roll: float) -> void:
+	_lean_goal = Vector2(pitch, roll)
+
+
+## Jolts the body along `dir` (figure space, -Z forward) by about `amount` radians.
+func kick(dir: Vector3, amount: float) -> void:
+	_kick = Vector2(dir.z, -dir.x).limit_length(1.0) * amount
+
+
+## Squashes by `amount` (0.2 = a fifth shorter; negative stretches) and springs back.
+func squash(amount: float) -> void:
+	_squash = clampf(amount, -0.3, 0.4)
+	_squash_v = 0.0
+
+
+## The figure's node just turned by `angle` at once: show the turn as a quick swivel instead.
+func twist(angle: float) -> void:
+	_twist = clampf(wrapf(_twist - angle, -PI, PI), -2.6, 2.6)
+
+
+## Drops every lean, jolt, squash and swivel at once (respawn, a new figure).
+func settle() -> void:
+	_lean = Vector2.ZERO
+	_lean_goal = Vector2.ZERO
+	_kick = Vector2.ZERO
+	_squash = 0.0
+	_squash_v = 0.0
+	_twist = 0.0
+	if _model != null and _body != null:
+		_body.rotation = Vector3.ZERO
+		_body.scale = Vector3(1.0, _crouch_k, 1.0)
+
+
+func _process(delta: float) -> void:
+	_free_t -= delta
+	if _model == null or _body == null:
+		return
+	var d := minf(delta, 0.05)
+	_lean = _lean.lerp(_lean_goal, 1.0 - exp(-10.0 * d))
+	_kick = _kick.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * d))
+	_twist = lerpf(_twist, 0.0, 1.0 - exp(-16.0 * d))
+	_squash_v += (-320.0 * _squash - 22.0 * _squash_v) * d
+	_squash += _squash_v * d
+	_body.rotation = Vector3(_lean.x + _kick.x, _twist, _lean.y + _kick.y)
+	_body.scale = Vector3(1.0 + _squash * 0.5, _crouch_k * (1.0 - _squash), 1.0 + _squash * 0.5)
+
+
+## A node riding skeleton bone `bone` ("toes.r", "lowerleg.r"), for trails; the figure itself
+## when there is no such bone.
+func limb(bone: String) -> Node3D:
+	if _skeleton == null or _skeleton.find_bone(bone) < 0:
+		return self
+	if not _limbs.has(bone):
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = bone
+		_skeleton.add_child(ba)
+		_limbs[bone] = ba
+	return _limbs[bone]
 
 
 func _enter_tree() -> void:
@@ -487,7 +670,7 @@ func _on_clip_finished(anim_name: StringName) -> void:
 	_oneshot = false
 	if HOLD.has(_state):
 		return
-	play("idle")
+	play(_loco if _loco != "" else "idle", 1.0, 0.2)
 
 
 func _add(mesh: Mesh, color: Color, at: Vector3) -> void:

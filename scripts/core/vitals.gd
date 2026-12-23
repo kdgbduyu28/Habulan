@@ -74,6 +74,13 @@ func spend(cost: float) -> bool:
 	return true
 
 
+## Takes up to `amount` (sprinting), pausing the regen like a spend. False once none is left.
+func drain(amount: float) -> bool:
+	stamina = maxf(0.0, stamina - maxf(0.0, amount))
+	_since_spend = 0.0
+	return stamina > 0.0
+
+
 ## Regen runs `mult` times faster for `seconds` (the kakanin snack).
 func boost_regen(mult: float, seconds: float) -> void:
 	regen_mult = maxf(1.0, mult)

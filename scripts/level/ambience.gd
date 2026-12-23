@@ -1,7 +1,8 @@
 class_name Ambience
 extends Node3D
 ## The life of a place: fireflies and leaves drifting round the hero, birds that scatter when the
-## hero comes close, eyes that watch from the trees, and the river's sound growing near water.
+## hero comes close, eyes that watch from the trees, calls from out of sight, fires that crackle
+## where they burn, and the river's sound growing near water.
 ## No gameplay: nothing here collides, is targeted or is saved.
 
 const MOTE: Shader = preload("res://assets/shaders/mote.gdshader")
@@ -13,6 +14,17 @@ const EYES_FAR := 26.0
 const RIVER_NEAR := 3.0
 const RIVER_FAR := 24.0
 
+const FIRE_DB := -4.0
+## Call -> [how high up, nearest and farthest it comes from (m), dB].
+const CALLS := {
+	"tuko": [3.0, 8.0, 14.0, -4.0], "twig": [0.3, 7.0, 13.0, -3.0], "flutter": [4.0, 6.0, 12.0, -4.0],
+	"owl": [6.0, 14.0, 26.0, 0.0], "nightbird": [6.0, 12.0, 24.0, -3.0], "howl": [1.0, 30.0, 42.0, 4.0],
+	"creak": [2.5, 6.0, 13.0, -2.0], "whisper": [1.5, 4.0, 9.0, -8.0], "drip": [3.0, 5.0, 13.0, -2.0],
+	"pebbles": [0.5, 7.0, 15.0, -2.0], "rumble": [1.0, 14.0, 24.0, 3.0], "chime": [2.0, 7.0, 18.0, -4.0],
+	"ratchet": [1.0, 10.0, 20.0, -2.0],
+}
+const LIVING: PackedStringArray = ["tuko", "flutter", "owl", "nightbird", "howl"]
+
 var hero: Node3D = null
 var _around: Node3D
 ## [{node, wings, at, state: "rest" | "fly", t, dir}]
@@ -22,10 +34,22 @@ var _eyes: Array = []
 var _water: PackedVector2Array = PackedVector2Array()
 var _river_check := 0.0
 var _t := 0.0
+## Calls now and then from somewhere round the hero (the mood's "calls"), and the wait.
+var _calls: Array = []
+var _call_in := 4.0
+## Campfires, and the crackle that stands at the nearest one.
+var _fires: PackedVector3Array = PackedVector3Array()
+var _fire: AudioStreamPlayer3D = null
 
 
 func setup(l: LevelLayout, mood: Dictionary, follow: Node3D) -> void:
 	hero = follow
+	_calls = mood.get("calls", [])
+	for m in l.markers_of("campfire"):
+		var at: Array = m.get("at", [0, 0])
+		_fires.append(l.world_pos(float(at[0]), float(at[1])) + Vector3.UP * 0.4)
+	if not _fires.is_empty():
+		_fire = Audio.place_loop(self, "fire", FIRE_DB, 22.0)
 	_around = Node3D.new()
 	_around.name = "AroundHero"
 	add_child(_around)
@@ -57,6 +81,16 @@ func eye_count() -> int:
 	return _eyes.size()
 
 
+func nearest_fire(at: Vector3) -> Vector3:
+	var best := Vector3.ZERO
+	var d := INF
+	for f in _fires:
+		if f.distance_squared_to(at) < d:
+			d = f.distance_squared_to(at)
+			best = f
+	return best
+
+
 ## River loudness 0..1 at `at`.
 func river_level(at: Vector3) -> float:
 	var best := INF
@@ -71,11 +105,22 @@ func _process(delta: float) -> void:
 	_t += delta
 	var at := hero.global_position
 	_around.global_position = at
+	_call_in -= delta
+	if _call_in <= 0.0 and not _calls.is_empty():
+		_call_in = randf_range(5.0, 14.0)
+		var c := str(_calls[randi() % _calls.size()])
+		var how: Array = CALLS.get(c, [1.0, 8.0, 14.0, -3.0])
+		var way := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(float(how[1]), float(how[2]))
+		# Living things keep quiet near a fight; stone and water don't care.
+		if Audio.fight_kind() == "" or not LIVING.has(c):
+			Audio.sfx_at(c, at + way + Vector3.UP * float(how[0]), randf_range(0.92, 1.08), float(how[3]))
 	_river_check -= delta
 	if _river_check <= 0.0:
 		_river_check = 0.25
 		if not _water.is_empty():
 			Audio.ambience_level("river", river_level(at))
+		if _fire != null:
+			_fire.position = nearest_fire(at)
 	for b in _birds:
 		_tick_bird(b, at, delta)
 	for e in _eyes:

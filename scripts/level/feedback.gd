@@ -12,9 +12,14 @@ extends Node
 
 const STOP_SCALE := 0.05
 const MELEE_STOP := 0.05
-const TIMED_STOP := 0.08
+const TIMED_STOP := 0.09
+## Pause (real seconds) and shake (m) of a landed blow by HitInfo.weight, and what a kill adds.
+const STOPS := [0.045, 0.075, 0.11]
+const SHAKES := [0.02, 0.05, 0.10]
+const KILL_STOP := 0.04
 const SHAKE_TIME := 0.25
 const HEAVY_SHAKE := 0.08
+const HIT_SOUNDS := ["hit_light", "hit_finisher", "hit_heavy"]
 const HURT_SHAKE := 0.15
 const DIVE_SHAKE := 0.25
 const SPARK_COUNT := 8
@@ -37,6 +42,30 @@ void fragment() {
 	COLOR = vec4(tint.rgb, tint.a * edge * strength);
 }
 """
+
+const STAR_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, shadows_disabled, cull_disabled;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float age = 0.0;
+uniform float turn = 0.0;
+void vertex() {
+	float s = length(MODEL_MATRIX[0].xyz);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float a = atan(p.y, p.x) + turn;
+	float spikes = 0.35 + 0.65 * pow(abs(cos(a * 2.5)), 6.0);
+	float reach = spikes * (0.45 + 0.55 * age);
+	float star = smoothstep(reach, reach * 0.3, r) * (1.0 - age);
+	float ring = smoothstep(0.12, 0.0, abs(r - (0.25 + 0.7 * age))) * (1.0 - age) * 0.6;
+	ALBEDO = mix(tint.rgb, vec3(1.0), star * 0.7);
+	ALPHA = clamp(star + ring, 0.0, 1.0);
+}
+"""
+static var _star: Shader = null
 
 ## The camera whose offsets shake (FollowCamera.camera); may be null.
 var camera: Camera3D = null
@@ -195,6 +224,68 @@ static func spark_colour(info: HitInfo) -> Color:
 	return WHITE
 
 
+## A star of light where a blow lands, `size` m across, gone in a tenth of a second.
+func impact(pos: Vector3, colour: Color, size: float) -> void:
+	if not is_inside_tree():
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Impact"
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	mi.mesh = q
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _star == null:
+		_star = Shader.new()
+		_star.code = STAR_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _star
+	m.set_shader_parameter("tint", colour)
+	m.set_shader_parameter("turn", randf() * TAU)
+	mi.material_override = m
+	mi.position = pos
+	mi.scale = Vector3.ONE * size
+	add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("age", v), 0.0, 1.0, 0.12)
+	tw.tween_callback(mi.queue_free)
+
+
+static var _puff: Mesh = null
+
+
+## `count` soft puffs of dust rolling out from `pos`, `spread` m/s.
+func dust(pos: Vector3, count: int, spread := 1.1) -> void:
+	if not is_inside_tree() or count <= 0:
+		return
+	if _puff == null:
+		_puff = Ambience._mote_mesh(0.0)
+	var p := CPUParticles3D.new()
+	p.name = "Dust"
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = count
+	p.lifetime = 0.55
+	p.direction = Vector3.UP
+	p.spread = 85.0
+	p.initial_velocity_min = spread * 0.5
+	p.initial_velocity_max = spread
+	p.damping_min = 1.5
+	p.damping_max = 3.0
+	p.gravity = Vector3(0, 0.4, 0)
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.55
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.mesh = _puff
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	g.colors = PackedColorArray([Color(0.72, 0.66, 0.56, 0.5), Color(0.72, 0.66, 0.56, 0.0)])
+	p.color_ramp = g
+	p.position = pos + Vector3.UP * 0.1
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.8, true).timeout.connect(p.queue_free)
+
+
 # --- hurt flash -------------------------------------------------------------------------------
 
 ## A red vignette round the screen edge that fades over HURT_TIME.
@@ -247,10 +338,19 @@ static func hero_hit(target: Node, info: HitInfo, at: Vector3) -> void:
 	var lv := target.get_tree().get_first_node_in_group("level") as Level
 	if lv == null:
 		return
+	var w := clampi(info.weight, 0, 2)
 	lv.sparks(at, spark_colour(info))
+	lv.impact(at, spark_colour(info), 0.8 + 0.45 * w)
+	Audio.sfx_at("hit_shot" if info.source == "shot" or info.source == "card" else HIT_SOUNDS[w], at, 1.0, 2.0)
+	if info.sound != "":
+		Audio.sfx_at(info.sound, at)
+	if w > 0:
+		Audio.duck(3.0 * w, 0.35)
 	if info.source == "melee":
-		lv.hit_stop(MELEE_STOP)
-	if info.heavy:
+		var dead := target.has_method("is_alive") and not bool(target.call("is_alive"))
+		lv.hit_stop(float(STOPS[w]) + (KILL_STOP if dead else 0.0))
+		lv.shake(float(SHAKES[w]))
+	elif info.heavy:
 		lv.shake(HEAVY_SHAKE)
 
 

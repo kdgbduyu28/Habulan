@@ -1,6 +1,7 @@
 # Credits
 
-Habulan's code, story and design are original. The third-party assets below are used under
+Habulan's code, story and design are original, and so are the `.wav` sounds (combat, creatures,
+footsteps, fight drums, ambience), which `make_combat_audio.py`, `make_places_audio.py` and `make_ambience.py` in `tools/dev/` generate. The third-party assets below are used under
 **CC0 1.0 (public domain)**, except the UI font (SIL OFL 1.1). Credit isn't required, but they deserve it.
 
 | Asset | Author | Source | Licence |

@@ -25,5 +25,5 @@ func take_hit(info: HitInfo) -> void:
 	soft.damage = maxi(1, roundi(float(info.damage) * FRONT_MULT))
 	soft.stagger = roundi(float(info.stagger) * FRONT_MULT)
 	soft.knock = info.knock * 0.3
-	Audio.sfx("block", 1.5)
+	Audio.sfx_at("block", global_position, 1.5)
 	super.take_hit(soft)

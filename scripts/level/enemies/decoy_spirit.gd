@@ -72,7 +72,7 @@ func split() -> void:
 		c._knock_vel = Vector3(cos(PI * float(i)), 0, sin(1.7 * float(i) + 0.4)) * 7.0
 		c.alert()
 		copies.append(c)
-	Audio.sfx("screech", 1.4)
+	Audio.sfx_at("screech", global_position, 1.4)
 
 
 func _physics_process(delta: float) -> void:

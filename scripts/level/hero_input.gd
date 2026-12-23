@@ -20,6 +20,9 @@ var pressed: Dictionary = {}
 var held: Dictionary = {}
 var released: Dictionary = {}
 
+## The look came from a finger this frame (or a finger is on the controls).
+var touching := false
+
 var _mouse := Vector2.ZERO
 
 
@@ -46,11 +49,13 @@ func poll(touch: Object) -> void:
 		held[a] = known and Input.is_action_pressed(a)
 		pressed[a] = known and Input.is_action_just_pressed(a)
 		released[a] = known and Input.is_action_just_released(a)
+	touching = false
 	if touch == null:
 		return
 	# Touch also emulates a left mouse click (needed for UI Buttons); drop the
 	# mouse-bound actions so a finger on the stick doesn't swing an attack.
-	if "touch_active" in touch and touch.touch_active:
+	touching = "touch_active" in touch and touch.touch_active
+	if touching:
 		for a in MOUSE_ACTIONS:
 			held[a] = false
 			pressed[a] = false

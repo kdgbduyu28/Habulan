@@ -119,7 +119,7 @@ func take_hit(info: HitInfo) -> void:
 	hit.knock = Vector3.ZERO
 	if mult < 1.0:
 		hit.stagger = roundi(float(info.stagger) * 0.5)
-		Audio.sfx("block", 0.8)
+		Audio.sfx_at("block", global_position, 0.8)
 	super.take_hit(hit)
 	if not _alive:
 		return
@@ -149,7 +149,7 @@ func _enter(next: String) -> void:
 	_label.visible = tell
 	if tell:
 		windup_started.emit()
-		Audio.sfx("windup", 0.45)
+		Audio.sfx_at("voice_brute", global_position, 0.85, 3.0)
 	_pulse_ball.visible = next == "pulse"
 	_pulse_label.visible = next == "pulse"
 	match next:
@@ -161,7 +161,7 @@ func _enter(next: String) -> void:
 			_pose("side")
 		"sweep":
 			_pose("sweep", 0.16)
-			Audio.sfx("swing_heavy", 0.7)
+			Audio.sfx_at("swing_heavy", global_position, 0.7)
 			_hitbox.fire(_blow(), KingBrain.SWEEP_TIME)
 		"wind_slam":
 			_face_target()
@@ -185,7 +185,7 @@ func _enter(next: String) -> void:
 			_close_floor()
 		"pulse":
 			_pose("charge")
-			Audio.sfx("screech", 0.4)
+			Audio.sfx_at("screech", global_position, 0.6, 2.0)
 		"blast":
 			_blast()
 		"recover", "stagger":
@@ -228,7 +228,7 @@ func _blow() -> HitInfo:
 
 
 func _slam() -> void:
-	Audio.sfx("hit", 0.45)
+	Audio.sfx_at("slam", global_position, 0.8, 4.0)
 	_shake()
 	var parent := get_parent()
 	if parent == null:
@@ -246,7 +246,7 @@ func _roll_gears() -> void:
 	var parent := get_parent()
 	if parent == null or target == null or not is_instance_valid(target):
 		return
-	Audio.sfx("gate", 0.6)
+	Audio.sfx_at("gate", global_position, 0.6)
 	var to := target.global_position - home
 	var side := _forward().cross(Vector3.UP).normalized()
 	if _attacks % 2 == 1:
@@ -262,7 +262,7 @@ func _roll_gears() -> void:
 
 
 func _call_soldiers() -> void:
-	Audio.sfx("boss_roar", 1.2)
+	Audio.sfx_at("boss_roar", global_position, 1.2)
 	var level := get_tree().get_first_node_in_group("level") if is_inside_tree() else null
 	if level == null or not level.has_method("spawn_enemy"):
 		return
@@ -275,7 +275,7 @@ func _call_soldiers() -> void:
 
 
 func _close_floor() -> void:
-	Audio.sfx("boss_roar", 0.7)
+	Audio.sfx_at("boss_roar", global_position, 0.7)
 	if safe != null or get_parent() == null:
 		return
 	safe = SafeCircle.new()
@@ -285,7 +285,7 @@ func _close_floor() -> void:
 
 
 func _blast() -> void:
-	Audio.sfx("boss_roar", 1.5)
+	Audio.sfx_at("boss_roar", global_position, 1.5)
 	_shake()
 	var hero := target as Hero
 	if hero == null or not is_instance_valid(hero) or _flat_dist(hero.global_position) > arena_radius + 1.0 \
@@ -357,5 +357,5 @@ func _die() -> void:
 	if safe != null:
 		safe.queue_free()
 		safe = null
-	Audio.sfx("boss_roar", 0.6)
+	Audio.sfx_at("boss_roar", global_position, 0.6)
 	super._die()

@@ -102,6 +102,7 @@ func test_camera_frames_the_group() -> void:
 		add_child_autofree(vp)
 		var l := (load("res://scenes/lobby3d.tscn") as PackedScene).instantiate() as Lobby3D
 		vp.add_child(l)
+		await wait_process_frames(2)  # the camera counts from the first drawn frame
 		var people: Array = l.seats.values() + l.npcs.values()
 		var xs: Array[float] = []
 		for n: Node3D in people:

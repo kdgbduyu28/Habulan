@@ -1,0 +1,140 @@
+extends GutTest
+## The combat feel pass: sprint, directional dodges, swing steps, camera reach and fight music.
+
+const LEVEL: PackedScene = preload("res://scenes/level.tscn")
+
+var level: Level
+var hero: Hero
+
+
+func before_each() -> void:
+	level = LEVEL.instantiate() as Level
+	level.load_level("dev-room", "totoy")
+	add_child_autofree(level)
+	await wait_physics_frames(4)
+	hero = level.hero
+
+
+func after_each() -> void:
+	for a in ["move_forward", "dodge", "jump"]:
+		Input.action_release(a)
+
+
+func _flat() -> float:
+	return Vector3(hero.velocity.x, 0, hero.velocity.z).length()
+
+
+func test_holding_dodge_sprints_until_stamina_runs_out() -> void:
+	Input.action_press("move_forward")
+	Input.action_press("dodge")
+	await wait_physics_frames(3)
+	assert_eq(hero.state, Hero.State.DODGE)
+	await wait_physics_frames(32)
+	assert_true(hero.sprinting, "still held after the dodge")
+	hero.vitals.stamina = 0.1
+	await wait_physics_frames(2)
+	assert_false(hero.sprinting, "winded")
+	hero.vitals.stamina = 80.0
+	await wait_physics_frames(5)
+	assert_false(hero.sprinting, "it takes a new dodge, not just stamina")
+
+
+func test_a_tapped_dodge_does_not_sprint() -> void:
+	Input.action_press("move_forward")
+	Input.action_press("dodge")
+	await wait_physics_frames(3)
+	Input.action_release("dodge")
+	await wait_physics_frames(35)
+	assert_false(hero.sprinting)
+
+
+func test_a_sprinting_jump_goes_no_faster_than_a_run() -> void:
+	hero.input.move = Vector2(0, -1)
+	hero._sprint_armed = true
+	Input.action_press("move_forward")
+	Input.action_press("dodge")
+	await wait_physics_frames(40)
+	Input.action_press("jump")
+	await wait_physics_frames(3)
+	assert_lt(_flat(), hero._run + 0.05)
+
+
+func test_dodge_covers_the_same_ground() -> void:
+	var total := 0.0
+	for i in 100:
+		total += HeroMotion.dodge_curve((i + 0.5) / 100.0) / 100.0
+	assert_almost_eq(total, 1.0, 0.001)
+	assert_gt(HeroMotion.dodge_curve(0.0), HeroMotion.dodge_curve(1.0))
+
+
+func test_dodge_clip_follows_the_direction() -> void:
+	assert_eq(HeroAnim.dodge_for(Vector3.FORWARD, 0.0), "dodge")
+	assert_eq(HeroAnim.dodge_for(Vector3.BACK, 0.0), "dodge_back")
+	assert_eq(HeroAnim.dodge_for(Vector3.RIGHT, 0.0), "dodge_r")
+	assert_eq(HeroAnim.dodge_for(Vector3.LEFT, 0.0), "dodge_l")
+	assert_eq(HeroAnim.dodge_for(Vector3.LEFT, PI * 0.5), "dodge", "facing left")
+
+
+func test_an_attack_during_a_dodge_comes_out_of_it() -> void:
+	hero.begin_dodge(hero._facing_dir())
+	hero._dodge_queue = "light"
+	await wait_physics_frames(24)
+	assert_eq((hero.kit as TotoyKit).last_move(), "riposte")
+
+
+func test_swing_step_stops_at_an_edge() -> void:
+	assert_true(hero._safe_ahead(hero._facing_dir()), "open floor")
+	hero.global_position += Vector3.UP * 3.0
+	assert_false(hero._safe_ahead(hero._facing_dir()), "nothing underfoot")
+
+
+func test_death_and_respawn_settle_the_body() -> void:
+	hero.kit.light()
+	hero.figure.squash(0.3)
+	hero.figure.lean(0.3, 0.3)
+	hero.revive(hero.global_position)
+	assert_almost_eq(hero.figure.body().rotation.length(), 0.0, 0.001)
+
+
+func test_hero_swap_mid_swing() -> void:
+	hero.kit.light()
+	await wait_process_frames(3)
+	hero.set_hero("nene")
+	await wait_process_frames(5)
+	assert_eq(hero.hero_id, "nene")
+	assert_eq(hero.figure.look_id, "nene")
+
+
+func test_camera_arm_goes_in_fast_and_out_slowly() -> void:
+	assert_almost_eq(CameraRig.ease_arm(5.5, 2.0, 5.5, 0.016), 2.2, 0.001)
+	var back := CameraRig.ease_arm(2.0, 2.0, 5.5, 0.016)
+	assert_gt(back, 2.0)
+	assert_lt(back, 2.4)
+
+
+func test_stick_curve_is_gentle_near_the_centre() -> void:
+	assert_lt(CameraRig.stick_curve(Vector2(0.3, 0)).x, 0.2)
+	assert_almost_eq(CameraRig.stick_curve(Vector2(1, 0)).x, 1.0, 0.001)
+
+
+func test_locked_view_can_be_pushed_aside() -> void:
+	var foe := level.spawn_enemy("forest_imp", hero.global_position + Vector3(0, 0, -4))
+	foe.set_physics_process(false)
+	level.lock_on._set_target(foe)
+	await wait_physics_frames(40)
+	var was := level.follow_cam.yaw
+	hero.input.add_mouse(Vector2(120, 0))
+	await wait_physics_frames(12)
+	assert_lt(level.follow_cam.yaw, was - 0.05, "the mouse still turns the view")
+	await wait_physics_frames(120)
+	assert_almost_eq(level.follow_cam.yaw, was, 0.06, "and it comes back to the foe")
+
+
+func test_fight_music_follows_awake_foes() -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.remove_from_group("enemies")
+	assert_eq(level.fight_near(), "")
+	var foe := level.spawn_enemy("forest_imp", hero.global_position + Vector3(0, 0, -5))
+	foe.alert()
+	await wait_physics_frames(3)
+	assert_eq(level.fight_near(), "fight")

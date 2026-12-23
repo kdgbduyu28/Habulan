@@ -348,7 +348,7 @@ static func words(s: String, device: String, labels: Dictionary) -> PackedString
 				return ["Tap", "Attack", "to strike. Hold it for a heavy hit"]
 			return ["", key_name("attack_light", device), "to strike, %s for a heavy hit" % key_name("attack_heavy", device)]
 		"dodge":
-			return [press, "Dodge" if touch else key_name("dodge", device), "to dodge out of the way"]
+			return [press, "Dodge" if touch else key_name("dodge", device), "to dodge. Keep holding it to sprint"]
 		"guard":
 			return ["Hold", guard if touch else key_name("guard", device), guard_does]
 		"skill":

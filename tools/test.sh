@@ -10,7 +10,7 @@ OUT="$(mktemp -d)"
 cd "$ROOT" || exit 1
 # Slowest first, then dealt round, so the parts take about as long as each other.
 files=(tests/integration/test_world1.gd tests/integration/test_world2.gd tests/integration/test_world2_objects.gd tests/integration/test_immersion.gd
-  tests/integration/test_level_flow.gd tests/integration/test_puzzle_objects.gd)
+  tests/integration/test_level_flow.gd tests/integration/test_puzzle_objects.gd tests/integration/test_enemy_roster.gd)
 for f in tests/integration/test_*.gd tests/unit/test_*.gd; do
   [[ " ${files[*]} " == *" $f "* ]] || files+=("$f")
 done

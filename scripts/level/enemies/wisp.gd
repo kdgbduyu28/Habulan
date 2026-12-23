@@ -144,6 +144,8 @@ func _cast_orb() -> void:
 	p.add_visual(mi)
 	holder.add_child(p)
 	p.global_position = from
+	p.reset_physics_interpolation()
+	Audio.sfx_at("voice_wisp", from, 1.3, -3.0)
 	last_orb = p
 
 

@@ -66,7 +66,7 @@ func _move(delta: float) -> void:
 			if absf(c.get_normal().y) < 0.4 and c.get_normal().dot(_forward()) < -0.5 and not c.get_collider() is Hero:
 				_wall = true
 				_hitbox.cancel()
-				Audio.sfx("hit", 0.5)
+				Audio.sfx_at("slam", global_position, 0.9, 3.0)
 				var lv := get_tree().get_first_node_in_group("level") as Level
 				if lv != null:
 					lv.shake(Feedback.DIVE_SHAKE)

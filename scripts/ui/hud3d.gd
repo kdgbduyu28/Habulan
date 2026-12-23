@@ -61,6 +61,7 @@ var _boss_trail: EnemyBars.Strip = null
 var _portrait: Control = null
 var _portrait_id := ""
 var _low_edge: ColorRect = null
+var _last_beat := 1.0
 var _last_quarters := -1
 var _loss_from := 0
 var _loss_to := 0
@@ -355,6 +356,10 @@ func _tick_hearts(delta: float) -> void:
 	if _low_edge != null:
 		_low_edge.visible = low_health()
 		if _low_edge.visible:
+			var b := _beat()
+			if b > 0.6 and _last_beat <= 0.6 and not get_tree().paused:
+				Audio.sfx("heart", 1.0, 0.02, -3.0)
+			_last_beat = b
 			(_low_edge.material as ShaderMaterial).set_shader_parameter("strength", LOW_EDGE * (0.7 + 0.5 * _beat()))
 
 
@@ -603,7 +608,7 @@ static func _closed(poly: PackedVector2Array) -> PackedVector2Array:
 func _draw_stamina(v: Vitals) -> void:
 	if _camera == null or v.stamina >= v.stamina_max:
 		return
-	var wp := _hero.global_position + CHEST
+	var wp := _hero.get_global_transform_interpolated().origin + CHEST
 	if _camera.is_position_behind(wp):
 		return
 	var c := _camera.unproject_position(wp) + Vector2(40, 0)
@@ -620,7 +625,7 @@ func _draw_stamina(v: Vitals) -> void:
 func _draw_focus(v: Vitals) -> void:
 	if v.focus == null or _camera == null:
 		return
-	var wp := _hero.global_position + CHEST
+	var wp := _hero.get_global_transform_interpolated().origin + CHEST
 	if _camera.is_position_behind(wp):
 		return
 	var c := _camera.unproject_position(wp) + Vector2(40, 24)

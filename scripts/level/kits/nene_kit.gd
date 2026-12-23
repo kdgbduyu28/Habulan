@@ -31,8 +31,11 @@ var _shot_cd := 0.0
 var _shot_queued := false  # Light pressed just before the cooldown ended
 
 var _spin_in := -1.0
+var _flying := false
 var _spin_shape := SphereShape3D.new()
 var _whirl: Tween = null
+var _kicks := 0
+var _shots := 0
 
 
 
@@ -102,6 +105,8 @@ func _cancel_action() -> void:
 	_busy_t = 0.0
 	_buffer = ""
 	_spin_in = -1.0
+	if trail != null:
+		trail.stop()
 	_stop_whirl()
 
 
@@ -151,13 +156,22 @@ func heavy() -> void:
 		return
 	if not hero.vitals.spend(stat("heavy_cost", 20.0)):
 		return
+	face_foe(3.0)
+	var open := opening()
 	var time := stat("spin_time", 0.55)
 	_busy_t = time
+	_kicks += 1
+	# Three kicks in turn: round one way, round the other, and a low flying one. Out of a sprint or
+	# a dodge it is always the flying one.
+	_flying = open == "sprint" or open == "dodge" or _kicks % 3 == 0
+	hero.step_in(_forward(), 1.5 if _flying else 0.5, time * 0.7)
 	_spin_in = time * HIT_START
 	_last_move = "spin"
 	_play_pose("spin", time)
 	_start_whirl(time)
-	Audio.sfx("swing_heavy", 0.85)
+	kick_trail(time * 0.6, Color(1.0, 0.8, 0.35, 0.75), time * 0.15)
+	hero.figure.squash(-0.1)
+	Audio.sfx("kick", 1.1 if _flying else 1.0)
 
 
 func _spin_hit() -> void:
@@ -184,6 +198,7 @@ func _spin_hit() -> void:
 		info.team = "hero"
 		info.source = "melee"
 		info.heavy = true
+		info.weight = 2
 		info.from_pos = hero.global_position
 		var away := Vector3.ZERO
 		if hb.owner_node is Node3D:
@@ -267,6 +282,7 @@ func _fire(dir: Vector3) -> bool:
 	info.team = "hero"
 	info.source = "shot"
 	info.element = kind
+	info.sound = "spell_spark" if kind == "spark" else ""
 	info.damage = out_damage(int(stat(kind + "_damage", 8.0 if kind == "pebble" else 2.0)))
 	info.stagger = int(stat(kind + "_stagger", 0.0))
 	if kind == "resin":
@@ -291,10 +307,14 @@ func _fire(dir: Vector3) -> bool:
 	var from := _shot_origin()
 	level.add_child(p)
 	p.global_position = from
+	p.reset_physics_interpolation()
 	last_shot = p
 	_shot_cd = stat("shot_cooldown", 0.35)
-	Audio.sfx("shot")
+	_shots += 1
+	Audio.sfx("shot", 1.0 + 0.06 * float(_shots % 3))
 	_play_pose("shot", stat("shot_cooldown", 0.35))
+	if hero.figure != null:
+		hero.figure.kick(Vector3.BACK, 0.09)
 	return true
 
 
@@ -306,7 +326,10 @@ func _fire(dir: Vector3) -> bool:
 func _play_pose(pose: String, time: float) -> void:
 	if hero == null or hero.figure == null:
 		return
-	hero.figure.play_over("kick" if pose == "spin" else "shoot", time)
+	if pose == "spin":
+		hero.figure.play_move("kick", time)
+	else:
+		hero.figure.play_move("shoot" if _shots % 2 == 1 else "shoot_b", time, 0.25)
 
 
 ## Turns the figure once around during the spin kick (visual only; the hero's facing stays).
@@ -315,7 +338,8 @@ func _start_whirl(time: float) -> void:
 	if hero.figure == null or not hero.figure.is_inside_tree():
 		return
 	_whirl = hero.figure.create_tween()
-	_whirl.tween_property(hero.figure, "rotation:y", TAU, time)
+	_whirl.tween_property(hero.figure, "rotation:y", TAU if _kicks % 2 == 1 else -TAU, time * 0.8) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_whirl.tween_callback(_stop_whirl)
 
 
