@@ -299,6 +299,20 @@ func test_warden_alternates_then_does_both() -> void:
 	assert_eq(get_tree().get_nodes_in_group("dark_burst").size(), 1)
 
 
+## The citadel's upper rooms are higher than its walls are drawn: battlements stand in.
+func test_ramparts_ring_every_high_floor() -> void:
+	var l := LevelLayout.load_level("6-D")
+	var tops := Ramparts.cells(l)
+	assert_gt(tops.size(), 40)
+	for row in l.depth:
+		for col in l.width:
+			if str(l.cell_at(col, row).get("piece", "")) != "floor" or LevelBuilder.floor_height(l.cell_at(col, row)) < 4:
+				continue
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if str(l.cell_at(col + d.x, row + d.y).get("piece", "")) == "wall":
+					assert_gte(float(tops.get(Vector2i(col, row) + d, 0.0)), 4.0)
+
+
 func test_dawn_trials() -> void:
 	var s := Game.save
 	assert_false(DawnTrials.toggle(s), "not without the seal")

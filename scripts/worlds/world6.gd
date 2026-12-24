@@ -33,10 +33,6 @@ func moods() -> Dictionary:
 		"night_throne": _mood({"zenith": "#1a0f30", "mid": "#5a2a68", "horizon": "#ff8fa8", "cloud": "#5a3a70", "fog": "#66406c", "fog_begin": 24.0, "fog_end": 96.0,
 				"light": "#ffe0ea", "light_energy": 1.4, "ambient": "#8f7cae", "moon": "#ff9ac0", "moon_size": 0.26, "grass_a": "#6c6478", "grass_b": "#847a90",
 				"dirt": "#9c90a6", "tint": "#fff0fa", "beds": {"dread": 0.7, "wind": 0.4, "shimmer": 0.2}, "calls": ["howl"], "stars": 0.5, "cliffs": 0.8, "far": "none", "cover": 0.45, "under": ["ash_grass", "pebbles"], "floor": ["ash_grass", "bone_pile"]}),
-		"first_light": _mood({"zenith": "#4f86c0", "mid": "#f0b8a0", "horizon": "#ffe6a8", "cloud": "#ffd8c0", "fog": "#f0c8a8", "fog_begin": 30.0, "fog_end": 130.0,
-				"light": "#fff0c8", "light_energy": 1.5, "light_yaw": 95.0, "light_up": 22.0, "ambient": "#a8a0b8", "moon": "#fff4d0", "moon_size": 0.2,
-				"grass_a": "#6c7a56", "grass_b": "#8c9462", "leaves": 0, "tint": "#fffaf0", "beds": {"wind": 0.3, "canopy": 0.4}, "calls": ["nightbird"], "cover": 0.35,
-				"far": "none"}),
 	}
 
 
@@ -51,7 +47,7 @@ static func _mood(over: Dictionary) -> Dictionary:
 		"grass_a": "#5e5654", "grass_b": "#7a6e66", "dirt": "#968278", "tint": "#fff2ea",
 		"deep": "#2a1a30", "shallow": "#5a4464", "foam": "#d8c8e0",
 		"fireflies": 0, "leaves": 14, "eyes": 0, "dead": 0.0, "birds": false,
-		"beds": {"wind": 0.6, "dread": 0.25}, "calls": ["creak", "pebbles", "howl"],
+		"beds": {"wind": 0.6, "dread": 0.25, "cave": 0.15}, "calls": ["creak", "pebbles", "howl"],
 		"trees": TREES, "under": UNDER, "floor": FLOOR, "cliffs": 0.45, "far": "burnt_far",
 	}
 	m.merge(over, true)
