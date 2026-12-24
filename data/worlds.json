@@ -31,7 +31,7 @@
     {"id": "4-D", "name": "Rootbound Sanctuary", "recommended": 16, "kind": "dungeon"},
     {"id": "4-B", "name": "Kapre", "recommended": 16, "kind": "boss"}
   ]},
-  "5": {"name": "The Forgotten Village", "boss": "White Lady", "open": false, "levels": [
+  "5": {"name": "The Forgotten Village", "boss": "White Lady", "open": true, "levels": [
     {"id": "5-1", "name": "Flooded Main Street", "recommended": 17, "kind": "level"},
     {"id": "5-2", "name": "Bell Tower Square", "recommended": 17, "kind": "level"},
     {"id": "5-3", "name": "Old Homes", "recommended": 18, "kind": "level"},

@@ -1,0 +1,6 @@
+{
+  "mang_ambo": {"model": "Knight", "hide": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword", "Knight_Helmet"], "tint": {}, "palette": {"tile:1,0": "#c8c4bc", "tile:3,0": "#4a6a9c", "tile:7,0": "#d8b45a", "tile:6,0": "#3a4a6a"}},
+  "lola_auring": {"model": "Rogue", "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"], "tint": {}, "palette": {"tile:1,0": "#efeae2", "tile:0,1": "#8a62b8", "tile:1,1": "#f0dcb8", "tile:7,1": "#5a4a72"}},
+  "ate_perla": {"model": "Rogue", "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"], "tint": {}, "palette": {"tile:1,0": "#1e1a22", "tile:0,1": "#3aa8a0", "tile:1,1": "#fff0dc", "tile:7,1": "#2e6a72"}},
+  "kuya_dodong": {"model": "Barbarian", "hide": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Hat"], "tint": {}, "palette": {"tile:0,1": "#d8953a", "tile:1,1": "#7a9ab0", "tile:7,1": "#2a2420", "tile:6,0": "#4a6a7a"}}
+}
