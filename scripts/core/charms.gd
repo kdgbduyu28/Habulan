@@ -9,7 +9,7 @@ const BASE_SLOTS := 1
 
 ## Charm slots per hero: 1, plus the expanded charm pouch.
 static func slots(save: SaveGame) -> int:
-	return BASE_SLOTS + int(Upgrades.global_add(save, "charm_slots"))
+	return BASE_SLOTS + int(Upgrades.global_add(save, "charm_slots")) + (1 if save.upgrades.has("root_sigil") else 0)
 
 
 static func owned(save: SaveGame, id: String) -> bool:

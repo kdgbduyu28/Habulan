@@ -1,0 +1,8 @@
+{
+  "aling_nara": {"model": "Rogue", "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"], "tint": {}, "palette": {"tile:1,0": "#2a201c", "tile:0,1": "#b8842e", "tile:1,1": "#e8d8b0", "tile:7,1": "#5a3a28"}},
+  "kuya_ambo": {"model": "Barbarian", "hide": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Hat"], "tint": {}, "palette": {"tile:0,1": "#a8482e", "tile:1,1": "#d8c8a0", "tile:7,1": "#2a2420", "tile:6,0": "#6a4a30"}},
+  "totong": {"model": "Rogue", "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"], "tint": {}, "palette": {"tile:1,0": "#3a2a1c", "tile:0,1": "#6a9a5a", "tile:1,1": "#c8b088", "tile:7,1": "#4a3a2a"}},
+  "lola_alita": {"model": "Rogue", "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"], "tint": {}, "palette": {"tile:1,0": "#dcd8ce", "tile:0,1": "#4a7a8a", "tile:1,1": "#e8e0c8", "tile:7,1": "#5a4a3a"}},
+  "mang_uling": {"model": "Knight", "hide": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword", "Knight_Helmet"], "tint": {}, "palette": {"tile:1,0": "#3a3634", "tile:3,0": "#6a625c", "tile:7,0": "#8a4a2e", "tile:6,0": "#3a3430"}},
+  "kuya_banoy": {"model": "Barbarian", "hide": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Hat"], "tint": {}, "palette": {"tile:0,1": "#3a6a5a", "tile:1,1": "#e0d0a8", "tile:7,1": "#1e1a1c", "tile:6,0": "#7a5a3a"}}
+}

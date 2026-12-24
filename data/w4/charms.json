@@ -1,0 +1,4 @@
+{
+  "token_charm": {"id": "token_charm", "name": "Carved token", "text": "+1 heart and 12% less damage taken.", "cost": {"gold": 460, "sacred_sap": 8}, "world": 4, "effect": {"add": {"max_quarters": 4}, "mul": {"damage_taken": 0.88}}},
+  "heartwood_charm": {"id": "heartwood_charm", "name": "Heartwood charm", "text": "Take 26% less damage.", "cost": {"gold": 440, "wood": 12, "sacred_sap": 6}, "world": 4, "effect": {"mul": {"damage_taken": 0.74}}}
+}
