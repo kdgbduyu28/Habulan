@@ -77,10 +77,12 @@ func _rebuild() -> void:
 	UiKit.restore_focus(_body, idx)
 
 
-## What can be claimed comes first, then what is offered, then the rest; paid ones are last.
+## What can be claimed comes first, then the story, then what is offered, then the rest; paid
+## ones are last.
 func _build_quests() -> void:
 	var list := QuestBook.journal(save)
 	_quest_rows(list, "claim")
+	_quest_rows(list, "main")
 	for id in QuestBook.available(save):
 		var d := QuestBook.def(str(id))
 		var row := MenuKit.row(_body, true)
@@ -98,7 +100,8 @@ func _build_quests() -> void:
 
 func _quest_rows(list: Array, stage: String) -> void:
 	for q: Dictionary in list:
-		if stage == ("claimed" if q.claimed else ("claim" if q.done else "active")):
+		var open := "main" if str(q.kind) == "main" else "active"
+		if stage == ("claimed" if q.claimed else ("claim" if q.done else open)):
 			_quest_row(q)
 
 
