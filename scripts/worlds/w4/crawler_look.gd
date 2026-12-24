@@ -33,3 +33,8 @@ func _idle(t: float) -> void:
 	for i in humps.size():
 		humps[i].position.y = 0.3 + 0.05 * sin(t * 6.0 - 1.1 * float(i))
 		humps[i].position.x = 0.04 * sin(t * 4.0 - 1.1 * float(i))
+
+
+## The same stance in every state.
+func pose(_p: String) -> void:
+	pass

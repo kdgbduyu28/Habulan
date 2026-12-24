@@ -11,6 +11,10 @@ const BURN_LIFE := 2.4
 var _fresh := 0.0
 
 
+func _figure_height() -> float:
+	return 0.85
+
+
 func is_doused() -> bool:
 	return _state == "doused"
 

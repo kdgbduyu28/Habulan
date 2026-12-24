@@ -9,8 +9,8 @@ const FLOOR := ["glow_fern", "fern", "grass_tuft", "root_hump"]
 
 func themes() -> Dictionary:
 	return {
-		"kapre_wood": {"base_theme": "forest"},
-		"sanctuary": {"base_theme": "shrine"},
+		"kapre_wood": {"base": "forest", "mood": "tree_gate"},
+		"sanctuary": {"base": "forest", "mood": "sanctuary"},
 	}
 
 
@@ -18,8 +18,8 @@ func moods() -> Dictionary:
 	return {
 		"tree_gate": _mood({}),
 		"firefly_dark": _mood({"zenith": "#04060f", "mid": "#081622", "horizon": "#12302e", "mountain": "#081618", "cloud": "#10202a", "stars": 0.7, "cover": 0.6,
-				"light": "#7a9ab8", "light_energy": 0.5, "ambient": "#24443e", "ambient_energy": 1.0, "fog": "#0c2420", "fog_begin": 7.0, "fog_end": 40.0,
-				"grass_a": "#16382e", "grass_b": "#20493a", "dirt": "#4a4a3c", "tint": "#b8e0d0", "fireflies": 70, "leaves": 4, "eyes": 14,
+				"light": "#8aaac4", "light_energy": 0.62, "ambient": "#2e5148", "ambient_energy": 1.1, "fog": "#0e2a25", "fog_begin": 8.0, "fog_end": 44.0,
+				"grass_a": "#1c4030", "grass_b": "#28523a", "dirt": "#7a7258", "tint": "#b8e0d0", "fireflies": 70, "leaves": 4, "eyes": 14,
 				"beds": {"night": 0.6, "insects": 0.7, "frogs": 0.4, "shimmer": 0.3}, "calls": ["tuko", "owl", "whisper", "drip"],
 				"floor": ["glow_fern", "glow_fern", "fern", "root_hump"], "cliffs": 0.1}),
 		"charred": _mood({"zenith": "#1c1a2c", "mid": "#5a3a3c", "horizon": "#e0824a", "mountain": "#3a2a2e", "cloud": "#6a4a44", "moon": "#ffcf9a", "stars": 0.3, "cover": 0.8,
@@ -30,14 +30,16 @@ func moods() -> Dictionary:
 				"cliffs": 0.3, "far": "charred_far"}),
 		"root_maze": _mood({"zenith": "#071428", "mid": "#12405a", "horizon": "#3a8a86", "mountain": "#103040", "cloud": "#2a5a66", "moon_yaw": 20.0, "moon_up": 30.0, "moon_size": 0.12, "stars": 1.4,
 				"cover": 0.3, "light": "#bfe4ff", "light_energy": 1.25, "light_yaw": 20.0, "light_up": 48.0, "ambient": "#3a7080", "ambient_energy": 1.2, "fog": "#1c5058",
-				"fog_begin": 22.0, "fog_end": 105.0, "grass_a": "#1e4e48", "grass_b": "#2f6a50", "dirt": "#6a5e4c", "tint": "#d0f0ec", "fireflies": 34, "leaves": 8, "eyes": 6,
+				"fog_begin": 34.0, "fog_end": 170.0, "grass_a": "#2c4a30", "grass_b": "#42602f", "dirt": "#7a684e", "tint": "#d0f0ec", "fireflies": 34, "leaves": 8, "eyes": 6,
 				"beds": {"night": 0.5, "canopy": 0.5, "wind": 0.3, "shimmer": 0.2}, "calls": ["owl", "creak", "nightbird", "whisper"], "cliffs": 0.05,
 				"trees": ["strangler", "root_hump", "anahaw", "root_hump"], "far": "anahaw"}),
-		"sanctuary": _mood({"zenith": "#141c1c", "mid": "#2a3a2c", "horizon": "#5a6a3c", "stars": 0.2, "light": "#ffe2a8", "light_energy": 1.0, "ambient": "#5a6a4c",
-				"ambient_energy": 1.1, "fog": "#26341f", "fog_begin": 14.0, "fog_end": 60.0, "grass_a": "#34502e", "grass_b": "#466238", "dirt": "#6e5c42", "tint": "#fff0d0",
-				"fireflies": 18, "leaves": 0, "eyes": 0, "beds": {"cave": 0.5, "shimmer": 0.3, "dread": 0.2, "canopy": 0.2}, "calls": ["creak", "drip", "whisper"], "motes": "#ffd86a"}),
+		"sanctuary": _mood({"zenith": "#0e1614", "mid": "#22301f", "horizon": "#6a6a34", "mountain": "#1a2618", "cloud": "#2c3824", "stars": 0.1, "cover": 0.85,
+				"light": "#ffdf9c", "light_energy": 1.05, "light_up": 60.0, "ambient": "#66704e", "ambient_energy": 1.2, "fog": "#2e3a1e", "fog_begin": 10.0, "fog_end": 50.0,
+				"grass_a": "#4c4e38", "grass_b": "#5e6044", "dirt": "#96835c", "tint": "#fff0d0", "fireflies": 40, "motes": "#ffd86a", "leaves": 0, "eyes": 0,
+				"beds": {"cave": 0.5, "shimmer": 0.3, "dread": 0.2, "canopy": 0.2}, "calls": ["creak", "drip", "whisper"],
+				"trees": ["strangler", "giant_a", "strangler", "strangler"], "floor": ["glow_fern", "root_hump", "root_hump", "fern"], "cliffs": 0.45}),
 		"heartwood": _mood({"zenith": "#1a1230", "mid": "#4a2c4c", "horizon": "#f08a4a", "mountain": "#2c2034", "cloud": "#6a4450", "moon": "#ffdca0", "moon_yaw": 0.0, "moon_up": 24.0,
-				"moon_size": 0.16, "stars": 0.8, "cover": 0.45, "light": "#ffd8a8", "light_energy": 1.35, "light_yaw": 200.0, "ambient": "#7a6a88", "ambient_energy": 1.25,
+				"moon_size": 0.16, "stars": 0.8, "cover": 0.45, "light": "#ffdcb0", "light_energy": 1.45, "light_yaw": 200.0, "light_up": 68.0, "ambient": "#94829c", "ambient_energy": 1.35,
 				"fog": "#5a3c4c", "fog_begin": 20.0, "fog_end": 84.0, "grass_a": "#4a5a3c", "grass_b": "#64704a", "dirt": "#7c6650", "tint": "#ffeed8", "fireflies": 24, "leaves": 26,
 				"beds": {"wind": 0.5, "dread": 0.55, "canopy": 0.4, "night": 0.2}, "calls": ["howl", "creak", "owl"], "cliffs": 0.0}),
 	}
@@ -48,7 +50,7 @@ static func _mood(over: Dictionary) -> Dictionary:
 	var m := {
 		"zenith": "#12284a", "mid": "#3a6a6c", "horizon": "#e8c070", "mountain": "#24484a", "cloud": "#8a8a6a",
 		"moon": "#fdf0cc", "moon_yaw": 330.0, "moon_up": 20.0, "moon_size": 0.09, "stars": 0.5, "cover": 0.45, "volcano_yaw": 150.0,
-		"light": "#ffe0a0", "light_energy": 1.2, "light_yaw": 235.0, "light_up": 38.0, "ambient": "#4e7a68", "ambient_energy": 1.2,
+		"light": "#ffe0a0", "light_energy": 1.2, "light_yaw": 235.0, "light_up": 38.0, "ambient": "#5e8674", "ambient_energy": 1.3,
 		"fog": "#3c6a56", "fog_begin": 18.0, "fog_end": 82.0, "grass_a": "#2c5a3a", "grass_b": "#477a44", "dirt": "#6e5a42",
 		"tint": "#f4f6d8", "deep": "#123a3a", "shallow": "#2c6a5c", "foam": "#c8ecd0",
 		"fireflies": 26, "leaves": 14, "eyes": 4, "dead": 0.05,

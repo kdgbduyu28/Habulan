@@ -51,7 +51,7 @@ func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 	for i in 12:
 		var a := TAU * float(i) / 12.0
 		near.append(Vector3(0.2 + cos(a) * 0.7, 1.4 + 0.12 * float(i % 6), sin(a) * 0.7))
-	_swarm = WoodLook.fireflies(near, 0.13)
+	_swarm = WoodLook.fireflies(near, 0.24)
 	add_child(_swarm)
 	var way := PackedVector3Array()
 	var from := Vector3(0, 1.0, 0)
@@ -62,11 +62,11 @@ func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 			way.append(from.lerp(to, float(i) / float(n)) + Vector3(0, 0.25 * sin(float(i) * 1.7), 0))
 		from = to
 	if not way.is_empty():
-		_trail = WoodLook.fireflies(way, 0.15, 0.25)
+		_trail = WoodLook.fireflies(way, 0.3, 0.25)
 		add_child(_trail)
 	_light = OmniLight3D.new()
 	_light.light_color = Color("#f4f0a0")
-	_light.omni_range = light_radius
+	_light.omni_range = light_radius * 1.5
 	_light.position = Vector3(0.2, 2.0, 0)
 	add_child(_light)
 	add_child(LevelBuilder.make_hurtbox(self, Vector3(0.9, 2.3, 0.9), Vector3(0, 1.15, 0)))
@@ -107,9 +107,9 @@ func _physics_process(delta: float) -> void:
 
 func _fade(k: float) -> void:
 	_k = k
-	WoodLook.show(_swarm, k)
+	WoodLook.show(_swarm, maxf(k, 0.35))  # a few always linger, so an unlit lamp can be found
 	if _trail != null:
 		WoodLook.show(_trail, k)
 	_light.visible = k > 0.0
-	_light.light_energy = 1.7 * k
-	_cage.material_override = Toon.material(WoodLook.FIREFLY, false, WoodLook.FIREFLY * 0.9) if k > 0.4 else Toon.material(DARK)
+	_light.light_energy = 3.0 * k
+	_cage.material_override = Toon.material(WoodLook.FIREFLY, false, WoodLook.FIREFLY * 0.9) if k > 0.4 else Toon.material(DARK, true, WoodLook.FIREFLY * 0.12)

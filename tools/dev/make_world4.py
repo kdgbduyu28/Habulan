@@ -88,7 +88,7 @@ def level_4_1():
     m.add("switch", (82, 35), "rope_nene", style="rope"); m.add("hint", (81, 34), "hint_rope", kind="glow")
     m.room(83, 32, 83, 32); m.add("gate", (83, 32), "gate_nene"); m.room(84, 30, 86, 35); m.extra("nene", (85, 33), 95); m.link(("rope_nene", "gate_nene"))
     # Beyond the gate.
-    m.goal("Go through the tree gate", (43, 20)); m.add("checkpoint", (40, 22), "cp2")
+    m.goal("Go through the tree gate", (43, 20)); m.add("checkpoint", (42, 27), "cp2")
     m.room(39, 7, 49, 17); m.add("checkpoint", (43, 15), "cp4"); m.foe("bark_mask", (46, 10)); m.foe("thorn_crawler", (44, 8))
     m.room(36, 9, 38, 11, " "); m.room(35, 8, 35, 10); m.add("hidden", (38, 10), "hid_teks", cells=[[x, 10] for x in range(38, 35, -1)], h=0); m.extra("teks", (35, 9), 95)
     m.room(50, 10, 55, 12); m.room(56, 4, 72, 15)
@@ -282,7 +282,11 @@ def level_4_d():
     m.room(24, 7, 24, 7, "%"); m.add("thorn_wall", (24, 7), "thorn_memory", secret=True); m.room(20, 2, 28, 6, "%"); m.add("npc", (22, 4), "memory", npc_id="guardian_memory", name="Old memory", dialogue="npc_guardian_memory", sign=True, facing=-90)
     m.add("chest", (27, 3), "sec_memory", secret=True, contents={"gold": 90, "sacred_sap": 5})
     m.room(10, 17, 11, 17, "%"); m.room(3, 12, 9, 22, "%"); m.goal("Cross to the heartwood stair", (13, 17)); m.add("checkpoint", (8, 18), "cp5"); m.add("exit", (5, 15), "exit")
-    for c in ((5, 45), (12, 45), (3, 39), (16, 39), (3, 31), (16, 30), (32, 30), (32, 36), (45, 32), (35, 40), (31, 12), (45, 13), (31, 25), (28, 14), (12, 9), (12, 25), (3, 12), (3, 22)):
+    for i, (at, face) in enumerate((((8, 41), 0), ((18, 33), 90), ((34, 33), 90), ((29, 17), 90), ((11, 17), 90))):
+        m.add("root_arbor", at, "arbor_%d" % i, facing=face)
+    for i, (at, face) in enumerate((((10, 39), 180), ((33, 27), 90), ((39, 10), 180), ((44, 10), 180), ((10, 10), 180))):
+        m.add("root_totem", at, "totem_%d" % i, size=2, facing=face); m.room(at[0], at[1], at[0] + 1, at[1] + 1, "#")
+    for c in ((5, 45), (12, 45), (3, 38), (16, 38), (3, 31), (16, 30), (32, 30), (32, 36), (45, 32), (35, 40), (31, 12), (45, 13), (31, 25), (28, 14), (12, 9), (12, 25), (3, 12), (3, 22)):
         m.add("lantern", c, lit=True)
     m.write()
 
