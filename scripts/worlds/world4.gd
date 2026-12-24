@@ -5,6 +5,10 @@ const WOOD := ["giant_a", "giant_b", "strangler", "giant_a"]
 const BURNT := ["charred", "charred", "charred", "giant_a"]
 const UNDER := ["anahaw", "fern", "root_hump", "anahaw"]
 const FLOOR := ["glow_fern", "fern", "grass_tuft", "root_hump"]
+## These levels are wide and full, and a foe is a couple of dozen small meshes: far off, only its
+## big shapes are drawn, and past FAR_FOE nothing (the haze has it by then).
+const NEAR_BITS := 22.0
+const FAR_FOE := 46.0
 
 
 func themes() -> Dictionary:
@@ -270,3 +274,17 @@ func check(l: LevelLayout, _out: PackedStringArray) -> PackedStringArray:
 		if float(m.get("off", 2.6)) < 1.5:
 			bad.append("fire vent '%s' gives no time to cross" % str(m.get("id", "")))
 	return bad
+
+
+func on_level_ready(level: Level) -> void:
+	if level.layout == null or not level.layout.id.begins_with("4-"):
+		return
+	for n in level.get_tree().get_nodes_in_group("enemies"):
+		if n is Enemy and not (n is Kapre) and (n as Enemy).look() != null:
+			thin_out((n as Enemy).look())
+
+
+static func thin_out(look: Node3D) -> void:
+	for m: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+		var box := m.get_aabb().size * m.global_transform.basis.get_scale()  # as big as it is drawn
+		m.visibility_range_end = FAR_FOE if box[box.max_axis_index()] > 0.34 else NEAR_BITS

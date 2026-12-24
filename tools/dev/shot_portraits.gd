@@ -24,7 +24,7 @@ const DUWENDE := {
 }
 
 ## Carvings that speak -> the landmark that stands in for their face.
-const STATUES := {"temple_carving": "horse_statue"}
+const STATUES := {"temple_carving": "horse_statue", "burnt_carving": "root_totem", "guardian_memory": "root_totem"}
 
 
 func _initialize() -> void:

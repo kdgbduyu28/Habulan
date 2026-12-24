@@ -108,3 +108,21 @@ func test_all_build() -> void:
 			assert_eq((e as Enemy).kind, str(level.layout.marker(str(e.name)).get("kind", (e as Enemy).kind)), "%s %s" % [id, e.name])
 		level.queue_free()
 		await wait_physics_frames(2)
+
+
+## Far foes lose their small parts, never their shape, and nothing goes missing where it can see you.
+func test_far_foes_keep_their_shape() -> void:
+	_real_save = Game.save
+	Game.save = SaveGame.new()
+	Game.save.seen[str(Db.level("4-3").intro_dialogue)] = true
+	var level := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
+	add_child_autofree(level)
+	level.load_level("4-3", "totoy")
+	await wait_physics_frames(3)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var far := 0
+		for m: MeshInstance3D in (e as Enemy).look().find_children("*", "MeshInstance3D", true, false):
+			assert_gt(m.visibility_range_end, float(Db.enemy((e as Enemy).kind).get("aggro", 10.0)) + 6.0, str(e.name))
+			if m.visibility_range_end > 40.0:
+				far += 1
+		assert_gte(far, 3, "%s keeps a shape far off" % e.name)
