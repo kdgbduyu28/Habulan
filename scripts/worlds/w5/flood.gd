@@ -61,7 +61,7 @@ func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 			foam.box(top + edge + Vector3(0, 0.02, 0), Vector3(0.14 if d.x != 0 else _size, 0.03, 0.14 if d.y != 0 else _size), Color.WHITE)
 		if (c.x + c.y) % 3 == 0:  # slow ripples, so it reads as water from any side
 			foam.box(top + Vector3(rng.randf_range(-0.5, 0.5), 0.02, rng.randf_range(-0.5, 0.5)), Vector3(0.9, 0.02, 0.06), Color.WHITE)
-	_mesh(self, pave, Flora.material(Color.WHITE))
+	_mesh(self, pave, _paving())
 	_mesh(_sheet, water, _flat(Moods.color(mood, "shallow").lerp(Moods.color(mood, "deep"), 0.35), WATER_ALPHA))
 	_mesh(_sheet, foam, _flat(Moods.color(mood, "foam"), 0.7))
 
@@ -73,6 +73,14 @@ static func _mesh(parent: Node3D, pen: MeshPen, mat: Material) -> void:
 	mi.mesh = pen.commit(mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+
+
+## Vertex-coloured like the plants, but it doesn't dissolve near the camera: for things underfoot.
+static func _paving() -> ShaderMaterial:
+	var m := Flora.material(Color.WHITE).duplicate() as ShaderMaterial
+	m.set_shader_parameter("fade_near", -2.0)
+	m.set_shader_parameter("fade_far", -1.0)
+	return m
 
 
 static func _flat(c: Color, alpha: float) -> StandardMaterial3D:

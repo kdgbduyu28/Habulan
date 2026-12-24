@@ -30,11 +30,8 @@ func setup(l: LevelLayout, m: Dictionary) -> void:
 				_wall(pen, rng, at + Vector3(d.x, 0, d.y) * l.cell * 0.5, atan2(float(-d.x), float(-d.y)), l.cell, (c.x + c.y) % 3)
 	for p: MeshPen in [pen, boards]:
 		var mi := MeshInstance3D.new()
-		var mat := Flora.material(Color.WHITE)
-		if p == boards:  # a floor doesn't dissolve near the camera
-			mat = mat.duplicate() as ShaderMaterial
-			mat.set_shader_parameter("fade_near", -2.0)
-			mat.set_shader_parameter("fade_far", -1.0)
+		var mat := Flood._paving() if p == boards else Flora.material(Color.WHITE)
+		if p == boards:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.mesh = p.commit(mat)
 		add_child(mi)

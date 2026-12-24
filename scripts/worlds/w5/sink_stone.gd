@@ -17,6 +17,8 @@ func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 	super.setup(l, mine, pos)
 	remove_from_group("crumble")
 	add_to_group("sink_stone")
+	for mi in _rock.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = Flood._paving()
 	_rims = Node3D.new()
 	add_child(_rims)
 	for c in LayoutValidator.marker_cells(m):
