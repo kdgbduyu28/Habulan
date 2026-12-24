@@ -199,7 +199,12 @@ func clear_grants() -> Dictionary:
 
 
 func playtime() -> Dictionary:
-	return {"6-1": [9, 15], "6-2": [9, 15], "6-3": [10, 17], "6-4": [10, 17], "6-D": [9, 16], "6-B": [4, 7]}
+	return {"6-1": [9, 15], "6-2": [9, 15], "6-3": [10, 17], "6-4": [10, 17], "6-D": [9, 16], "6-B": [3, 6]}
+
+
+static func _at(m: Dictionary) -> Vector2i:
+	var a: Array = m.get("at", [0, 0])
+	return Vector2i(int(a[0]), int(a[1]))
 
 
 ## The cells beside a seal or a heart (and its own), where standing is enough to deal with it.
@@ -218,7 +223,7 @@ func activate(l: LevelLayout, _puzzle: Dictionary, reached: Dictionary, active: 
 		var id := str(m.get("id", ""))
 		if active.has(id):
 			continue
-		var c := LayoutValidator.to_cell(m)
+		var c := _at(m)
 		if str(m.type) == "corruption":
 			var h: Array = m.get("heart", [])
 			if h.size() != 2:
@@ -244,7 +249,7 @@ func check(l: LevelLayout, out: PackedStringArray) -> PackedStringArray:
 		if not bool(m.get("boss", false)) and (h.size() != 2 or not l.is_walkable(int(h[0]), int(h[1]))):
 			bad.append("corruption '%s' needs a `heart` on floor" % str(m.id))
 	for m in l.markers_of("seal"):
-		var at := LayoutValidator.to_cell(m)
+		var at := _at(m)
 		if not DarkSeal.TRIALS.has(str(m.get("trial", ""))):
 			bad.append("seal '%s' has no such trial" % str(m.id))
 		if str(m.get("trial", "")) == "fight" and (m.get("foes", []) as Array).is_empty():
