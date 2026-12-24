@@ -21,7 +21,7 @@ func setup(def: Dictionary, height: float, at: Vector3, yaw: float, p_goal: Vect
 	look = KapreLook.new()
 	body.add_child(look)
 	look.build(def, Figure.BASE_HEIGHT)
-	look.free()
+	look.heal()
 	look.pose("walk")
 
 

@@ -123,7 +123,7 @@ func twist(k: float) -> void:
 
 
 ## Himself again.
-func free() -> void:
+func heal() -> void:
 	var green := Color("#9ae87a")
 	for e in _eyes:
 		e.material_override = Toon.material(green, false, green)
