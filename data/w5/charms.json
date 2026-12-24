@@ -1,0 +1,4 @@
+{
+  "capiz_charm": {"id": "capiz_charm", "name": "Capiz charm", "text": "+2 hearts, and you take 8% less damage.", "cost": {"gold": 600, "echo_fragments": 10}, "world": 5, "effect": {"add": {"max_quarters": 8}, "mul": {"damage_taken": 0.92}}},
+  "tide_charm": {"id": "tide_charm", "name": "Tide charm", "text": "Dodging costs 10 less stamina, and you take 15% less damage.", "cost": {"gold": 560, "echo_fragments": 8, "metal_scraps": 6}, "world": 5, "effect": {"add": {"dodge_cost": -10}, "mul": {"damage_taken": 0.85}}}
+}

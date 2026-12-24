@@ -1,0 +1,8 @@
+[
+  {"id": "sexton_stick", "hero": "totoy", "name": "Sexton's stick", "text": "Light and sweeping hits land 25% harder.", "cost": {"gold": 520, "echo_fragments": 8, "wood": 8}, "world": 5, "effect": {"mul": {"light_damage": 1.25, "sweep_damage": 1.25}}},
+  {"id": "bronze_lid", "hero": "totoy", "name": "Church-bronze lid", "text": "The lid hits 35% harder and counters 40% harder.", "cost": {"gold": 540, "echo_fragments": 8, "metal_scraps": 10}, "world": 5, "effect": {"mul": {"lid_damage": 1.35, "counter_damage": 1.4}}},
+  {"id": "lake_pebbles", "hero": "nene", "name": "Lake pebbles", "text": "Pebbles hit 25% harder and stagger more.", "cost": {"gold": 520, "echo_fragments": 9}, "world": 5, "effect": {"mul": {"pebble_damage": 1.25, "pebble_stagger": 1.4}}},
+  {"id": "weed_resin", "hero": "nene", "name": "Lakeweed resin", "text": "Resin lasts half as long again and slows harder.", "cost": {"gold": 500, "echo_fragments": 7, "spirit_dust": 8}, "world": 5, "effect": {"mul": {"resin_time": 1.5, "resin_slow": 0.75}}},
+  {"id": "mirror_deck", "hero": "teks", "name": "Mirror-backed deck", "text": "Cards hit 25% harder.", "cost": {"gold": 520, "echo_fragments": 9}, "world": 5, "effect": {"mul": {"card_damage": 1.25}}},
+  {"id": "tuning_ring", "hero": "teks", "name": "Tuning ring", "text": "+1 focus, and reveal reaches 2 m further.", "cost": {"gold": 540, "echo_fragments": 9, "spirit_dust": 6}, "world": 5, "effect": {"add": {"focus_max": 1, "reveal_radius": 2}}}
+]

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cfm6brwocvjc1"
+path="res://.godot/imported/5-4_height.png-651bedb7f8fd0f68d5c3e04b75f3bd33.image"
+
+[deps]
+
+source_file="res://data/levels/5-4_height.png"
+dest_files=["res://.godot/imported/5-4_height.png-651bedb7f8fd0f68d5c3e04b75f3bd33.image"]
+
+[params]
+

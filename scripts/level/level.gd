@@ -1244,6 +1244,8 @@ func use_lantern() -> bool:
 	QuickItems.lantern_reveal(get_tree(), hero.global_position, layout)
 	_lantern_cd = QuickItems.LANTERN_COOLDOWN
 	_toast("The Spirit Lantern glows")
+	if _save() != null and _save().upgrades.has(EchoPulse.ITEM):
+		EchoPulse.ring_out(world, hero.global_position)  # World 5's Echo Bell: spirits stand still
 	_refresh_quick()
 	return true
 
