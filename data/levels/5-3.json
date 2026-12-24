@@ -157,7 +157,7 @@
 		{"id": "obj_12", "type": "objective", "order": 12, "text": "Go on to the lake", "at": [76, 42]},
 		{"id": "exit", "type": "exit", "at": [82, 43]},
 		{"id": "door", "type": "echo_door", "to": [9, 31], "facing": 0, "to_facing": 180, "at": [6, 38]},
-		{"id": "sec_door", "type": "chest", "secret": true, "contents": {"gold": 140, "crystal_shards": 6}, "at": [6, 28]},
+		{"id": "sec_door", "type": "chest", "secret": true, "contents": {"gold": 100, "crystal_shards": 6}, "at": [6, 28]},
 		{"id": "house_0", "type": "tile_house", "size": 3, "facing": 0, "at": [11, 35]},
 		{"id": "house_1", "type": "dark_house", "size": 3, "facing": 0, "at": [34, 19]},
 		{"id": "house_2", "type": "tile_house", "size": 3, "facing": 0, "at": [57, 14]},

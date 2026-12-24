@@ -275,7 +275,7 @@ def level_5_3():
     m.foe("drowned_husk", (72, 38), (78, 41), (66, 42)); m.foe("bell_wraith", (76, 36)); m.foe("mist_shade", (80, 36)); lamps(m, (63, 33), (74, 34), (82, 40))
     m.room(77, 22, 80, 22, "~"); m.room(77, 19, 80, 25, "~"); m.add("hidden", (77, 22), "hid_teks", cells=[[x, 22] for x in range(77, 81)], h=1); m.room(81, 20, 84, 24, F); m.extra("teks", (83, 22), 110)
     m.goal("Go on to the lake", (76, 42)); m.add("exit", (82, 43), "exit")
-    m.add("echo_door", (6, 38), "door", to=[9, 31], facing=0, to_facing=180); m.room(4, 26, 10, 32, F); m.add("chest", (6, 28), "sec_door", secret=True, contents={"gold": 140, "crystal_shards": 6})
+    m.add("echo_door", (6, 38), "door", to=[9, 31], facing=0, to_facing=180); m.room(4, 26, 10, 32, F); m.add("chest", (6, 28), "sec_door", secret=True, contents={"gold": 100, "crystal_shards": 6})
     m.write()
 
 
@@ -313,7 +313,7 @@ def level_5_4():
     m.add("memory", (39, 15), "stone", dialogue="name_stone", target="true_name", people=0, look="stone", facing=180)
     m.add("tool", (55, 6), "ferry_pulley", look="pulley", name="the ferry pulley")
     m.add("ferry", (34, 14), "ferry_old", to=[22, 14], needs="It wants a rope and a pulley", target="old_ferry"); m.link(("ferry_rope", "ferry_old"), ("ferry_pulley", "ferry_old"))
-    m.room(17, 9, 23, 16, F); m.add("chest", (19, 11), "sec_landing", secret=True, contents={"gold": 120, "echo_fragments": 6}); m.add("folklore", (18, 14), "sec_page", page="page_whitelady", secret=True)
+    m.room(17, 9, 23, 16, F); m.add("chest", (19, 11), "sec_landing", secret=True, contents={"gold": 80, "echo_fragments": 6}); m.add("folklore", (18, 14), "sec_page", page="page_whitelady", secret=True)
     m.add("block", (47, 14), "blk_totoy", weight="heavy"); m.add("plate", (47, 16), "plate_totoy", block="blk_totoy"); m.room(38, 3, 38, 4, F); m.add("gate", (38, 4), "gate_totoy"); m.room(36, 1, 41, 3, F); m.extra("totoy", (40, 2), 120); m.link(("plate_totoy", "gate_totoy"))
     # The tomb island and the locket.
     m.room(57, 10, 60, 11, F); m.add("gate", (57, 10), "tomb_a", mode="all"); m.add("gate", (57, 11), "tomb_b", mode="all"); m.link(*[(b, "tomb_" + s) for b in bells for s in "ab"])
@@ -327,7 +327,7 @@ def level_5_4():
     m.room(64, 28, 84, 44, F); m.goal("Beat the guard at the shrine's mouth", (76, 34)); m.add("checkpoint", (79, 31), "cp5")
     m.foe("drowned_husk", (74, 36), prefix="elite", elite=True); m.foe("mist_shade", (71, 34), (77, 38)); m.foe("bell_wraith", (70, 39))
     m.add("memory", (82, 32), "memory", dialogue="memory_5_4", target="village_memory", people=3, facing=90); lamps(m, (78, 29), (66, 42), (83, 38))
-    m.add("echo_door", (74, 29), "door", to=[60, 22], facing=0, to_facing=0); m.room(56, 21, 63, 25, F); m.add("chest", (57, 24), "sec_door", secret=True, contents={"gold": 140, "heart_piece": 1})
+    m.add("echo_door", (74, 29), "door", to=[60, 22], facing=0, to_facing=0); m.room(56, 21, 63, 25, F); m.add("chest", (57, 24), "sec_door", secret=True, contents={"gold": 90, "heart_piece": 1})
     m.goal("Go down to the shrine", (68, 41)); m.add("exit", (66, 40), "exit")
     for i, (at, f) in enumerate((((30, 21), 20), ((27, 33), 70), ((54, 33), -30), ((55, 29), 45), ((58, 40), 100), ((29, 8), 10), ((70, 22), 60))):
         m.add("sunken_roof", at, "roof_%d" % i, size=2, facing=f)
