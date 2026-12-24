@@ -1,8 +1,10 @@
 class_name Wallet
 extends RefCounted
-## Gold plus the materials (crystal shards from World 2, sacred sap from World 4, echo fragments from World 5). Amounts never go below 0; pay() is all or nothing.
+## Gold plus the materials. Amounts never go below 0; pay() is all or nothing.
 
 const MATERIALS: PackedStringArray = ["wood", "metal_scraps", "spirit_dust", "crystal_shards", "sacred_sap", "echo_fragments"]
+## The world a material is first found in (the others are in World 1).
+const FIRST_WORLD := {"crystal_shards": 2, "sacred_sap": 4, "echo_fragments": 5}
 
 var gold := 0
 var mats := {}
@@ -16,6 +18,11 @@ func _init() -> void:
 ## "gold" or one of MATERIALS.
 static func is_kind(kind: String) -> bool:
 	return kind == "gold" or MATERIALS.has(kind)
+
+
+## Whether the menus show this material yet: its world is open, or some was found.
+func known(kind: String, open_world: int) -> bool:
+	return open_world >= int(FIRST_WORLD.get(kind, 1)) or amount(kind) > 0
 
 
 func amount(kind: String) -> int:

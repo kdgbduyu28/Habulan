@@ -39,6 +39,11 @@ static func draw(pen: MeshPen, rng: RandomNumberGenerator, kind: String) -> bool
 	match kind:
 		"pine":
 			_pine(pen, rng, 5.4, 0.3)
+		"pine_far":  # in the haze: three plain cones on a stick
+			pen.tube([Vector3(0, -0.2, 0), Vector3(0, 2.4, 0)], 0.16, 0.12, 4, Color("#5f4635"))
+			for i in 3:
+				var y := 1.5 + 1.35 * float(i)
+				pen.tube([Vector3(0, y, 0), Vector3(0, y + 2.1, 0)], 1.35 - 0.33 * float(i), 0.05, 6, PINE_LOW.lerp(PINE_HIGH, 0.25 + 0.25 * float(i)))
 		"pine_tall":
 			_pine(pen, rng, 7.6, -0.45)
 		"rock_spire":

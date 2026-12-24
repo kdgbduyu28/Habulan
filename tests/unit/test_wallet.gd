@@ -38,3 +38,12 @@ func test_no_negative() -> void:
 	var r := Wallet.from_dict({"gold": -40, "mats": {"wood": -1}})
 	assert_eq(r.gold, 0)
 	assert_eq(r.amount("wood"), 0)
+
+
+func test_materials_show_once_their_world_is_open() -> void:
+	var w := Wallet.new()
+	assert_true(w.known("wood", 1))
+	assert_false(w.known("sacred_sap", 3))
+	assert_true(w.known("sacred_sap", 4))
+	w.add("echo_fragments", 1)
+	assert_true(w.known("echo_fragments", 1), "found early: shown")

@@ -375,6 +375,7 @@ static func _pill(bar: HBoxContainer, icon: String, tip: String) -> Label:
 	p.add_child(row)
 	row.add_child(UiKit.icon_rect(icon, 26))
 	var l := UiKit.label("0", 21)
+	l.set_meta("pill", p)
 	row.add_child(l)
 	return l
 
@@ -427,7 +428,9 @@ func refresh() -> void:
 		return
 	_gold_label.text = str(s.wallet.gold)
 	for m in _mat_labels:
-		(_mat_labels[m] as Label).text = str(s.wallet.amount(m))
+		var value := _mat_labels[m] as Label
+		value.text = str(s.wallet.amount(m))
+		(value.get_meta("pill") as Control).visible = s.wallet.known(m, Upgrades.open_world(s))
 	_level_label.text = "Lv %d" % s.profile.level
 	_xp_bar.max_value = Profile.xp_to_next(s.profile.level)
 	_xp_bar.value = s.profile.xp

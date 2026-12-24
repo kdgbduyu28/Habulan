@@ -46,15 +46,35 @@ func show_filter(id: String) -> void:
 	_rebuild()
 
 
-## The upgrades the current tab lists, in shop order.
+## The upgrades the current tab lists: what can be bought now, then the rest in shop order, then
+## what is already owned.
 func listed_upgrades() -> Array:
-	return Upgrades.stock(save, Upgrades.open_world(save)).filter(func(d: Dictionary) -> bool:
+	var list := Upgrades.stock(save, Upgrades.open_world(save)).filter(func(d: Dictionary) -> bool:
 		match filter:
 			"all":
 				return true
 			"shared":
 				return _is_shared(d)
 		return Upgrades.applies_to(d, filter))
+	return _sorted(list, func(id: String) -> bool: return Upgrades.owned(save, id), func(id: String) -> bool: return Upgrades.can_buy(save, id))
+
+
+## The charms of the worlds reached so far (and any already found), sorted like the upgrades.
+func listed_charms() -> Array:
+	var world := Upgrades.open_world(save)
+	var list := Db.charms().values().filter(func(d: Dictionary) -> bool:
+		return int(d.get("world", 1)) <= world or Charms.owned(save, str(d.id)))
+	return _sorted(list, func(id: String) -> bool: return Charms.owned(save, id), func(id: String) -> bool: return Charms.can_buy(save, id))
+
+
+static func _sorted(list: Array, owned: Callable, can: Callable) -> Array:
+	var now := []
+	var later := []
+	var had := []
+	for d: Dictionary in list:
+		var id := str(d.get("id", ""))
+		(had if owned.call(id) else (now if can.call(id) else later)).append(d)
+	return now + later + had
 
 
 static func _is_shared(d: Dictionary) -> bool:
@@ -94,7 +114,9 @@ func _rebuild() -> void:
 			(box as Control).remove_child(c)
 			c.queue_free()
 	var have := {"gold": save.wallet.gold}
-	have.merge(save.wallet.mats)
+	for m in Wallet.MATERIALS:
+		if save.wallet.known(m, Upgrades.open_world(save)):
+			have[m] = save.wallet.amount(m)
 	_wallet.add_child(MenuKit.amounts(have, null, 22))
 	_body.add_child(UiKit.label("Upgrades", 26, UiKit.ACCENT))
 	for d: Dictionary in listed_upgrades():
@@ -103,8 +125,8 @@ func _rebuild() -> void:
 		_add_row(owner_id, str(d.get("name", id)), str(d.get("text", "")), d.get("cost", {}),
 				Upgrades.owned(save, id), Upgrades.can_buy(save, id), buy_upgrade.bind(id))
 	_body.add_child(UiKit.label("Charms", 26, UiKit.ACCENT))
-	for cid in Db.charms():
-		var c: Dictionary = Db.charms()[cid]
+	for c: Dictionary in listed_charms():
+		var cid := str(c.id)
 		_add_row("", str(c.get("name", cid)), str(c.get("text", "")), c.get("cost", {}),
 				Charms.owned(save, str(cid)), Charms.can_buy(save, str(cid)), buy_charm.bind(str(cid)))
 	_body.add_child(UiKit.label("Supplies", 26, UiKit.ACCENT))

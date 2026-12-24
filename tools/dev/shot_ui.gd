@@ -1,0 +1,55 @@
+extends SceneTree
+## Dev tool: photographs camp and every menu, then a level's HUD and pause menu, for a player who
+## has cleared `--through=` worlds.
+##   godot --path . --disable-vsync --resolution 1280x720 -s tools/dev/shot_ui.gd -- --test-save --out=/dir --through=2 [--touch]
+
+var out := "/tmp"
+
+
+func _initialize() -> void:
+	await process_frame
+	var through := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a.begins_with("--through="):
+			through = int(a.substr(10))
+	var game := root.get_node("Game")
+	for id in Db.dialogue():
+		game.save.seen[id] = true
+	for w in range(1, through + 1):
+		for l in Db.world(w).get("levels", []):
+			game.save.cleared[str(l.id)] = true
+	game.save.wallet.gold = 940
+	change_scene_to_file("res://scenes/lobby3d.tscn")
+	await _wait(50)
+	var lobby = current_scene
+	await _shot("camp")
+	for p in [["map", "start_adventure"], ["journal", "open_journal"], ["upgrades", "open_upgrades"],
+			["equipment", "open_equipment"], ["settings", "open_settings"], ["stats", "open_stats"]]:
+		var panel = lobby.call(p[1])
+		await _wait(12)
+		await _shot(p[0])
+		if p[0] == "map":
+			panel.open_level("%d-1" % mini(through + 1, 3))
+			await _wait(12)
+			await _shot("level_card")
+			lobby.close_top()
+		while lobby.panel_count() > 0:
+			lobby.close_top()
+			await _wait(2)
+	game.level_id = "%d-1" % maxi(1, mini(through + 1, 3))
+	change_scene_to_file("res://scenes/level.tscn")
+	await _wait(60)
+	await _shot("hud")
+	quit()
+
+
+func _wait(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(id: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, id])
