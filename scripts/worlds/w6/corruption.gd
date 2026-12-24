@@ -65,7 +65,7 @@ func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r := _size * 0.5
 	for c: Vector2i in _cells:
-		var at := l.world_pos(c.x, c.y, float(_cells[c]) + 0.05) - pos
+		var at := l.world_pos(c.x, c.y, float(_cells[c]) + 0.1) - pos
 		for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			# A corner that meets clean ground fades out.
 			var full := true

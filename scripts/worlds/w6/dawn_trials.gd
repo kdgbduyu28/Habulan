@@ -77,7 +77,7 @@ static func add_switch(map: Control, save: SaveGame) -> void:
 	var row := UiKit.hbox(14)
 	row.name = "DawnTrials"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var b := UiKit.button("", Color("#c8743a"), 22, 240)
+	var b := UiKit.button("", Color("#ffc23a"), 22, 240)
 	b.name = "Switch"
 	var show := func() -> void:
 		b.text = "Dawn trials: " + ("ON" if is_on(save) else "off")
@@ -86,5 +86,9 @@ static func add_switch(map: Control, save: SaveGame) -> void:
 		show.call())
 	show.call()
 	row.add_child(b)
-	row.add_child(UiKit.body("Levels you have cleared come back harder and pay more gold.", 18))
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var note := UiKit.body("Levels you have cleared come back harder and pay more gold.", 18)
+	note.autowrap_mode = TextServer.AUTOWRAP_OFF
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(note)
 	map.add_child(row)

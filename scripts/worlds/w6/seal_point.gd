@@ -39,7 +39,9 @@ func setup(m: Dictionary) -> void:
 	add_child(cs)
 	var pen := MeshPen.new()
 	W6Look.plinth(pen, 0.62, 0.35)
-	pen.box(Vector3(0, 1.2, 0), Vector3(0.55, 1.8, 0.55), Color("#33283f"), Basis(Vector3.UP, 0.4))
+	pen.box(Vector3(0, 1.2, 0), Vector3(0.55, 1.8, 0.55), Color("#5a4a70"), Basis(Vector3.UP, 0.4))
+	for y: float in [0.5, 2.0]:
+		pen.box(Vector3(0, y, 0), Vector3(0.66, 0.12, 0.66), W6Look.GOLD, Basis(Vector3.UP, 0.4))
 	var stone := MeshInstance3D.new()
 	stone.mesh = pen.commit(Flora.material(Color.WHITE, 0.1))
 	add_child(stone)

@@ -145,12 +145,29 @@ static func draw_landmark(pen: MeshPen, rng: RandomNumberGenerator, kind: String
 				pen.box(Vector3(0.3 * s, 3.34, 0.08), Vector3(0.12, 0.5, 0.04), GOLD, Basis(Vector3.BACK, -0.3 * s))
 		"barrack_tent":
 			for s: float in [-1.0, 1.0]:
-				pen.quad(Vector3(0, 2.7, -1.7), Vector3(0, 2.7, 1.7), Vector3(1.8 * s, 0, 1.9), Vector3(1.8 * s, 0, -1.9), Vector3(0.8 * s, 0.6, 0), CLOTH.darkened(0.25))
-				pen.quad(Vector3(0, 2.7, 1.7), Vector3(0, 2.7, -1.7), Vector3(1.8 * s, 0, -1.9), Vector3(1.8 * s, 0, 1.9), Vector3(0.8 * s, 0.6, 0), CLOTH.darkened(0.25))
+				pen.quad(Vector3(0, 2.7, -1.7), Vector3(0, 2.7, 1.7), Vector3(1.8 * s, 0, 1.9), Vector3(1.8 * s, 0, -1.9), Vector3(0.8 * s, 0.6, 0), CLOTH.lightened(0.12))
+				pen.quad(Vector3(0, 2.7, 1.7), Vector3(0, 2.7, -1.7), Vector3(1.8 * s, 0, -1.9), Vector3(1.8 * s, 0, 1.9), Vector3(0.8 * s, 0.6, 0), CLOTH.lightened(0.12))
 			for z: float in [-1.75, 1.75]:
 				pen.tube([Vector3(0, 0, z), Vector3(0, 3.1, z)], 0.08, 0.05, 5, CHAR)
 			pen.box(Vector3(0, 0.7, 1.72), Vector3(1.0, 1.4, 0.05), Color("#140c18"))
 			pen.box(Vector3(0, 2.1, 1.75), Vector3(0.3, 0.3, 0.06), GOLD, Basis(Vector3.BACK, 0.785))
+		"court_ring":  # the throne room's floor: a sun with its middle put out
+			for r: float in [12.4, 7.2, 3.1]:
+				for i in 48:
+					var a := TAU * float(i) / 48.0
+					pen.box(Vector3(cos(a) * r, 0.02, sin(a) * r), Vector3(0.34, 0.04, r * TAU / 48.0 + 0.05), Color("#c9a05a"), Basis(Vector3.UP, -a))
+			for i in 16:
+				var a := TAU * float(i) / 16.0
+				var d := Vector3(cos(a), 0, sin(a))
+				var s := Vector3(-d.z, 0, d.x) * 0.55
+				var up := Vector3.UP * 0.035
+				var tip := d * (11.6 if i % 2 == 0 else 9.6) + up
+				pen.quad(d * 7.7 - s + up, d * 7.7 + s + up, tip, tip, Vector3.DOWN * 20.0, Color("#9a86b4") if i % 2 else Color("#d8b070"))
+			for i in 32:
+				var a := TAU * float(i) / 32.0
+				var b := TAU * float(i + 1) / 32.0
+				var c := Vector3(0, 0.03, 0)
+				pen.quad(c, Vector3(cos(a) * 3.0, 0.03, sin(a) * 3.0), Vector3(cos(b) * 3.0, 0.03, sin(b) * 3.0), c, Vector3.DOWN * 20.0, Color("#a48fc0") if i % 2 else Color("#9480b0"))
 		"dark_throne":
 			for i in 3:
 				pen.box(Vector3(0, 0.2 + 0.36 * float(i), 0.1 * float(i)), Vector3(4.0 - 0.8 * float(i), 0.4, 3.2 - 0.6 * float(i)), STONE_DARK.lerp(STONE, 0.3 * float(i)))

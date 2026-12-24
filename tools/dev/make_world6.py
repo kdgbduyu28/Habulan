@@ -12,7 +12,7 @@ import sys
 from world_map_kit import Map
 
 SOLID_DECOR = ["fallen_king", "barrack_tent", "dark_throne", "citadel_far"]
-OPEN_DECOR = ["dark_gate", "war_banner", "spirit_cage", "chain_post", "dark_brazier"]
+OPEN_DECOR = ["dark_gate", "war_banner", "spirit_cage", "chain_post", "dark_brazier", "court_ring"]
 PLANS = {
     "6-1": {"mood": "ash_plain", "carve": 0.55, "grow": 0.45, "islands": 5, "landmarks": [
         ("lm_king", "fallen_king", 2, 26, 36), ("lm_ruin_a", "ruin", 2, 13, 33), ("lm_ruin_b", "ruin", 2, 72, 30), ("lm_kalesa", "kalesa", 2, 56, 41),
@@ -22,7 +22,7 @@ PLANS = {
     "6-3": {"mood": "six_seals", "carve": 0.4, "grow": 0.3, "islands": 3, "landmarks": [
         ("lm_king", "fallen_king", 2, 50, 30), ("lm_ruin", "ruin", 2, 36, 30)]},
     "6-4": {"mood": "barracks", "carve": 0.3, "grow": 0.25, "islands": 0, "landmarks": [
-        ("lm_ruin", "ruin", 2, 80, 28), ("lm_king", "fallen_king", 2, 12, 24)]},
+        ("lm_ruin", "ruin", 2, 80, 28), ("lm_king", "fallen_king", 2, 12, 24, -90)]},
     "6-D": {"mood": "citadel", "pillars": 4, "landmarks": []},
     "6-B": {"mood": "night_throne", "open_sky": True, "landmarks": []},
 }
@@ -332,6 +332,7 @@ def level_6_b():
     m.room(12, 16, 12, 18); m.room(9, 19, 15, 21); m.room(11, 22, 13, 22)
     m.add("start", (12, 21), "start", facing=0); m.add("checkpoint", (12, 19), "cp"); m.goal("Face the king", (12, 15))
     m.add("enemy", (12, 6), "hari", kind="hari", radius=13.0)
+    m.add("court_ring", (12, 9), "court")
     m.room(11, 0, 13, 1, "#"); m.add("dark_throne", (11, 0), "throne", size=2, facing=180)
     for at, style in (((7, 10), "brace"), ((12, 3), "sigil"), ((17, 10), "order")):
         m.add("seal_point", at, "point_" + style, style=style)

@@ -63,7 +63,8 @@ func setup(l: LevelLayout, mood: Dictionary, follow: Node3D) -> void:
 	if not low and (l.base_theme() != "shrine" and l.theme != "dev"):
 		_around.add_child(_puffs(Moods.color(mood, "fog").lightened(0.25)))
 	if l.base_theme() == "forest":
-		_place_birds(l)
+		if bool(mood.get("birds", true)):
+			_place_birds(l)
 		_place_eyes(l, int(mood.get("eyes", 0)))
 	for row in l.depth:
 		for col in l.width:

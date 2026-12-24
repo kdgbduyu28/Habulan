@@ -156,7 +156,7 @@
 		{"id": "obj_6", "type": "objective", "order": 6, "text": "Leave by the wall road", "at": [38, 5]},
 		{"id": "exit", "type": "exit", "at": [31, 4]},
 		{"id": "lm_ruin", "type": "ruin", "size": 2, "facing": -122, "at": [76, 27]},
-		{"id": "lm_king", "type": "fallen_king", "size": 2, "facing": 108, "at": [9, 23]}
+		{"id": "lm_king", "type": "fallen_king", "size": 2, "facing": -90, "at": [9, 23]}
 	],
 	"links": [["tent_heart", "guide_tents"], ["rope_nene", "gate_nene"], ["lev_totoy", "gate_totoy"], ["lev_keep", "keep_gate"], ["lev_keep", "lift"]]
 }

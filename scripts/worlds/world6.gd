@@ -7,6 +7,8 @@ const UNDER := ["thorns", "ash_grass", "pebbles", "cinders"]
 const FLOOR := ["ash_grass", "cinders", "ash_grass", "bone_pile", "dusk_bloom"]
 ## Boss-and-elite patches, seals and slabs a level may hold, checked in `check`.
 const SEAL_ROOM := 2
+## Metres from the camera at which a creature is no longer drawn.
+const FAR_FOE := 48.0
 
 
 func themes() -> Dictionary:
@@ -23,14 +25,14 @@ func moods() -> Dictionary:
 				"light": "#e8d8ff", "ambient": "#7c70a4", "grass_a": "#4e4a5e", "grass_b": "#68607a", "dirt": "#8c8098", "tint": "#f2ecff",
 				"beds": {"shimmer": 0.35, "wind": 0.4, "dread": 0.3}, "calls": ["chime", "creak"], "fireflies": 10, "cliffs": 0.4}),
 		"barracks": _mood({"zenith": "#1c2238", "mid": "#46506e", "horizon": "#c0a090", "cloud": "#565c74", "cover": 0.85, "fog": "#5a5f78", "fog_begin": 15.0, "fog_end": 74.0,
-				"light": "#dfe4f4", "ambient": "#747c98", "grass_a": "#4c4c50", "grass_b": "#636060", "dirt": "#84786e", "tint": "#eef0fa",
+				"light": "#dfe4f4", "ambient": "#747c98", "grass_a": "#5c5450", "grass_b": "#746a62", "dirt": "#84786e", "tint": "#eef0fa",
 				"beds": {"wind": 0.6, "machine": 0.2, "dread": 0.3}, "calls": ["creak", "howl"], "cliffs": 0.45}),
 		"citadel": _mood({"zenith": "#140f26", "mid": "#33265a", "horizon": "#7a4a8c", "fog": "#3e3060", "fog_begin": 16.0, "fog_end": 66.0, "light": "#e6dcff",
 				"light_energy": 1.0, "ambient": "#786ca0", "grass_a": "#4c4458", "grass_b": "#5e546c", "dirt": "#7a7088", "leaves": 0, "tint": "#efe8ff",
 				"beds": {"cave": 0.4, "shimmer": 0.3, "dread": 0.4}, "calls": ["creak", "chime"]}),
 		"night_throne": _mood({"zenith": "#1a0f30", "mid": "#5a2a68", "horizon": "#ff8fa8", "cloud": "#5a3a70", "fog": "#66406c", "fog_begin": 24.0, "fog_end": 96.0,
 				"light": "#ffe0ea", "light_energy": 1.4, "ambient": "#8f7cae", "moon": "#ff9ac0", "moon_size": 0.26, "grass_a": "#6c6478", "grass_b": "#847a90",
-				"dirt": "#9c90a6", "tint": "#fff0fa", "beds": {"dread": 0.7, "wind": 0.4, "shimmer": 0.2}, "calls": ["howl"], "stars": 0.5, "cliffs": 0.8, "far": "none"}),
+				"dirt": "#9c90a6", "tint": "#fff0fa", "beds": {"dread": 0.7, "wind": 0.4, "shimmer": 0.2}, "calls": ["howl"], "stars": 0.5, "cliffs": 0.8, "far": "none", "cover": 0.45, "under": ["ash_grass", "pebbles"], "floor": ["ash_grass", "bone_pile"]}),
 		"first_light": _mood({"zenith": "#4f86c0", "mid": "#f0b8a0", "horizon": "#ffe6a8", "cloud": "#ffd8c0", "fog": "#f0c8a8", "fog_begin": 30.0, "fog_end": 130.0,
 				"light": "#fff0c8", "light_energy": 1.5, "light_yaw": 95.0, "light_up": 22.0, "ambient": "#a8a0b8", "moon": "#fff4d0", "moon_size": 0.2,
 				"grass_a": "#6c7a56", "grass_b": "#8c9462", "leaves": 0, "tint": "#fffaf0", "beds": {"wind": 0.3, "canopy": 0.4}, "calls": ["nightbird"], "cover": 0.35,
@@ -48,7 +50,7 @@ static func _mood(over: Dictionary) -> Dictionary:
 		"ambient": "#8a7c90", "ambient_energy": 1.2, "fog": "#94727a", "fog_begin": 20.0, "fog_end": 90.0,
 		"grass_a": "#5e5654", "grass_b": "#7a6e66", "dirt": "#968278", "tint": "#fff2ea",
 		"deep": "#2a1a30", "shallow": "#5a4464", "foam": "#d8c8e0",
-		"fireflies": 0, "leaves": 14, "eyes": 0, "dead": 0.0,
+		"fireflies": 0, "leaves": 14, "eyes": 0, "dead": 0.0, "birds": false,
 		"beds": {"wind": 0.6, "dread": 0.25}, "calls": ["creak", "pebbles", "howl"],
 		"trees": TREES, "under": UNDER, "floor": FLOOR, "cliffs": 0.45, "far": "burnt_far",
 	}
@@ -61,7 +63,7 @@ func object_types() -> PackedStringArray:
 
 
 func decor_types() -> PackedStringArray:
-	return ["fallen_king", "dark_gate", "war_banner", "barrack_tent", "dark_throne", "spirit_cage", "chain_post", "citadel_far", "dark_brazier"]
+	return ["fallen_king", "dark_gate", "war_banner", "barrack_tent", "dark_throne", "spirit_cage", "chain_post", "citadel_far", "dark_brazier", "court_ring"]
 
 
 func solid_decor() -> PackedStringArray:
@@ -266,3 +268,9 @@ func check(l: LevelLayout, out: PackedStringArray) -> PackedStringArray:
 
 func on_level_ready(level: Level) -> void:
 	DawnTrials.apply(level)
+	# These levels are wide open and full: creatures lost in the haze are not drawn.
+	if level.layout.width > 48:
+		for g in level._enemies.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).visibility_range_end = FAR_FOE
+	if level.layout.theme == "citadel":
+		Ramparts.build(level.layout, level.world)
