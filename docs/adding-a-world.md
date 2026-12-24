@@ -35,6 +35,10 @@ the Knight and Rogue) and a face from `tools/dev/shot_portraits.gd -- --test-sav
 - `extras_required` and `hints_required` stay true. Encounter gates count as open for the solver.
 - Solid decor stands on wall cells only. NPCs, chests, enemies stand on floor.
 
+## Numbers and names already taken
+Main quests: World 3 m13-m18, World 4 m19-m24, World 5 m25-m30, World 6 m31-m36; side quests `s_*`, regional `r_*`, trial `t_worldN`.
+Level seeds N101..N606. `make_worldN.py` also holds `PLANS` (shape_level.py), `OPEN_DECOR` and `SOLID_DECOR`.
+
 ## Gotchas
 - A freed object equals `null`: decide first, free after.
 - A dev script run with `-s` must load game scripts after `await process_frame` (the autoloads don't exist before that).

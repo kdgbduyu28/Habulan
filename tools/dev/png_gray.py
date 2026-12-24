@@ -21,6 +21,7 @@ Godot import, edit data/levels/<id>_height.png.import so its [remap] section rea
 to regenerate it (or pick Import As: Image in the editor's Import dock). Godot has no per-folder
 import default; re-running this script on an existing PNG keeps its .import as is.
 """
+import importlib
 import json
 import math
 import os
@@ -34,8 +35,10 @@ SLOPE = 1.2
 NOISE_M = 1.5
 NOISE_STEP = 4  # cells between value-noise lattice points
 SOLID = {"hut", "balete", "well", "kalesa", "anito", "ruin", "giant_mushroom", "crystals", "acorn", "slipper",
-         "matchbox", "spool", "spoon", "stall", "duwende_house", "music_box", "gears",
-         "menhir", "horse_statue", "waterfall"}  # LevelLayout.solid_decor(); add a new world's here
+         "matchbox", "spool", "spoon", "stall", "duwende_house", "music_box", "gears"}  # LevelLayout.solid_decor()
+for _n in range(3, 7):  # later worlds name theirs beside their maps
+    if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "make_world%d.py" % _n)):
+        SOLID |= set(getattr(importlib.import_module("make_world%d" % _n), "SOLID_DECOR", []))
 WALKABLE = {"floor", "ramp", "ladder", "crawl", "bridge"}
 
 

@@ -11,6 +11,7 @@ import sys
 
 from world_map_kit import Map
 
+SOLID_DECOR = ["menhir", "horse_statue", "waterfall"]
 OPEN_DECOR = ["cairn", "prayer_flags", "stone_arch"]
 PLANS = {
     "3-1": {"mood": "dawn_peaks", "carve": 0.6, "grow": 0.45, "islands": 6, "landmarks": [
