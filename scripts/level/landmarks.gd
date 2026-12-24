@@ -49,6 +49,9 @@ static func build(m: Dictionary, span: float, tint: Color) -> Node3D:
 			n.add_child(_light(Vector3(0, 0.9, 0), FIRE, 8.0, 1.6))
 		"anito":
 			n.add_child(_light(Vector3(0, 0.6, 0.9), FIRE, 4.0, 0.9))
+		_:
+			if WorldPacks.list("solid_decor").has(kind):
+				mi.scale = Vector3.ONE * (span / 4.0)
 	return n
 
 
@@ -86,7 +89,8 @@ static func mesh(kind: String, tint: Color) -> ArrayMesh:
 		"bunting":
 			_bunting(pen)
 		_:
-			BurrowLook.draw_landmark(pen, rng, kind)
+			if not WorldPacks.draw_landmark(pen, rng, kind):
+				BurrowLook.draw_landmark(pen, rng, kind)
 	var out := pen.commit(Flora.material(tint, 0.7 if kind == "crystals" else 0.0))
 	_meshes[key] = out
 	return out

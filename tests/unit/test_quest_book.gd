@@ -27,14 +27,17 @@ func test_data_shape() -> void:
 	assert_eq(str(q.m1.goal.level), "1-1")
 	assert_eq(str(q.m6.goal.level), "1-B")
 	assert_eq(str(q.m6.requires), "m5")
+	var early: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/quests.json"))
 	for id in ["r_imps", "r_wood", "r_extras", "t_totoy", "t_nene", "t_teks"]:
 		assert_true(q.has(id), id)
 	for id in q:
-		assert_lt(int(q[id].reward.get("gold", 0)), 150, "%s reward under 150 gold" % id)
-	assert_eq(Db.folklore().size(), 7)
+		# Rewards grow slowly: a quest never pays for a whole world's upgrades.
+		var cap := 150 if early.has(id) else 420
+		assert_lt(int(q[id].reward.get("gold", 0)), cap, "%s reward under %d gold" % [id, cap])
+	assert_gte(Db.folklore().size(), 7)
 	for kind in Db.enemies():
 		assert_ne(str(Db.enemy(kind).get("lore", "")), "", "%s has lore" % kind)
-	assert_eq(Db.enemies().size(), 14)
+	assert_gte(Db.enemies().size(), 14)
 
 
 func test_main_chain_auto_accepts_next() -> void:

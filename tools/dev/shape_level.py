@@ -17,6 +17,7 @@ LayoutValidator (tests/integration/test_world1.gd): run the tests afterwards.
 A shaped level carries `"shaped": true` and is skipped; to redo one, `git checkout` it first.
 Then rewrite its hills: python3 tools/dev/png_gray.py data/levels/<id>.json
 """
+import importlib
 import json
 import math
 import os
@@ -83,6 +84,13 @@ PLANS = {
     "2-B": {"mood": "workshop", "landmarks": []},
 }
 
+# Later worlds keep their plans beside their maps: PLANS (as above) and OPEN_DECOR (decor that isn't solid).
+for _n in range(3, 7):
+    if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "make_world%d.py" % _n)):
+        _world = importlib.import_module("make_world%d" % _n)
+        PLANS.update(_world.PLANS)
+        DECOR |= set(_world.OPEN_DECOR)
+
 
 class Shaper:
     def __init__(self, d):
@@ -117,6 +125,8 @@ class Shaper:
                 self.near.add((c, r))
                 continue
             k = 2 if m["type"] in ("block", "plate", "encounter", "npc", "switch") else 1
+            if m["type"] in ("gate", "barrier"):  # never bite a second way in beside a closed one
+                self.keep |= self._ring(c, r, 5)
             size = int(m.get("size", 1))
             for x in range(size):
                 for y in range(size):

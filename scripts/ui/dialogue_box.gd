@@ -182,7 +182,7 @@ func _show() -> void:
 	for c in _tag_slot.get_children():
 		_tag_slot.remove_child(c)
 		c.queue_free()
-	var style := str(TAGS.get(who, UiKit.HERO_BRUSH.get(who, "gold")))
+	var style := str(TAGS.get(who, WorldPacks.dict("speaker_tags").get(who, UiKit.HERO_BRUSH.get(who, "gold"))))
 	_tag_slot.add_child(UiKit.brush_label(str(line.get("speaker", "")).to_upper(), 34, style))
 	_count.text = "%d / %d" % [_i + 1, _lines.size()]
 	_text.text = str(line.get("text", ""))

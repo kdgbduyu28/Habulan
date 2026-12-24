@@ -3,7 +3,7 @@ extends RefCounted
 ## Parts shared by the menu panels, on top of UiKit: tabs that show which one is on, rows on a
 ## card, and amounts with their icon (costs, rewards, the wallet).
 
-const ICONS := {"gold": "coin", "wood": "wood", "metal_scraps": "scrap", "spirit_dust": "dust", "crystal_shards": "crystal",
+const ICONS := {"gold": "coin", "wood": "wood", "metal_scraps": "scrap", "spirit_dust": "dust", "crystal_shards": "crystal", "sacred_sap": "sap", "echo_fragments": "echo",
 		"xp": "star", "charm": "shield"}
 
 

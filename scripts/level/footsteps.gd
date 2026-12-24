@@ -19,7 +19,7 @@ static func surface(l: LevelLayout, at: Vector3) -> String:
 	var c := l.cell_at(floori(at.x / l.cell), floori(at.z / l.cell))
 	if str(c.get("piece", "")) == "bridge":
 		return "wood"
-	match l.theme:
+	match l.base_theme():
 		"forest":
 			return "dirt" if bool(c.get("path", false)) or str(c.get("piece", "")) == "ramp" else "grass"
 		"burrow":

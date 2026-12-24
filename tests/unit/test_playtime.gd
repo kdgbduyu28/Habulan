@@ -34,9 +34,9 @@ func test_unknown_hero_uses_defaults() -> void:
 
 func test_world1_within_targets() -> void:
 	# Red until the World 1 layouts are reworked (plan Tasks 5-7).
-	for id in Playtime.TARGETS:
+	for id in Playtime.targets():
 		var l := LevelLayout.load_level(id)
-		var t: Array = Playtime.TARGETS[id]
+		var t: Array = Playtime.targets()[id]
 		for hero in ["totoy", "nene", "teks"]:
 			var m := Playtime.estimate_minutes(l, hero)
 			assert_true(m >= t[0] and m <= t[1], "%s %s: %.2f min not in %d-%d" % [id, hero, m, t[0], t[1]])

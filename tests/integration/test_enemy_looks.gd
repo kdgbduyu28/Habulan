@@ -12,6 +12,11 @@ func after_each() -> void:
 ## A bare enemy of `id` (no level), its class chosen by brain as Level does.
 func _spawn(id: String) -> Node3D:
 	var def := Db.enemy(id)
+	var made := WorldPacks.make_enemy(str(def.get("brain", "melee")))
+	if made != null:
+		made.setup(id)
+		add_child_autofree(made)
+		return made
 	match str(def.get("brain", "melee")):
 		"nest":
 			var n: SpiritNest = WorkshopCore.new() if id == "workshop_core" else SpiritNest.new()

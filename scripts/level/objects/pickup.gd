@@ -6,12 +6,12 @@ extends Node3D
 ## Level.result. Chests and enemies spill them; `heart` and `folklore` markers place them.
 
 const KINDS: PackedStringArray = [
-	"gold", "wood", "metal_scraps", "spirit_dust", "crystal_shards", "heart_piece", "heart_container", "folklore",
+	"gold", "wood", "metal_scraps", "spirit_dust", "crystal_shards", "sacred_sap", "echo_fragments", "heart_piece", "heart_container", "folklore",
 	"secret", "key_item",
 ]
 const COLORS := {
 	"gold": Color("#f2c94c"), "wood": Color("#8b5a2b"), "metal_scraps": Color("#9aa0a6"),
-	"spirit_dust": Color("#9fe8ff"), "crystal_shards": Color("#b98cff"), "heart_piece": Color("#e0457b"),
+	"spirit_dust": Color("#9fe8ff"), "crystal_shards": Color("#b98cff"), "sacred_sap": Color("#f0a040"), "echo_fragments": Color("#8fd0e8"), "heart_piece": Color("#e0457b"),
 	"heart_container": Color("#ff3355"), "folklore": Color("#f5ecd0"), "secret": Color("#9fe8ff"),
 	"key_item": Color("#e8c45a"),
 }

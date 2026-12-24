@@ -1,0 +1,4 @@
+{
+  "compass_charm": {"id": "compass_charm", "name": "Compass charm", "text": "+1 heart and dodging costs 5 less stamina.", "cost": {"gold": 420, "metal_scraps": 8}, "world": 3, "effect": {"add": {"max_quarters": 4, "dodge_cost": -5}}},
+  "cliff_charm": {"id": "cliff_charm", "name": "Cliff charm", "text": "Take 22% less damage.", "cost": {"gold": 380, "wood": 10, "metal_scraps": 6}, "world": 3, "effect": {"mul": {"damage_taken": 0.78}}}
+}

@@ -15,8 +15,36 @@
       {"id": "2-D", "name": "Buried Workshop", "recommended": 8, "kind": "dungeon"},
       {"id": "2-B", "name": "Duwende King", "recommended": 8, "kind": "boss"}
   ]},
-  "3": {"name": "Tikbalang Mountains", "boss": "Tikbalang", "open": false},
-  "4": {"name": "Kapre's Territory", "boss": "Kapre", "open": false},
-  "5": {"name": "The Forgotten Village", "boss": "White Lady", "open": false},
-  "6": {"name": "Realm of Darkness", "boss": "Hari ng Kadiliman", "open": false}
+  "3": {"name": "Tikbalang Mountains", "boss": "Tikbalang", "open": true, "levels": [
+    {"id": "3-1", "name": "Mountain Foot", "recommended": 9, "kind": "level"},
+    {"id": "3-2", "name": "Split Waterfall", "recommended": 9, "kind": "level"},
+    {"id": "3-3", "name": "Rope Bridge Camp", "recommended": 10, "kind": "level"},
+    {"id": "3-4", "name": "Wind Shrine", "recommended": 11, "kind": "level"},
+    {"id": "3-D", "name": "Summit Temple", "recommended": 12, "kind": "dungeon"},
+    {"id": "3-B", "name": "Tikbalang", "recommended": 12, "kind": "boss"}
+  ]},
+  "4": {"name": "Kapre's Territory", "boss": "Kapre", "open": false, "levels": [
+    {"id": "4-1", "name": "Ancient Tree Gate", "recommended": 13, "kind": "level"},
+    {"id": "4-2", "name": "Firefly Hollow", "recommended": 13, "kind": "level"},
+    {"id": "4-3", "name": "Charred Clearing", "recommended": 14, "kind": "level"},
+    {"id": "4-4", "name": "Root Maze", "recommended": 15, "kind": "level"},
+    {"id": "4-D", "name": "Rootbound Sanctuary", "recommended": 16, "kind": "dungeon"},
+    {"id": "4-B", "name": "Kapre", "recommended": 16, "kind": "boss"}
+  ]},
+  "5": {"name": "The Forgotten Village", "boss": "White Lady", "open": false, "levels": [
+    {"id": "5-1", "name": "Flooded Main Street", "recommended": 17, "kind": "level"},
+    {"id": "5-2", "name": "Bell Tower Square", "recommended": 17, "kind": "level"},
+    {"id": "5-3", "name": "Old Homes", "recommended": 18, "kind": "level"},
+    {"id": "5-4", "name": "Ghost Lake Pier", "recommended": 19, "kind": "level"},
+    {"id": "5-D", "name": "Sunken Shrine", "recommended": 20, "kind": "dungeon"},
+    {"id": "5-B", "name": "White Lady", "recommended": 20, "kind": "boss"}
+  ]},
+  "6": {"name": "Realm of Darkness", "boss": "Hari ng Kadiliman", "open": false, "levels": [
+    {"id": "6-1", "name": "Ashen Border", "recommended": 21, "kind": "level"},
+    {"id": "6-2", "name": "Broken Causeway", "recommended": 21, "kind": "level"},
+    {"id": "6-3", "name": "Six-Seal Courtyard", "recommended": 22, "kind": "level"},
+    {"id": "6-4", "name": "Corrupted Barracks", "recommended": 23, "kind": "level"},
+    {"id": "6-D", "name": "Shadow Citadel", "recommended": 24, "kind": "dungeon"},
+    {"id": "6-B", "name": "Hari ng Kadiliman", "recommended": 24, "kind": "boss"}
+  ]}
 }

@@ -31,7 +31,8 @@ const FIRE_AT := 0.615
 ## Windows narrower than this widen the lens instead of cropping the group.
 const CAMERA_MIN_ASPECT := 1.7
 
-const MATERIAL_ICONS := {"wood": "wood", "metal_scraps": "scrap", "spirit_dust": "dust", "crystal_shards": "crystal"}
+const MATERIAL_ICONS := {"wood": "wood", "metal_scraps": "scrap", "spirit_dust": "dust", "crystal_shards": "crystal",
+		"sacred_sap": "sap", "echo_fragments": "echo"}
 
 ## Fakeable web check: Exit is hidden and Back never asks "Exit?" on web.
 var is_web: bool = OS.has_feature("web")

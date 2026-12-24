@@ -10,7 +10,9 @@ func test_world_data() -> void:
 	var names: Array = []
 	for n in range(1, 7):
 		names.append(str(Db.world(n).name))
-		assert_eq(bool(Db.world(n).open), n <= 2, "world %d open" % n)
+		var built := Campaign.levels(n).all(func(d): return Campaign.is_playable(str(d.id)))
+		assert_eq(bool(Db.world(n).open), built, "world %d is open once all its levels exist" % n)
+		assert_eq(Campaign.levels(n).size(), 6)
 		assert_ne(str(Db.world(n).get("boss", "")), "", "world %d boss" % n)
 	assert_eq(names, ["The Haunted Forest", "Duwende Village", "Tikbalang Mountains",
 			"Kapre's Territory", "The Forgotten Village", "Realm of Darkness"])
@@ -37,7 +39,8 @@ func test_unlock_chain() -> void:
 	assert_false(Campaign.is_unlocked(s, "1-D"))
 	assert_false(Campaign.is_unlocked(s, "2-1"), "World 2 waits for the Aswang")
 	assert_eq(Campaign.levels(2).map(func(d): return str(d.id)), ["2-1", "2-2", "2-3", "2-4", "2-D", "2-B"])
-	assert_eq(Campaign.levels(3), [], "worlds 3-6 are coming soon")
+	for n in range(3, 7):
+		assert_false(Campaign.is_unlocked(s, "%d-1" % n), "World %d waits for the boss before it" % n)
 
 
 func test_boss_after_dungeon() -> void:

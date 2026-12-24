@@ -46,6 +46,10 @@ func test_every_mood_is_complete() -> void:
 		assert_true(Moods.MOODS.has(name), name)
 		for key in want:
 			assert_true((Moods.MOODS[name] as Dictionary).has(key), "%s has %s" % [name, key])
+	var more := WorldPacks.dict("moods")
+	for name in more:
+		for key in want + ["trees", "under", "floor"]:
+			assert_true((more[name] as Dictionary).has(key), "%s has %s" % [name, key])
 
 
 func test_unknown_mood_is_reported_and_falls_back() -> void:

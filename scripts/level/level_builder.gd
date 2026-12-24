@@ -243,7 +243,7 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = 
 ## The layout's heightmap for a forest or burrow level (visual hills), or null: no heightmap, a missing
 ## file, or any other theme.
 static func forest_height_field(l: LevelLayout) -> HeightField:
-	if l.theme != "forest" and l.theme != "burrow":
+	if l.base_theme() != "forest" and l.base_theme() != "burrow":
 		return null
 	return HeightField.load_for(l)
 
@@ -288,7 +288,7 @@ static func terrain_mesh(l: LevelLayout, hf: HeightField) -> ArrayMesh:
 static func hut_cells(l: LevelLayout) -> Dictionary:
 	var out: Dictionary = {}
 	var solid: Array = []
-	for type in LevelLayout.SOLID_DECOR:
+	for type in LevelLayout.solid_decor():
 		solid.append_array(l.markers_of(type))
 	for m in solid:
 		var at := _marker_cell(m)
@@ -328,7 +328,7 @@ static func _add_themed_floor(l: LevelLayout, tools: Dictionary, groups: Diction
 			centre + Vector3(-half, float(fh) - Kit.FLOOR_THICKNESS, -half),
 			centre + Vector3(half, float(fh), half), dy)
 	_add_pillar(groups, fh, centre, size)
-	if l.theme == "shrine":
+	if l.base_theme() == "shrine":
 		# Dungeon floor tiles over the shrine's ground, just above its jitter.
 		var tile := Kit.model_mesh(SHRINE_FLOOR)
 		if tile != null:
@@ -344,11 +344,11 @@ static func _add_themed_floor(l: LevelLayout, tools: Dictionary, groups: Diction
 ## different heights, so ledges still read. The shrine theme draws stone blocks.
 static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: int,
 		centre: Vector3, size: float, hf: HeightField = null) -> void:
-	if l.theme == "shrine":
+	if l.base_theme() == "shrine":
 		_group_add(groups, "stone_wall", "stone_wall", Transform3D(Basis.IDENTITY, centre))
 		_add_shrine_wall_faces(l, groups, col, row, centre, size)
 		return
-	if l.theme == "burrow" and hf == null:
+	if l.base_theme() == "burrow" and hf == null:
 		# The workshop: packed earth behind timber.
 		_group_add(groups, "earth_wall", "earth_wall", Transform3D(Basis.IDENTITY, centre))
 		for d in LayoutValidator.NEIGHBOURS:
@@ -359,7 +359,9 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 				groups["timber"]["chunk"] = float(CHUNK) * l.cell
 				groups["timber"]["shadow"] = false
 		return
-	if is_cliff(l, col, row):
+	var bare_rock := float(Moods.of(l).get("cliffs", 0.0))
+	if is_cliff(l, col, row) or (bare_rock > 0.0 and near_walkable(l, col, row, NEAR_TREES)
+			and scatter_rng(l, col, row, 21).randf() < bare_rock):
 		var rng := scatter_rng(l, col, row, 20)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
 		var tall := rng.randf_range(0.85, 1.25) * l.wall_top(col, row) / Kit.WALL_HEIGHT
@@ -368,13 +370,17 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 		return
 	# Full trees only where the player sees them up close, within NEAR_TREES cells of walkable
 	# ground. Deeper forest keeps cheap round crowns, dark shapes in the haze.
-	if l.theme == "burrow":
+	if l.base_theme() == "burrow":
 		# Deeper in, one big shape every few cells is enough to fill the dark.
 		if near_walkable(l, col, row, NEAR_TREES) or (col * 7 + row * 5) % 11 == 0:
 			for p in BurrowLook.wall_plants(l, col, row, hf):
-				_add_plant(l, groups, str(p[0]), p[1], 0.0 if BurrowLook.BIG.has(str(p[0])) else GroundCover.NEAR_RANGE)
+				_add_plant(l, groups, str(p[0]), p[1], 0.0 if is_big_plant(str(p[0])) else GroundCover.NEAR_RANGE)
 		return
 	if near_walkable(l, col, row, NEAR_TREES):
+		if Moods.of(l).has("trees"):
+			for p in BurrowLook.wall_plants(l, col, row, hf):
+				_add_plant(l, groups, str(p[0]), p[1], 0.0 if is_big_plant(str(p[0])) or Flora.TREES.has(str(p[0])) else GroundCover.NEAR_RANGE)
+			return
 		for p in flora_transforms(l, col, row, hf):
 			_add_plant(l, groups, str(p[0]), p[1], 0.0)
 		return
@@ -397,7 +403,7 @@ static func _add_plant(l: LevelLayout, groups: Dictionary, kind: String, t: Tran
 	groups[key]["chunk"] = float(CHUNK) * l.cell
 	groups[key]["reach"] = reach
 	# Tufts and litter cast no shadow: too many, too small.
-	groups[key]["shadow"] = reach <= 0.0 and (Flora.TREES.has(kind) or BurrowLook.BIG.has(kind))
+	groups[key]["shadow"] = reach <= 0.0 and (Flora.TREES.has(kind) or is_big_plant(kind))
 
 
 ## [[Flora kind, Transform3D], ...] for wall cell (col, row): one tall tree and the undergrowth
@@ -454,15 +460,18 @@ static func _add_wilds(l: LevelLayout, groups: Dictionary, hf: HeightField) -> v
 	for f in Crags.faces(l, hf):
 		_group_add_mesh(groups, "crag", Crags.panel(l.cell), f)
 		var rng := scatter_rng(l, int(f.origin.x * 2.0), int(f.origin.z * 2.0), 70)
-		if l.theme == "forest" and rng.randf() < 0.3:
+		if l.base_theme() == "forest" and rng.randf() < 0.3:
 			add.call("vines", Transform3D(f.basis.orthonormalized(), f.origin + f.basis.orthonormalized().z * 0.2), GroundCover.NEAR_RANGE)
-	if l.theme == "burrow":
+	if l.base_theme() == "burrow":
 		BurrowLook.scatter(l, dense, add)
 		return
-	if l.theme != "forest":
+	if l.base_theme() != "forest":
 		_add_overgrowth(l, add)
 		return
-	GroundCover.scatter(l, dense, add)
+	if Moods.of(l).has("floor"):
+		BurrowLook.scatter(l, dense, add)
+	else:
+		GroundCover.scatter(l, dense, add)
 	for ring in [1, 2, 3]:
 		for k in range(0, Crags.RING_STEPS, 1 if dense else 2):
 			var rng := scatter_rng(l, k, ring, 910)
@@ -606,14 +615,14 @@ static func _add_abyss(l: LevelLayout, geometry: Node3D, look: GroundLook) -> vo
 	mist.material_override = look.mist
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	geometry.add_child(mist)
-	if l.theme == "forest" or l.open_sky or (l.theme == "burrow" and l.heightmap != ""):
+	if l.base_theme() == "forest" or l.open_sky or (l.base_theme() == "burrow" and l.heightmap != ""):
 		var far := MeshInstance3D.new()
 		far.name = "FarHills"
 		far.mesh = Crags.far_hills(l)
 		far.material_override = look.hills
 		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.add_child(far)
-	if l.theme == "burrow":
+	if l.base_theme() == "burrow":
 		var weave := MeshInstance3D.new()
 		weave.name = "Roof"
 		var wm := PlaneMesh.new()
@@ -625,7 +634,7 @@ static func _add_abyss(l: LevelLayout, geometry: Node3D, look: GroundLook) -> vo
 		weave.material_override = BurrowLook.roof_material(Moods.of(l))
 		weave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.add_child(weave)
-	if l.theme == "shrine" and not l.open_sky:
+	if l.base_theme() == "shrine" and not l.open_sky:
 		var roof := MeshInstance3D.new()
 		roof.name = "Roof"
 		var rm := PlaneMesh.new()
@@ -824,7 +833,7 @@ static func _marker_cell(m: Dictionary) -> Vector2i:
 static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, decor: Node3D = null,
 		hf: HeightField = null) -> void:
 	var all: Array = []
-	for t in LevelLayout.MARKER_TYPES:
+	for t in LevelLayout.marker_types():
 		all.append_array(l.markers_of(t))
 	var decor_groups: Dictionary = {}
 	for item in all:
@@ -838,7 +847,7 @@ static func _build_markers(l: LevelLayout, markers: Node3D, objects: Node3D, dec
 		node.position = pos
 		node.set_meta("marker", m)
 		markers.add_child(node)
-		if LevelLayout.DECOR_TYPES.has(str(m.type)):
+		if LevelLayout.is_decor(str(m.type)):
 			if decor != null:
 				_make_decor(l, m, pos, decor, decor_groups, hf)
 			continue
@@ -860,7 +869,7 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 	var cell := _marker_cell(m)
 	# On a heightmapped level, decor standing on a wall cell rides the hills (huts excepted: the
 	# heightmap keeps hut cells flat and the terrain has no quad under them).
-	if hf != null and not LevelLayout.SOLID_DECOR.has(str(m.type)) and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
+	if hf != null and not LevelLayout.solid_decor().has(str(m.type)) and str(l.cell_at(cell.x, cell.y).get("piece", "")) == "wall":
 		pos += Vector3(0, wall_lift(l, hf, cell.x, cell.y), 0)
 	var rng := scatter_rng(l, cell.x, cell.y, 7)
 	match str(m.type):
@@ -955,6 +964,20 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			glow.material_override = Toon.material(SPIRIT_LIGHT, false, SPIRIT_LIGHT)
 			n.add_child(glow)
 			decor.add_child(n)
+		_:
+			var span := l.cell * float(clampi(int(m.get("size", 1)), 1, 3))
+			var n := WorldPacks.make_decor(l, m, span)
+			if n == null:
+				n = Landmarks.build(m, span, Moods.color(Moods.of(l), "tint") if l.theme != "dev" else Color.WHITE)
+			n.name = str(m.id)
+			n.position = pos + Vector3((span - l.cell) * 0.5, 0.0, (span - l.cell) * 0.5)
+			n.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
+			decor.add_child(n)
+
+
+## Plants tall enough to cast a shadow and to be seen from far off.
+static func is_big_plant(kind: String) -> bool:
+	return BurrowLook.BIG.has(kind) or WorldPacks.list("big_plants").has(kind)
 
 
 ## A puzzle hint (decor only, no collision, group `hints`): `glow` is a bobbing warm orb, `scratch`
@@ -1228,7 +1251,7 @@ static func _make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int = 
 			cs2.position = Vector3(0, 1.5, 0)
 			vol.add_child(cs2)
 			return vol
-	return null
+	return WorldPacks.make_object(l, m, pos, fh)
 
 
 ## Area3D shell on the interact layer, with a small visible marker mesh.

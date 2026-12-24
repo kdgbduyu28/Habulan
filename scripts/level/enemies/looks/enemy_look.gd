@@ -209,6 +209,9 @@ func _pivot(pivot_name: String, at: Vector3, parent: Node3D = null) -> Node3D:
 
 ## The look for an enemy kind / brain (Enemy._make_look's default).
 static func for_kind(kind: String, def: Dictionary) -> EnemyLook:
+	var pack := WorldPacks.make_look(kind, def)
+	if pack != null:
+		return pack
 	match str(def.get("brain", "melee")):
 		"flier":
 			return BatLook.new()

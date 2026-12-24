@@ -22,7 +22,7 @@ static func threats(nodes: Array, hero_pos: Vector3) -> Array:
 			continue
 		if n.has_method("is_alive") and not bool(n.call("is_alive")):
 			continue
-		if TELLS.has(str(n.call("state"))) and (n as Node3D).global_position.distance_to(hero_pos) <= NEAR:
+		if (TELLS.has(str(n.call("state"))) or WorldPacks.list("tells").has(str(n.call("state")))) and (n as Node3D).global_position.distance_to(hero_pos) <= NEAR:
 			out.append(n)
 	return out
 

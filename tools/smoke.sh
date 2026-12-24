@@ -54,7 +54,21 @@ SCENES=(
   "res://scenes/level.tscn|--level=2-B --hero=totoy"
   "res://scenes/level.tscn|--level=2-B --hero=nene"
   "res://scenes/level.tscn|--level=2-B --hero=teks"
+  "res://scenes/level.tscn|--level=3-1 --hero=totoy"
+  "res://scenes/level.tscn|--level=3-2 --hero=nene"
+  "res://scenes/level.tscn|--level=3-3 --hero=teks"
+  "res://scenes/level.tscn|--level=3-4 --hero=totoy"
+  "res://scenes/level.tscn|--level=3-D --hero=nene"
+  "res://scenes/level.tscn|--level=3-B --hero=totoy"
+  "res://scenes/level.tscn|--level=3-B --hero=teks"
 )
+
+# SMOKE_ONLY="level=3-|lobby" runs only the entries that match.
+if [[ -n "${SMOKE_ONLY:-}" ]]; then
+  picked=()
+  for entry in "${SCENES[@]}"; do [[ "$entry" =~ $SMOKE_ONLY ]] && picked+=("$entry"); done
+  SCENES=("${picked[@]}")
+fi
 
 # On Linux (CI) this also keeps user:// itself away from any real save.
 export XDG_DATA_HOME="$(mktemp -d)"

@@ -73,6 +73,8 @@ var last_ground_y := 0.0
 var facing := 0.0
 ## What a conveyor under the feet adds this frame (m/s); it sets it again every frame.
 var drift := Vector3.ZERO
+## The wind this frame (m/s), on the ground and in the air; wind zones add to it every frame.
+var wind := Vector3.ZERO
 var invulnerable := false
 ## Ward salt (a quick item): hits it still absorbs, while ward_time lasts.
 var ward_hits := 0
@@ -425,6 +427,7 @@ func _physics_process(delta: float) -> void:
 		_:
 			_free_move(delta, inp)
 	drift = Vector3.ZERO
+	wind = Vector3.ZERO
 	if is_on_floor():
 		last_ground_y = global_position.y
 	traversal.update_safe(delta)
@@ -594,7 +597,7 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if not is_on_floor():
 		_airborne = true
 		_fall_v = -velocity.y
-	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO)
+	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + wind
 	velocity += extra
 	move_and_slide()
 	velocity -= extra

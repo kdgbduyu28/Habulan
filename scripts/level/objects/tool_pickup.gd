@@ -1,7 +1,7 @@
 class_name ToolPickup
 extends Node3D
 ## A piece of a puzzle picked up on touch (marker `tool`: `look` "adze" | "saw" | "awl" |
-## "crystal", `name`): a source that stays on for the run. Level remembers it for a resumed run.
+## "crystal" | "rope" | "planks" | "pulley" | "weight", `name`): a source that stays on for the run. Level remembers it for a resumed run.
 
 signal active_changed(on: bool)
 
@@ -38,6 +38,20 @@ func setup(m: Dictionary) -> void:
 		"awl":
 			pen.box(Vector3(0, 0.3, 0), Vector3(0.2, 0.34, 0.2), WOOD)
 			pen.tube([Vector3(0, 0.15, 0), Vector3(0, -0.5, 0)], 0.06, 0.01, 6, STEEL)
+		"rope":
+			for i in 4:
+				for k in 10:
+					var a := TAU * float(k) / 10.0
+					pen.box(Vector3(cos(a) * 0.34, -0.2 + 0.13 * float(i), sin(a) * 0.34), Vector3(0.14, 0.12, 0.24), Color("#d8b77a").darkened(0.1 * float(i % 2)), Basis(Vector3.UP, -a))
+		"planks":
+			for i in 3:
+				pen.box(Vector3(0, -0.2 + 0.17 * float(i), 0), Vector3(1.1, 0.13, 0.3), WOOD.lightened(0.1 * float(i % 2)), Basis(Vector3.UP, 0.3 * float(i)))
+		"pulley":
+			BurrowLook.gear(pen, Vector3.ZERO, 0.36, 0.2, 10, WOOD, Basis(Vector3.RIGHT, PI * 0.5))
+			pen.tube([Vector3(0, 0.3, 0), Vector3(0, 0.75, 0)], 0.05, 0.05, 5, STEEL)
+		"weight":
+			pen.box(Vector3(0, -0.05, 0), Vector3(0.7, 0.6, 0.7), Color("#8d8a86"))
+			pen.box(Vector3(0, 0.32, 0), Vector3(0.24, 0.2, 0.24), STEEL)
 		_:
 			BurrowLook.crystal(pen, Vector3(0, -0.4, 0), Vector3.UP, 1.0, 0.24)
 	var mi := MeshInstance3D.new()

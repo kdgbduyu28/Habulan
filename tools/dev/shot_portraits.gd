@@ -2,6 +2,8 @@ extends SceneTree
 ## Dev tool: renders a bust of each character that has no drawing on the concept sheets (villagers,
 ## Ermitanyo, Tao, the small enemies) from its own game model into assets/ui/faces/<id>.png.
 ##   godot --path . --disable-vsync -s res://tools/dev/shot_portraits.gd -- --test-save
+## With `--missing` it only draws the faces that don't exist yet: every enemy, every villager in a
+## level whose `look` is in looks.json, and the stone carvings (STATUES).
 ## Run `godot --headless --import` after it.
 
 const SIZE := 384
@@ -21,9 +23,52 @@ const DUWENDE := {
 	"tingting": {"color": "#5aa84a", "vest": "#8a6a3a"},
 }
 
+## Carvings that speak -> the landmark that stands in for their face.
+const STATUES := {"temple_carving": "horse_statue"}
+
 
 func _initialize() -> void:
-	call_deferred("_go")
+	call_deferred("_go_missing" if OS.get_cmdline_user_args().has("--missing") else "_go")
+
+
+func _go_missing() -> void:
+	for kind in Db.enemies():
+		if not _drawn(kind):
+			await _enemy(kind)
+	for file in DirAccess.get_files_at("res://data/levels"):
+		if not file.ends_with(".json"):
+			continue
+		for m in Db.level(file.get_basename()).get("markers", []):
+			var id := str(m.get("npc_id", ""))
+			if str(m.get("type", "")) == "npc" and not _drawn(id) and not Db.look(str(m.get("look", ""))).is_empty():
+				var fig := Figure.new()
+				await _bust(id, fig, func() -> void: fig.setup_model(str(m.look), 1.05), 0.72, 1.7)
+	for id in STATUES:
+		if not _drawn(id):
+			var pen = load("res://scripts/level/mesh_pen.gd").new()
+			load("res://scripts/worlds/world_packs.gd").draw_landmark(pen, RandomNumberGenerator.new(), STATUES[id])
+			var mi := MeshInstance3D.new()
+			mi.mesh = pen.commit(Flora.material(Color.WHITE, 0.6))
+			var holder := Node3D.new()
+			holder.add_child(mi)
+			mi.rotation.y = PI
+			await _bust(id, holder, Callable(), 0.0, 0.0)
+	quit()
+
+
+func _drawn(id: String) -> bool:
+	return id == "" or FileAccess.file_exists("res://assets/ui/faces/%s.png" % id)
+
+
+func _enemy(kind: String) -> void:
+	var def := Db.enemy(kind)
+	var fig := Figure.new()
+	await _bust(kind, fig, func() -> void:
+		var body := fig.setup_empty(1.0)
+		var look = load("res://scripts/level/enemies/looks/enemy_look.gd").for_kind(kind, def)
+		body.add_child(look)
+		look.build(def, Figure.BASE_HEIGHT)
+		look.pose("chase"), 0.0, 0.0)  # awake: a sleeping sentry has no eyes
 
 
 func _go() -> void:
@@ -41,13 +86,7 @@ func _go() -> void:
 	(erm.find_child("Beard", true, false) as MeshInstance3D).material_override = plain
 	await _bust("ermitanyo", erm, Callable(), 0.68, 1.9)
 	for kind in ENEMIES:
-		var def := Db.enemy(kind)
-		var fig := Figure.new()
-		await _bust(kind, fig, func() -> void:
-			var body := fig.setup_empty(1.0)
-			var look = load("res://scripts/level/enemies/looks/enemy_look.gd").for_kind(kind, def)
-			body.add_child(look)
-			look.build(def, Figure.BASE_HEIGHT), 0.0, 0.0)
+		await _enemy(kind)
 	for id in DUWENDE:
 		var fig := Figure.new()
 		await _bust(id, fig, func() -> void:

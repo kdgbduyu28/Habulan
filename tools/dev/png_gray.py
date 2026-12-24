@@ -34,7 +34,8 @@ SLOPE = 1.2
 NOISE_M = 1.5
 NOISE_STEP = 4  # cells between value-noise lattice points
 SOLID = {"hut", "balete", "well", "kalesa", "anito", "ruin", "giant_mushroom", "crystals", "acorn", "slipper",
-         "matchbox", "spool", "spoon", "stall", "duwende_house", "music_box", "gears"}  # LevelLayout.SOLID_DECOR
+         "matchbox", "spool", "spoon", "stall", "duwende_house", "music_box", "gears",
+         "menhir", "horse_statue", "waterfall"}  # LevelLayout.solid_decor(); add a new world's here
 WALKABLE = {"floor", "ramp", "ladder", "crawl", "bridge"}
 
 

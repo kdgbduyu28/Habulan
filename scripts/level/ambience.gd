@@ -21,9 +21,9 @@ const CALLS := {
 	"owl": [6.0, 14.0, 26.0, 0.0], "nightbird": [6.0, 12.0, 24.0, -3.0], "howl": [1.0, 30.0, 42.0, 4.0],
 	"creak": [2.5, 6.0, 13.0, -2.0], "whisper": [1.5, 4.0, 9.0, -8.0], "drip": [3.0, 5.0, 13.0, -2.0],
 	"pebbles": [0.5, 7.0, 15.0, -2.0], "rumble": [1.0, 14.0, 24.0, 3.0], "chime": [2.0, 7.0, 18.0, -4.0],
-	"ratchet": [1.0, 10.0, 20.0, -2.0],
+	"ratchet": [1.0, 10.0, 20.0, -2.0], "voice_harrier": [9.0, 14.0, 26.0, -4.0],
 }
-const LIVING: PackedStringArray = ["tuko", "flutter", "owl", "nightbird", "howl"]
+const LIVING: PackedStringArray = ["tuko", "flutter", "owl", "nightbird", "howl", "voice_harrier"]
 
 var hero: Node3D = null
 var _around: Node3D
@@ -60,9 +60,9 @@ func setup(l: LevelLayout, mood: Dictionary, follow: Node3D) -> void:
 	var leaves := int(mood.get("leaves", 0))
 	if leaves > 0:
 		_around.add_child(_falling_leaves(leaves))
-	if not low and (l.theme == "forest" or l.theme == "burrow"):
+	if not low and (l.base_theme() != "shrine" and l.theme != "dev"):
 		_around.add_child(_puffs(Moods.color(mood, "fog").lightened(0.25)))
-	if l.theme == "forest":
+	if l.base_theme() == "forest":
 		_place_birds(l)
 		_place_eyes(l, int(mood.get("eyes", 0)))
 	for row in l.depth:

@@ -46,8 +46,10 @@ func test_sfx_map_has_every_event() -> void:
 		_assert_files(ev, "SFX_MAP")
 	for ev in Audio.TAKES:
 		_assert_files(ev, "TAKES")
-	for kind in Enemy.VOICES:
-		_assert_files(str(Enemy.VOICES[kind][0]), "Enemy.VOICES")
+	for kind in Enemy.voices():
+		_assert_files(str(Enemy.voices()[kind][0]), "Enemy.voices")
+	for ev in WorldPacks.dict("sounds"):
+		_assert_files(ev, "WorldPack.sounds")
 	for ground in ["grass", "dirt", "wood", "stone"]:
 		_assert_files("step_" + ground, "Footsteps.surface")
 	for spell in ["reveal", "gust", "ward", "spark"]:
@@ -77,7 +79,7 @@ func _assert_files(ev: String, where: String) -> void:
 func test_every_enemy_has_a_voice() -> void:
 	for kind: String in Db.enemies():
 		if not ["nest"].has(str(Db.enemy(kind).get("brain", ""))):
-			assert_true(Enemy.VOICES.has(kind), kind)
+			assert_true(Enemy.voices().has(kind), kind)
 
 
 func test_takes_never_repeat_back_to_back() -> void:
@@ -109,8 +111,9 @@ func test_footstep_surfaces() -> void:
 
 func test_every_mood_has_its_own_mix_and_calls() -> void:
 	var seen := []
-	for id in Moods.MOODS:
-		var m: Dictionary = Moods.MOODS[id]
+	var moods := WorldPacks.dict("moods", Moods.MOODS)
+	for id in moods:
+		var m: Dictionary = moods[id]
 		for bed in m.beds:
 			assert_true(Audio.BEDS.has(bed), "%s: %s" % [id, bed])
 		assert_gt((m.beds as Dictionary).size(), 2, "%s is layered" % id)

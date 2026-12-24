@@ -9,6 +9,9 @@ const HERO_IDS: PackedStringArray = ["totoy", "nene", "teks"]
 ## Dev rooms: playable, they record stats, and never count as World 1 progress.
 const DEV_LEVELS: PackedStringArray = ["dev-room", "dev-puzzles", "dev-enemies"]
 
+## Worlds built as packs: data/w<N>/<table>.json is merged into each table.
+const PACKS: Array = [3, 4, 5, 6]
+
 static var _cache: Dictionary = {}
 
 
@@ -26,14 +29,24 @@ static func load_json(path: String) -> Variant:
 
 static func _table(name: String) -> Dictionary:
 	if not _cache.has(name):
-		_cache[name] = load_json(DATA + name + ".json")
+		var table: Dictionary = load_json(DATA + name + ".json")
+		for w in PACKS:  # each world pack's own data on top
+			var path := "%sw%d/%s.json" % [DATA, w, name]
+			if FileAccess.file_exists(path):
+				table.merge(load_json(path) as Dictionary, true)
+		_cache[name] = table
 	return _cache[name]
 
 
 ## A table stored as a JSON list (data/upgrades.json). [] when missing or not a list.
 static func _list(name: String) -> Array:
 	if not _cache.has(name):
-		_cache[name] = load_json(DATA + name + ".json")
+		var list: Variant = load_json(DATA + name + ".json")
+		for w in PACKS:
+			var path := "%sw%d/%s.json" % [DATA, w, name]
+			if list is Array and FileAccess.file_exists(path):
+				(list as Array).append_array(load_json(path) as Array)
+		_cache[name] = list
 	var v: Variant = _cache[name]
 	return v if v is Array else []
 

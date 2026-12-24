@@ -336,13 +336,18 @@ static func layers(sound: String) -> Array:
 	return out
 
 
+## How many takes `sound` has (0: a single file), the world packs' own included.
+static func takes_of(sound: String) -> int:
+	return int(TAKES.get(sound, WorldPacks.dict("sounds").get(sound, 0)))
+
+
 ## Every file `sound` may play (tests check that they exist).
 static func files_of(sound: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for l in layers(sound):
 		var n := str(l[0])
-		if TAKES.has(n):
-			for i in int(TAKES[n]):
+		if takes_of(n) > 0:
+			for i in takes_of(n):
 				out.append(_sfx_path("%s_%d" % [n, i + 1]))
 		else:
 			out.append(_sfx_path(n))
@@ -356,7 +361,7 @@ static func _sfx_path(file: String) -> String:
 
 ## The file for one play of `sound`: any take but the last one used.
 func pick_take(sound: String) -> String:
-	var n := int(TAKES.get(sound, 0))
+	var n := takes_of(sound)
 	if n == 0:
 		return sound
 	var i := randi_range(1, n)

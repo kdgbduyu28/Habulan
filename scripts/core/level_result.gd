@@ -250,8 +250,9 @@ func apply(save: SaveGame) -> Dictionary:
 	for k in kills:
 		save.bestiary[k] = int(save.bestiary.get(k, 0)) + int(kills[k])
 	var first := false
-	if outcome == "clear" and CLEAR_GRANTS.has(level_id):
-		save.upgrades[str(CLEAR_GRANTS[level_id])] = true
+	var grants := WorldPacks.dict("clear_grants", CLEAR_GRANTS)
+	if outcome == "clear" and grants.has(level_id):
+		save.upgrades[str(grants[level_id])] = true
 	if outcome == "clear" and not is_dev_room():
 		first = not save.cleared.has(level_id)
 		save.cleared[level_id] = true

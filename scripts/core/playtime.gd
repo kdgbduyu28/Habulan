@@ -21,6 +21,11 @@ const TARGETS := {
 }
 
 
+## TARGETS and the packs' own.
+static func targets() -> Dictionary:
+	return WorldPacks.dict("playtime", TARGETS)
+
+
 static func estimate_minutes(l: LevelLayout, hero_id: String) -> float:
 	var run_speed := float(Db.heroes().get(hero_id, {}).get("speed_run", DEFAULT_RUN_SPEED))
 	var kill_mult := float(KILL_SPEED.get(hero_id, 1.0))

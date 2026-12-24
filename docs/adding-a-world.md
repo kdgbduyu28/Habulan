@@ -18,6 +18,14 @@ edits. If one does, keep it to a few lines and say so.
 | Colours, sky, fog, sound beds, plants of a place | a mood (`WorldPack.moods()`) |
 | Drawing levels as text | `tools/dev/world_map_kit.py`; `make_world2.py`, `make_world3.py` are examples |
 
+## Pack hooks (WorldPack; World 3 uses nearly all of them)
+Themes, moods, object / decor types, `make_object`, `make_decor`, `make_enemy(brain)`, `make_look`, landmarks, plants, `voices`,
+`sounds` (event -> number of takes), `tells` (windup arrows), `speaker_tags`, `busy_states` (NPCs refuse to talk), `clear_grants`
+(level -> key item), `playtime` (level -> [min, max] minutes), `source_types` / `sink_types` (puzzle wiring), `item_routes` +
+`hops` + `overrides` (what the solver may use), `check` (extra level rules), `activate`, `on_level_ready(level)`.
+A villager gets their own colours from `data/wN/looks.json` (a base model + a `palette` of texture tiles, hair is `tile:1,0` on
+the Knight and Rogue) and a face from `tools/dev/shot_portraits.gd -- --test-save --missing`.
+
 ## Level facts
 - Cells are 2 m; heights are 1 m steps. A hero walks up 1, jumps to about 1.3 m, never needs a gap jump.
 - `#` wall, `.^=%@` floors at h0..h4, `~` water, space is a pit, `bBdDoO` plank bridges.
@@ -28,6 +36,8 @@ edits. If one does, keep it to a few lines and say so.
 - Solid decor stands on wall cells only. NPCs, chests, enemies stand on floor.
 
 ## Gotchas
+- A freed object equals `null`: decide first, free after.
+- A dev script run with `-s` must load game scripts after `await process_frame` (the autoloads don't exist before that).
 - GDScript 4 rejects members that shadow native ones. After adding a `class_name`, run `Godot --headless --path . --import`.
 - Only characters in the game font (Lilita One) may appear in text: browsers have no fallback font.
 - Every enemy or boss tell needs something to see. Add new effects to `Feedback.warm_up` or browsers freeze on first use.
@@ -37,5 +47,8 @@ edits. If one does, keep it to a few lines and say so.
 - A folklore page, npc, quest item or chest id must exist in the data tables or a test fails.
 
 ## Checks
-`tools/test.sh` (all tests), `tools/smoke.sh` (every scene headless), `tools/dev/shot_tour.gd` (pictures of a level),
-`tools/dev/playtime_table.gd` (estimated minutes).
+- `Godot --headless --path . -s tools/dev/check_levels.gd -- N-1 N-2 ...`: what the validator says, and minutes (a second or two).
+- `tools/test.sh [files]`: all tests, or just those; `TEST_JOBS=3` when others are running theirs.
+- `SMOKE_ONLY="level=N-" tools/smoke.sh`: this world's scenes, headless.
+- `tools/dev/shot_tour.gd` (pictures of a level), then `tools/dev/montage.gd` to see several at once.
+- `tools/dev/playtime_table.gd` (minutes for every hero).

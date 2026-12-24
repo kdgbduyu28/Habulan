@@ -106,6 +106,15 @@ func _ensure_loaded() -> void:
 ## checkpoint_id, quarters, result}) brings a run back: the result and its finds, the hero at
 ## that checkpoint with those hearts; markers the run already took are not rebuilt.
 func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
+	_load(LevelLayout.parse(Db.level(id)), id, hero_id, resume)
+
+
+## Builds a level straight from its JSON dictionary (tests and dev rooms).
+func load_data(data: Dictionary, hero_id: String) -> void:
+	_load(LevelLayout.parse(data), str(data.get("id", "")), hero_id, {})
+
+
+func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> void:
 	_clear()
 	result = LevelResult.make(id, hero_id)
 	var rd: Variant = resume.get("result", {})
@@ -114,7 +123,7 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 		result.level_id = id
 		result.hero_id = hero_id
 		result.outcome = "in_progress"
-	layout = LevelLayout.parse(Db.level(id))
+	layout = l
 	Audio.music("stage")  # the lobby plays "lobby"; music stays off headless
 	for e in LayoutValidator.validate(layout):
 		push_error("Level '%s': %s" % [id, e])
@@ -131,6 +140,8 @@ func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
 	_add_ui()
 	_add_ambience()
 	_wire_encounters()
+	for p in WorldPacks.all():
+		p.on_level_ready(self)
 	if not resume.is_empty():
 		_apply_resume(resume)
 	_start_tutorial(resume)
@@ -333,7 +344,7 @@ func _add_ambience() -> void:
 	var mood := Moods.of(layout)
 	Audio.ambience(mood.get("beds", {}))
 	Audio.fight("")
-	Audio.echo(layout.theme == "burrow" or layout.theme == "shrine")
+	Audio.echo(layout.base_theme() == "burrow" or layout.base_theme() == "shrine")
 	if mood.is_empty():
 		return
 	var amb := Ambience.new()
@@ -412,7 +423,7 @@ func _spawn_enemies() -> void:
 ## (melee Enemy, flier Bat, ranged Wisp). An unknown kind warns and becomes a forest imp.
 func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	var k := kind
-	if Db.enemy(k).is_empty() or not SPAWNABLE.has(str(Db.enemy(k).get("brain", "melee"))):
+	if Db.enemy(k).is_empty() or not can_spawn(str(Db.enemy(k).get("brain", "melee"))):
 		push_warning("Level '%s': unknown enemy kind '%s', using forest_imp." % [layout.id if layout else "", k])
 		k = "forest_imp"
 	var e: Enemy = _new_enemy(str(Db.enemy(k).get("brain", "melee")))
@@ -429,7 +440,20 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	return e
 
 
+static func can_spawn(brain: String) -> bool:
+	if SPAWNABLE.has(brain):
+		return true
+	var e := WorldPacks.make_enemy(brain)
+	if e == null:
+		return false
+	e.free()  # a freed object also equals null, so the answer comes first
+	return true
+
+
 func _new_enemy(brain: String) -> Enemy:
+	var made := WorldPacks.make_enemy(brain)
+	if made != null:
+		return made
 	match brain:
 		"flier":
 			return Bat.new()
@@ -474,10 +498,8 @@ func _wire_puzzles() -> void:
 		var pair: Array = link
 		var src: Variant = by_id.get(str(pair[0]))
 		var dst: Variant = by_id.get(str(pair[1]))
-		if dst is CrystalLift and src is Node and (src as Node).has_method("is_active"):
-			(dst as CrystalLift).add_source(src as Node)
-		if dst is Gate and src is Node and (src as Node).has_method("is_active"):
-			(dst as Gate).add_source(src as Node)
+		if dst is Node and (dst as Node).has_method("add_source") and src is Node and (src as Node).has_method("is_active"):
+			(dst as Node).call("add_source", src)
 	# Shortcuts: a gate whose save flag is set starts open (a replay's short walk). A gate that
 	# needs an item is open when it is owned, else locked.
 	var s := _save()
@@ -686,6 +708,11 @@ func use_tunnel(t: RootTunnel) -> void:
 
 ## In-level quest progress goes to the save at once (persisted), so talking to the NPC in
 ## the same run can pay it out.
+## One `interact` step for quests whose goal targets `target` (a bell, hoofprints).
+func quest_interact(target: String) -> void:
+	_quest_event({"type": "interact", "target": target, "count": 1})
+
+
 func _quest_event(ev: Dictionary) -> void:
 	var s := _save()
 	if s == null or layout == null or Db.DEV_LEVELS.has(layout.id):
@@ -817,6 +844,10 @@ static func find_text(kind: String, n: int) -> String:
 			return "+%d spirit dust" % n
 		"crystal_shards":
 			return "+%d crystal shards" % n
+		"sacred_sap":
+			return "+%d sacred sap" % n
+		"echo_fragments":
+			return "+%d echo fragments" % n
 	return "+%d %s" % [n, kind]
 
 
@@ -838,7 +869,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	var def := Db.enemy(e.kind)
 	result.add_kill(e.kind, int(def.get("xp", 1)))
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(e.global_position))
-	if LayoutValidator.BOSS_KINDS.has(e.kind):
+	if LayoutValidator.is_boss(e.kind):
 		release_boss_rewards()
 
 
@@ -1077,7 +1108,7 @@ func fight_near() -> String:
 	for n in get_tree().get_nodes_in_group("enemies"):
 		if not n is Node3D or not n.has_method("is_alive") or not bool(n.call("is_alive")):
 			continue
-		var boss := n is Aswang or n is DuwendeKing
+		var boss := n is Enemy and LayoutValidator.is_boss((n as Enemy).kind)
 		if (n as Node3D).global_position.distance_to(hero.global_position) > (FIGHT_RANGE * 2.0 if boss else FIGHT_RANGE):
 			continue
 		_foe_near = true

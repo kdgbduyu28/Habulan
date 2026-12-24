@@ -68,6 +68,15 @@ static func hops(l: LevelLayout, active: Dictionary, opts: Dictionary = {}) -> D
 	if bool(opts.get("has_charm", false)):
 		for m in l.markers_of("root_tunnel"):
 			_hop(out, LayoutValidator.cell_of(m), LayoutValidator.cell_of(l.marker(str((m as Dictionary).get("to", "")))))
+	var items: Dictionary = opts.get("items", {})
+	var routes := WorldPacks.item_routes()
+	for type in routes:
+		if items.has(str(routes[type])):
+			for m in l.markers_of(str(type)):
+				_hop(out, LayoutValidator.cell_of(m), LayoutValidator.to_cell(m))
+	for p in WorldPacks.all():
+		for h in p.hops(l, active, opts):
+			_hop(out, (h as Array)[0], (h as Array)[1])
 	return out
 
 
@@ -162,10 +171,17 @@ static func _overrides(l: LevelLayout, puzzle: Dictionary, active: Dictionary, o
 		if not active.has(_id(m)):
 			o[LayoutValidator.cell_of(m)] = {}
 	var blocked: Variant = opts.get("blocked", {})
+	for p in WorldPacks.all():
+		o.merge(p.overrides(l, puzzle, active, opts), true)
 	if blocked is Dictionary:
 		for c in (blocked as Dictionary):
 			o[c] = {}
 	return o
+
+
+## The cell overrides for LayoutValidator.reachable (see _overrides).
+static func overrides_for(l: LevelLayout, puzzle: Dictionary, active: Dictionary, opts: Dictionary = {}) -> Dictionary:
+	return _overrides(l, puzzle, active, opts)
 
 
 ## One activation pass. Returns true when anything new became active.
@@ -283,7 +299,12 @@ static func _activate(l: LevelLayout, puzzle: Dictionary, reached: Dictionary, a
 			active[_id(m)] = true
 			changed = true
 	# Gates and lifts: open per mode over the sources linked to them.
-	for m in l.markers_of("gate") + l.markers_of("lift"):
+	for p in WorldPacks.all():
+		changed = p.activate(l, puzzle, reached, active) or changed
+	var sinks: Array = l.markers_of("gate") + l.markers_of("lift")
+	for type in WorldPacks.list("sink_types"):
+		sinks.append_array(l.markers_of(type))
+	for m in sinks:
 		if active.has(_id(m)):
 			continue
 		var states: Array[bool] = []

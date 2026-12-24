@@ -61,7 +61,7 @@ static func scatter(l: LevelLayout, dense: bool, add: Callable) -> void:
 				continue
 			var rng := LevelBuilder.scatter_rng(l, col, row, 300)
 			var y := float(int(c.get("h", 0)))
-			if l.heightmap != "" and rng.randf() < 0.05:
+			if l.base_theme() == "burrow" and l.heightmap != "" and rng.randf() < 0.05:
 				add.call("root_hang", LevelBuilder._stand(rng, l.world_pos(col, row, CAVE_ROOF - 0.2), rng.randf_range(0.8, 1.5)), 0.0)
 			if bare.has(Vector2i(col, row)):
 				continue

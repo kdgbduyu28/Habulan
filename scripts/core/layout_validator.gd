@@ -25,6 +25,14 @@ const BOUNCE_RISE := 5
 const HINT_RANGE := 3
 
 
+static func is_boss(kind: String) -> bool:
+	return BOSS_KINDS.has(kind) or WorldPacks.list("boss_kinds").has(kind)
+
+
+static func source_types() -> PackedStringArray:
+	return WorldPacks.list("source_types", SOURCE_TYPES)
+
+
 static func validate(l: LevelLayout) -> PackedStringArray:
 	var out := PackedStringArray(l.errors)
 	var starts: Array = l.markers_of("start")
@@ -33,7 +41,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 		out.append("level needs exactly one start, found %d" % starts.size())
 	if exits.is_empty():
 		out.append("level needs at least one exit, found none")
-	for type in MUST_BE_WALKABLE:
+	for type in WorldPacks.list("walkable_types", MUST_BE_WALKABLE):
 		for m in l.markers_of(type):
 			var at: Vector2i = _cell_of(m)
 			if at.x < 0 or not _in_grid(l, at):
@@ -69,6 +77,9 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 				_check_lantern_routes(l, exits, out)
 				_check_main_path(l, exits, out)
 				_check_tunnels(l, out)
+				_check_item_routes(l, exits, out)
+	for p in WorldPacks.all():
+		out.append_array(p.check(l, out))
 	return out
 
 
@@ -110,6 +121,40 @@ static func _check_tunnels(l: LevelLayout, out: PackedStringArray) -> void:
 			ok = ok or (((solves[id] as Dictionary).solved as Dictionary).reached as Dictionary).has(_cell_of(m))
 		if not ok:
 			out.append("root tunnel '%s' can't be reached with the Burrow Charm" % str((m as Dictionary).get("id", "")))
+
+
+## A way only a world reward opens lands on walkable ground, some hero with every reward reaches
+## it, and nobody who takes it is stuck: from its landing an exit can still be reached.
+static func _check_item_routes(l: LevelLayout, exits: Array, out: PackedStringArray) -> void:
+	var routes := WorldPacks.item_routes()
+	var found: Array = []
+	for type in routes:
+		found.append_array(l.markers_of(str(type)))
+	if found.is_empty():
+		return
+	var solves := _solves(l, {"has_charm": true, "items": WorldPacks.every_item()})
+	for m in found:
+		var mid := str((m as Dictionary).get("id", ""))
+		var to := to_cell(m)
+		if to.x < 0 or not l.is_walkable(to.x, to.y):
+			out.append("%s '%s' needs a walkable `to` cell" % [str((m as Dictionary).type), mid])
+			continue
+		var ok := false
+		var back := false
+		for id in solves:
+			var solved: Dictionary = (solves[id] as Dictionary).solved
+			if not (solved.reached as Dictionary).has(_cell_of(m)):
+				continue
+			ok = true
+			var opts := {"items": WorldPacks.every_item()}
+			var seen := reachable(l, to, PuzzleSolver.overrides_for(l, (solves[id] as Dictionary).puzzle, solved.active, opts),
+					PuzzleSolver.hops(l, solved.active, opts))
+			for e in exits:
+				back = back or seen.has(_cell_of(e))
+		if not ok:
+			out.append("%s '%s' can't be reached" % [str((m as Dictionary).type), mid])
+		elif not back:
+			out.append("%s '%s' has no way back" % [str((m as Dictionary).type), mid])
 
 
 ## A marker's `to: [col, row]` as a cell, or (-1, -1).
@@ -215,7 +260,7 @@ static func _check_hints(l: LevelLayout, out: PackedStringArray) -> void:
 ## Big decor (huts, landmarks) is solid, so every cell it covers must be a wall cell.
 static func _check_huts(l: LevelLayout, out: PackedStringArray) -> void:
 	var solid: Array = []
-	for type in LevelLayout.SOLID_DECOR:
+	for type in LevelLayout.solid_decor():
 		solid.append_array(l.markers_of(type))
 	for m in solid:
 		var at := _cell_of(m)
@@ -254,7 +299,7 @@ static func _check_source_cells(l: LevelLayout, out: PackedStringArray) -> void:
 static func _check_boss_rewards(l: LevelLayout, out: PackedStringArray) -> void:
 	var has_boss := false
 	for m in l.markers_of("enemy"):
-		if BOSS_KINDS.has(str((m as Dictionary).get("kind", ""))):
+		if is_boss(str((m as Dictionary).get("kind", ""))):
 			has_boss = true
 	if has_boss:
 		return
@@ -345,6 +390,12 @@ static func trail_overrides(l: LevelLayout) -> Dictionary:
 		var open_cell: Variant = PuzzleSolver.open_gate_cell(l, m)
 		if open_cell is Dictionary:
 			o[_cell_of(m)] = open_cell
+	# Packs' own floors, as if everything that can turn them on were on.
+	var on: Dictionary = {}
+	for m in l._markers:
+		on[str((m as Dictionary).get("id", ""))] = true
+	for p in WorldPacks.all():
+		o.merge(p.overrides(l, {}, on, {"all": true}), true)
 	return o
 
 
@@ -373,11 +424,11 @@ static func _check_link_types(l: LevelLayout, link: Array, out: PackedStringArra
 	var to_m: Dictionary = l.marker(str(link[1]))
 	var to_type := str(to_m.get("type", ""))
 	var from_type := str(from_m.get("type", ""))
-	if to_type != "gate" and to_type != "lift":
+	if to_type != "gate" and to_type != "lift" and not WorldPacks.list("sink_types").has(to_type):
 		out.append("link %s must end at a gate or lift, but '%s' is a %s" % [str(link), str(link[1]), to_type])
-	if not SOURCE_TYPES.has(from_type):
+	if not source_types().has(from_type):
 		out.append("link %s must start at a source (%s), but '%s' is a %s"
-				% [str(link), ", ".join(SOURCE_TYPES), str(link[0]), from_type])
+				% [str(link), ", ".join(source_types()), str(link[0]), from_type])
 
 
 ## Per-hero checks with PuzzleSolver: every hero with a `puzzle` block reaches an exit, and

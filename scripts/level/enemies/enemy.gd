@@ -192,9 +192,14 @@ const VOICES := {
 }
 
 
+## VOICES and the packs' own.
+static func voices() -> Dictionary:
+	return WorldPacks.dict("voices", VOICES)
+
+
 ## Lets out this kind's voice at `pitch` times its own.
 func voice(pitch := 1.0, db := 0.0) -> void:
-	var v: Array = VOICES.get(kind, ["voice_husk", 1.2])
+	var v: Array = voices().get(kind, ["voice_husk", 1.2])
 	Audio.sfx_at(str(v[0]), global_position, float(v[1]) * pitch, db)
 
 

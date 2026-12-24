@@ -14,6 +14,8 @@ var mode := "all"
 var sources: Array = []
 var dest := Vector3.ZERO
 
+var look := ""
+
 var _on := false
 var _armed := true
 var _far_pad: Node3D = null
@@ -24,6 +26,7 @@ func setup(l: LevelLayout, m: Dictionary) -> void:
 	marker_id = str(m.get("id", ""))
 	mode = "any" if str(m.get("mode", "all")) == "any" else "all"
 	add_to_group("lift")
+	look = str(m.get("look", ""))
 	var at := LayoutValidator.cell_of(m)
 	var to := LayoutValidator.to_cell(m)
 	var here := l.world_pos(at.x, at.y, float(LevelBuilder.floor_height(l.cell_at(at.x, at.y))))
@@ -37,7 +40,16 @@ func setup(l: LevelLayout, m: Dictionary) -> void:
 
 func _pad(parent: Node3D) -> void:
 	var pen := MeshPen.new()
-	BurrowLook.gear(pen, Vector3(0, 0.07, 0), 0.95, 0.14, 12, Color("#a3763c"))
+	if look == "cliff":
+		# A plank platform hung from a timber crane.
+		for i in 5:
+			pen.box(Vector3(-0.72 + 0.36 * float(i), 0.07, 0), Vector3(0.33, 0.13, 1.8), Color("#8a6442").darkened(0.08 * float(i % 2)))
+		for s: float in [-1.0, 1.0]:
+			pen.box(Vector3(0.95 * s, 1.5, 0.95), Vector3(0.14, 3.0, 0.14), Color("#5b4028"))
+			pen.tube([Vector3(0.8 * s, 0.1, 0.8), Vector3(0.3 * s, 2.9, 0.9)], 0.04, 0.04, 4, Color("#d8b77a"))
+		pen.box(Vector3(0, 3.0, 0.95), Vector3(2.2, 0.16, 0.18), Color("#5b4028"))
+	else:
+		BurrowLook.gear(pen, Vector3(0, 0.07, 0), 0.95, 0.14, 12, Color("#a3763c"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = pen.commit(Flora.material(Color.WHITE))
 	parent.add_child(mi)

@@ -69,8 +69,32 @@ var data: Dictionary = {}
 ## Optional greyscale heightmap for visual hills (level key `heightmap`, see HeightField).
 var heightmap := ""
 
+static var _marker_types := PackedStringArray()
+
 var _cells: Array[Array] = []
 var _markers: Array = []
+
+
+## Every marker type, the packs' included.
+static func marker_types() -> PackedStringArray:
+	if _marker_types.is_empty():
+		_marker_types = MARKER_TYPES + WorldPacks.list("object_types") + WorldPacks.list("decor_types")
+	return _marker_types
+
+
+static func is_decor(type: String) -> bool:
+	return DECOR_TYPES.has(type) or WorldPacks.list("decor_types").has(type)
+
+
+## Every solid decor type, the packs' included.
+static func solid_decor() -> PackedStringArray:
+	return WorldPacks.list("solid_decor", SOLID_DECOR)
+
+
+## How this level's ground, walls and sky are built: a core theme, or a pack theme's base.
+func base_theme() -> String:
+	var t: Variant = WorldPacks.dict("themes").get(theme)
+	return str((t as Dictionary).get("base", "forest")) if t is Dictionary else theme
 
 
 static func load_level(level_id: String) -> LevelLayout:
@@ -90,11 +114,11 @@ static func parse(d: Dictionary) -> LevelLayout:
 	l.objective = str(d.get("objective", ""))
 	l.data = d
 	l.theme = str(d.get("theme", "dev"))
-	if not THEMES.has(l.theme):
+	if not THEMES.has(l.theme) and not WorldPacks.dict("themes").has(l.theme):
 		l.errors.append("unknown theme '%s'" % l.theme)
 		l.theme = "dev"
 	l.mood = str(d.get("mood", ""))
-	if l.mood != "" and not Moods.NAMES.has(l.mood):
+	if l.mood != "" and not Moods.has_mood(l.mood):
 		l.errors.append("unknown mood '%s'" % l.mood)
 		l.mood = ""
 	var sky: Variant = d.get("open_sky", false)
@@ -246,7 +270,7 @@ func _parse_markers(raw: Variant) -> void:
 			continue
 		seen[mid] = true
 		var mtype: String = str(m.get("type", ""))
-		if not MARKER_TYPES.has(mtype):
+		if not marker_types().has(mtype):
 			errors.append("marker '%s' has unknown type '%s'" % [mid, mtype])
 		var at: Variant = m.get("at")
 		if not (at is Array and (at as Array).size() == 2

@@ -115,7 +115,17 @@ static func get_mood(mood: String, theme: String) -> Dictionary:
 		return {}
 	if MOODS.has(mood):
 		return MOODS[mood]
+	var more := WorldPacks.dict("moods")
+	if more.has(mood):
+		return more[mood]
+	var t: Variant = WorldPacks.dict("themes").get(theme)
+	if t is Dictionary and more.has(str((t as Dictionary).get("mood", ""))):
+		return more[str((t as Dictionary).mood)]
 	return MOODS[THEME_DEFAULT.get(theme, "deep_night")]
+
+
+static func has_mood(mood: String) -> bool:
+	return NAMES.has(mood) or WorldPacks.dict("moods").has(mood)
 
 
 static func of(l: LevelLayout) -> Dictionary:

@@ -125,7 +125,7 @@ static func enemy_threat(tree: SceneTree, at: Vector3) -> bool:
 	for e in tree.get_nodes_in_group("enemies"):
 		if not (e is Enemy) or not (e as Enemy).is_alive():
 			continue
-		if BUSY_STATES.has((e as Enemy).state()) and (e as Node3D).global_position.distance_to(at) <= BUSY_RADIUS:
+		if (BUSY_STATES.has((e as Enemy).state()) or WorldPacks.list("busy_states").has((e as Enemy).state())) and (e as Node3D).global_position.distance_to(at) <= BUSY_RADIUS:
 			return true
 	return false
 
