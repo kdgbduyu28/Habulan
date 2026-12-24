@@ -21,6 +21,12 @@ static func all() -> Array[WorldPack]:
 	return _all
 
 
+## The pack a level such as "6-B" belongs to, or null (Worlds 1 and 2, dev rooms).
+static func of_level(id: String) -> WorldPack:
+	var i := id.get_slice("-", 0).to_int() - 3
+	return all()[i] if i >= 0 and i < all().size() else null
+
+
 ## Every pack's `method` list joined onto `base` (cached per method).
 static func list(method: String, base := PackedStringArray()) -> PackedStringArray:
 	if not _lists.has(method):

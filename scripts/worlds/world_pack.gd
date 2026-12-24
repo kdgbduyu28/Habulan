@@ -96,6 +96,12 @@ func make_look(_kind: String, _def: Dictionary) -> EnemyLook:
 	return null
 
 
+## One of each effect with a shader of its own that first shows in the middle of a fight. The level
+## draws them tiny at the start, so the game doesn't hitch when the real one appears.
+func warm_effects() -> Array[Node3D]:
+	return []
+
+
 ## Enemy kind -> [sound, pitch], like Enemy.VOICES.
 func voices() -> Dictionary:
 	return {}

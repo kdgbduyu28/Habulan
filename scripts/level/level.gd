@@ -148,6 +148,7 @@ func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> v
 	_loaded = true
 	_play_intro()
 	if feedback != null and follow_cam != null:
+		feedback.world_pack = WorldPacks.of_level(layout.id)
 		feedback.warm_up(follow_cam.camera)
 
 

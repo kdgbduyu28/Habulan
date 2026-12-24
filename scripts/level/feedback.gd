@@ -219,6 +219,9 @@ static func _spark_mesh() -> BoxMesh:
 	return _spark
 
 
+## The level's world, for effects only it has (warm_up).
+var world_pack: WorldPack = null
+
 ## How many drawn frames the effects are kept in view by warm_up().
 const WARM_FRAMES := 12
 
@@ -250,11 +253,25 @@ func _draw_specks(at: Vector3) -> void:
 	white.mesh = _spark_mesh()
 	white.material_overlay = _white_material()
 	add_child(white)
+	# The see-through plain material: boss veils, shadows, aim lines.
+	var clear := MeshInstance3D.new()
+	clear.mesh = _spark_mesh()
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(1, 1, 1, 0.3)
+	clear.material_override = glass
+	var extra: Array[Node3D] = [clear]
+	if world_pack != null:
+		extra.append_array(world_pack.warm_effects())
+	for n in extra:
+		if n.get_parent() == null:
+			add_child(n)
 	for c in get_children():
 		if not before.has(c) and c is Node3D and c != trail:
 			(c as Node3D).scale = tiny
 			(c as Node3D).global_position = at
-	for n: Node in [trail, white]:
+	for n: Node in [trail, white] + extra:
 		get_tree().create_timer(0.3, true).timeout.connect(n.queue_free)
 
 

@@ -270,3 +270,7 @@ func on_level_ready(level: Level) -> void:
 			(g as GeometryInstance3D).visibility_range_end = FAR_FOE
 	if level.layout.theme == "citadel":
 		Ramparts.build(level.layout, level.world)
+
+
+func warm_effects() -> Array[Node3D]:
+	return [GlowRing.make(0.5, Color.WHITE)]
