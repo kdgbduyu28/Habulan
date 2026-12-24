@@ -203,7 +203,7 @@ def level_5_2():
     m.add("bell_tower", (42, 21), "tower", size=3, facing=0)
     m.add("start", (44, 45), "start", facing=0); folk(m, (40, 34), "lola_auring", "Lola Auring", "#8a62b8", 180, offers=["s_lantern"], claims=["s_lantern"])
     m.goal("Look round the square", (43, 35)); m.add("checkpoint", (45, 35), "cp1")
-    square = m.bells("square", (32, 32), (33, 33), (55, 16), (31, 16), (55, 33))
+    square = m.bells("square", (54, 32), (55, 33), (33, 33), (31, 16), (55, 16))
     m.flood("moat_w", 28, 20, 37, 21, "sluice_w", more=((36, 14, 37, 19),)); m.flood("moat_e", 50, 20, 59, 21, "sluice_e", more=((50, 14, 51, 19),))
     m.foe("mist_shade", (38, 30), (50, 29)); m.foe("drowned_husk", (47, 18), (57, 25))
     lamps(m, (39, 27), (48, 27), (39, 18), (48, 33)); m.add("bunting", (43, 31), "bunting", facing=0)
@@ -220,23 +220,23 @@ def level_5_2():
     m.room(14, 39, 14, 39, F); m.add("gate", (14, 39), "gate_nene"); m.room(11, 40, 18, 43, F); m.extra("nene", (13, 42), 100); m.link(("rope_nene", "gate_nene"))
     m.room(4, 24, 5, 24, F); m.room(2, 21, 4, 25, F); m.add("folklore", (3, 22), "sec_page", page="page_underbell", secret=True)
     # The school terraces.
-    m.room(60, 27, 64, 28, F); m.room(65, 33, 82, 39, F); m.room(65, 28, 65, 32, F); m.room(66, 27, 82, 32, "="); m.room(66, 21, 82, 26, "%"); m.room(66, 15, 82, 20, "@")
-    for x0, y, x1 in ((66, 32, 76), (71, 26, 82), (66, 20, 77)):  # each step is climbed at its own end
+    m.room(60, 27, 64, 28, F); m.room(65, 33, 76, 39, F); m.room(65, 28, 65, 32, F); m.room(66, 27, 76, 32, "="); m.room(66, 21, 76, 26, "%"); m.room(66, 15, 76, 20, "@")
+    for x0, y, x1 in ((66, 32, 71), (71, 26, 76), (66, 20, 71)):  # each step is climbed at its own end
         m.room(x0, y, x1, y, "#")
-    m.goal("Climb the school terraces", (67, 35)); m.way.append((80, 30)); m.add("checkpoint", (70, 36), "cp3")
-    m.foe("mist_shade", (74, 36), (74, 29)); m.foe("drowned_husk", (78, 37)); m.foe("bell_wraith", (74, 23), prefix="elite", elite=True); m.foe("mist_shade", (71, 24), (77, 23)); m.foe("drowned_husk", (70, 17))
-    m.way.append((68, 24)); m.sluice((68, 16), "sluice_e", (70, 16)); m.goal("Turn the terrace sluice", (69, 17)); lamps(m, (81, 34), (67, 29), (81, 22), (72, 16))
-    m.room(83, 17, 84, 17, "~"); m.room(70, 5, 80, 14, "~"); m.room(73, 6, 77, 8, "@"); m.add("hidden", (75, 14), "hid_teks", cells=[[75, y] for y in range(14, 8, -1)], h=4); m.extra("teks", (75, 7), 100)
+    m.goal("Climb the school terraces", (67, 35)); m.way.append((74, 30)); m.add("checkpoint", (70, 36), "cp3")
+    m.foe("mist_shade", (74, 36), (74, 29)); m.foe("drowned_husk", (73, 38)); m.foe("bell_wraith", (74, 23), prefix="elite", elite=True); m.foe("mist_shade", (70, 24), (75, 24)); m.foe("drowned_husk", (70, 17))
+    m.way.append((68, 24)); m.sluice((68, 16), "sluice_e", (70, 16)); m.goal("Turn the terrace sluice", (69, 17)); lamps(m, (76, 35), (67, 29), (76, 22), (72, 16))
+    m.room(70, 5, 80, 14, "~"); m.room(73, 6, 77, 8, "@"); m.add("hidden", (75, 14), "hid_teks", cells=[[75, y] for y in range(14, 8, -1)], h=4); m.extra("teks", (75, 7), 100)
     # Ring them, and up through the tower yard.
-    m.goal("Ring the four bells in the order they show", (55, 33)); m.way += [(33, 33), (55, 16), (31, 16), (55, 33)]
+    m.goal("Ring the four bells in the order they show", (55, 33)); m.way += [(33, 33), (31, 16), (55, 16)]
     m.room(43, 13, 44, 13, F); m.add("gate", (43, 13), "north_a", mode="all"); m.add("gate", (44, 13), "north_b", mode="all")
     m.link(*[(b, "north_" + s) for b in square for s in "ab"])
     m.room(39, 9, 47, 12, F); m.room(48, 7, 54, 12, "="); m.room(46, 3, 54, 6, "%"); m.room(34, 3, 45, 7, "@")
     m.goal("Go up through the tower yard", (43, 11)); m.add("checkpoint", (41, 11), "cp4")
     m.foe("bell_wraith", (52, 9)); m.foe("mist_shade", (50, 5), (38, 5)); m.foe("drowned_husk", (47, 4))
-    m.room(22, 2, 33, 9, "~"); m.room(29, 5, 33, 5, "W"); m.room(23, 3, 28, 8, "@"); m.room(19, 5, 22, 5, "W"); m.room(8, 3, 18, 8, "@")
+    m.room(27, 2, 33, 9, "~"); m.room(29, 5, 33, 5, "W"); m.room(17, 3, 28, 8, "@")
     m.goal("Cross the roofs", (27, 5)); m.add("quest_item", (24, 8), "star", item="capiz_star", quest="s_lantern", name="the capiz star")
-    m.foe("bell_wraith", (13, 5)); m.goal("Go down to the old homes", (12, 6)); m.add("exit", (9, 4), "exit"); lamps(m, (17, 7))
+    m.foe("bell_wraith", (21, 6)); m.goal("Go down to the old homes", (20, 5)); m.add("exit", (18, 4), "exit"); lamps(m, (18, 7))
     m.add("block", (34, 27), "blk_totoy", weight="heavy"); m.add("plate", (34, 30), "plate_totoy", block="blk_totoy")
     m.room(30, 37, 30, 37, F); m.add("gate", (30, 37), "gate_totoy"); m.room(27, 38, 33, 41, F); m.extra("totoy", (29, 40), 100); m.link(("plate_totoy", "gate_totoy"))
     m.add("echo_door", (58, 35), "door", to=[61, 40], facing=180, to_facing=0); m.room(57, 39, 63, 44, F); m.add("chest", (59, 43), "sec_door", secret=True, contents={"gold": 130, "echo_fragments": 6})
