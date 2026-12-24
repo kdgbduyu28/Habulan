@@ -1,0 +1,41 @@
+# Adding a world
+
+A world is a **pack**: `scripts/worlds/worldN.gd` (extends `WorldPack`), its own scripts in `scripts/worlds/wN/`, its data in
+`data/wN/*.json` (merged into the main tables by `Db`) and its levels in `data/levels/N-*.json`. Shared files should not need
+edits. If one does, keep it to a few lines and say so.
+
+## Where things live
+| Thing | File |
+|---|---|
+| Level JSON parsing, marker lists | `scripts/core/level_layout.gd` |
+| Can every hero finish it? | `scripts/core/puzzle_solver.gd` (fixpoint), `scripts/core/layout_validator.gd` (rules) |
+| Building geometry, decor, objects | `scripts/level/level_builder.gd` |
+| Running a level, quests, falls, encounters | `scripts/level/level.gd` |
+| Hero body and rides | `scripts/level/hero.gd`, `hero_traversal.gd` (`start_ride(path, seconds, land)`) |
+| Enemy base; examples | `scripts/level/enemies/enemy.gd`; `tunnel_brute.gd`, `bat.gd` (flier), `wisp.gd` (ranged) |
+| Boss examples | `scripts/worlds/w3/tikbalang.gd`, `scripts/level/enemies/duwende_king.gd` + pure `*Brain` in core |
+| Code-built bodies | `EnemyLook` (`_box`, `_sphere`, `_cone`, `_capsule`, `_cylinder`, `_eye`, `_pivot`) and `MeshPen` (`tube`, `box`, `blob`, `quad`, `flat_tri`) |
+| Colours, sky, fog, sound beds, plants of a place | a mood (`WorldPack.moods()`) |
+| Drawing levels as text | `tools/dev/world_map_kit.py`; `make_world2.py`, `make_world3.py` are examples |
+
+## Level facts
+- Cells are 2 m; heights are 1 m steps. A hero walks up 1, jumps to about 1.3 m, never needs a gap jump.
+- `#` wall, `.^=%@` floors at h0..h4, `~` water, space is a pit, `bBdDoO` plank bridges.
+- Reach grows by walking (rise <= 1), `hops` (bounce, lift, item routes) and `overrides` (cells that appear).
+- Order: `make_worldN.py` -> `shape_level.py` -> `png_gray.py` (hills, outdoor levels only) -> tests.
+- Hills PNGs must be imported as **Image**: copy the `.import` settings of `data/levels/2-1_height.png.import`.
+- `extras_required` and `hints_required` stay true. Encounter gates count as open for the solver.
+- Solid decor stands on wall cells only. NPCs, chests, enemies stand on floor.
+
+## Gotchas
+- GDScript 4 rejects members that shadow native ones. After adding a `class_name`, run `Godot --headless --path . --import`.
+- Only characters in the game font (Lilita One) may appear in text: browsers have no fallback font.
+- Every enemy or boss tell needs something to see. Add new effects to `Feedback.warm_up` or browsers freeze on first use.
+- Never change a dictionary that came from `Db`; duplicate it.
+- A killed boss must undo what it changed in the arena; so must a hero's respawn.
+- Main quests chain with `requires` and `auto_accept`; each needs `quest_<id>_given` and `_claimed` dialogue.
+- A folklore page, npc, quest item or chest id must exist in the data tables or a test fails.
+
+## Checks
+`tools/test.sh` (all tests), `tools/smoke.sh` (every scene headless), `tools/dev/shot_tour.gd` (pictures of a level),
+`tools/dev/playtime_table.gd` (estimated minutes).
