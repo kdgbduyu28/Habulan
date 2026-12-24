@@ -215,7 +215,7 @@ func clear_grants() -> Dictionary:
 
 
 func playtime() -> Dictionary:
-	return {"5-1": [9, 14], "5-2": [9, 14], "5-3": [10, 17], "5-4": [10, 17], "5-D": [8, 15], "5-B": [3, 6]}
+	return {"5-1": [9, 14], "5-2": [9, 15], "5-3": [10, 17], "5-4": [10, 17], "5-D": [8, 15], "5-B": [3, 6]}
 
 
 ## Whether every link that ends at `id` starts at something active.
@@ -229,11 +229,12 @@ static func _on(l: LevelLayout, id: String, active: Dictionary) -> bool:
 ## Mirrors and ferries work both ways, and so does an echo door for whoever has the bell.
 func hops(l: LevelLayout, active: Dictionary, opts: Dictionary) -> Array:
 	var out: Array = []
+	var all := bool(opts.get("all", false))
 	for m in l.markers_of("mirror"):
-		if _on(l, str(m.id), active):
+		if all or _on(l, str(m.id), active):
 			out.append([LayoutValidator.cell_of(m), LayoutValidator.cell_of(l.marker(str(m.get("to", ""))))])
 	for m in l.markers_of("ferry"):
-		if _on(l, str(m.id), active):
+		if all or _on(l, str(m.id), active):
 			out.append([LayoutValidator.cell_of(m), LayoutValidator.to_cell(m)])
 			out.append([LayoutValidator.to_cell(m), LayoutValidator.cell_of(m)])
 	var items: Variant = opts.get("items", {})
