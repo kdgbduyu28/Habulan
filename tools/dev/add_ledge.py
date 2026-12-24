@@ -14,6 +14,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 H = 3
+DOORS = ("echo_door",)
 
 
 def write(path, text, d, char):
@@ -76,8 +77,13 @@ def main(level, kind, contents, skip=0):
         for i in (-1, 0, 1):
             g[cy + j][cx + i] = char
     d["grid"] = ["".join(r) for r in g]
+    way = {"id": "%s_ledge" % kind, "type": kind, "at": list(anchor), "to": [cx + dx, cy + dy]}
+    if kind in DOORS:
+        # A door stands against the rock and faces out; its twin on the shelf faces in.
+        turn = {(0, 1): 0, (0, -1): 180, (1, 0): 90, (-1, 0): 270}[(dx, dy)]
+        way.update(at=[cx + 2 * dx, cy + 2 * dy], facing=turn, to_facing=(turn + 180) % 360)
     d["markers"] += [
-        {"id": "%s_ledge" % kind, "type": kind, "at": list(anchor), "to": [cx + dx, cy + dy]},
+        way,
         {"id": "sec_%s" % kind, "type": "chest", "at": [cx - dx, cy - dy], "secret": True, "contents": contents}]
     write(path, text, d, char)
     print(level, kind, "from", anchor, "to", (cx, cy))
