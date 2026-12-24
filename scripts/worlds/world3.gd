@@ -25,9 +25,9 @@ func moods() -> Dictionary:
 		"summit": _mood({"zenith": "#1d2c52", "mid": "#4c628c", "horizon": "#b8a8a0", "fog": "#4e6080", "fog_begin": 14.0, "fog_end": 62.0, "light": "#e4ecff",
 				"light_energy": 1.0, "ambient": "#6474a0", "grass_a": "#4a5a58", "grass_b": "#5c6c60", "dirt": "#8a8078", "leaves": 0, "tint": "#e6ecff",
 				"beds": {"wind": 0.7, "cave": 0.3, "shimmer": 0.2}, "calls": ["creak", "pebbles", "chime"]}),
-		"storm_peak": _mood({"zenith": "#141a38", "mid": "#3c3a64", "horizon": "#c8705a", "cloud": "#4a4468", "cover": 0.74, "fog": "#5a4a68", "fog_begin": 18.0,
-				"fog_end": 82.0, "light": "#ffc8a8", "light_energy": 1.1, "ambient": "#5c5a8c", "grass_a": "#4a5648", "grass_b": "#645f4a", "leaves": 30,
-				"tint": "#ffeae0", "beds": {"wind": 0.95, "canopy": 0.3, "dread": 0.5}, "calls": ["howl", "creak"], "cliffs": 0.7}),
+		"storm_peak": _mood({"zenith": "#141a38", "mid": "#3c3a64", "horizon": "#f09a6a", "cloud": "#5a5078", "cover": 0.74, "fog": "#5a4a68", "fog_begin": 18.0,
+				"fog_end": 82.0, "light": "#ffd2b0", "light_energy": 1.35, "ambient": "#7a78ac", "grass_a": "#5c6858", "grass_b": "#7c7660", "leaves": 30,
+				"tint": "#ffeae0", "beds": {"wind": 0.95, "canopy": 0.3, "dread": 0.5}, "calls": ["howl", "creak"], "cliffs": 0.8, "far": "none"}),
 	}
 
 
@@ -43,7 +43,7 @@ static func _mood(over: Dictionary) -> Dictionary:
 		"deep": "#1f4a64", "shallow": "#5a98a8", "foam": "#f0fbff",
 		"fireflies": 0, "leaves": 16, "eyes": 0, "dead": 0.02,
 		"beds": {"wind": 0.6, "canopy": 0.35, "insects": 0.2}, "calls": ["nightbird", "voice_harrier", "creak", "pebbles"],
-		"trees": PINES, "under": UNDER, "floor": FLOOR, "cliffs": 0.42,
+		"trees": PINES, "under": UNDER, "floor": FLOOR, "cliffs": 0.42, "far": "pine_far",
 	}
 	m.merge(over, true)
 	return m

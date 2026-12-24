@@ -12,7 +12,8 @@ func themes() -> Dictionary:
 
 
 ## Mood name -> the same keys as Moods.MOODS. Extra keys: "trees", "under", "floor" (plant kinds),
-## "cliffs" (0..1, how many walls beside the path are bare rock).
+## "cliffs" (0..1, how many walls beside the path are bare rock), "far" (the plant that fills the
+## distance instead of round jungle crowns; a cheap one, or "none" for bare ground and open sky).
 func moods() -> Dictionary:
 	return {}
 

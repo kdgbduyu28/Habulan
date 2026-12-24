@@ -1,58 +1,68 @@
 # Habulan
 
-A landscape 2D run-and-gun set in Filipino folklore. Pick Totoy, Nene or Teks, run and
-jump through the barrios, shoot the halimaws and their kin, rescue villagers, and take on
-the bosses at the end of each stage. Spend the coins you earn on gear from Misteryosong Tao
-and Ermitanyo's quests; there are no timers, energy or ads. Worlds 1 and 2 are playable, with six levels each.
+A 3D third-person action-adventure set in Filipino folklore, for the browser and Android. Three kids from the
+barrio follow the old stories into the places they come from: a haunted forest, the burrows of the duwende, the
+Tikbalang's mountain, the Kapre's trees, a drowned village and the dark behind it all.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Habulan on a desktop browser" width="72%">
   <img src="docs/screenshot-mobile.png" alt="Habulan on a phone" width="22%">
 </p>
 
-Built with **Godot 4.7.2** (Compatibility renderer) for Android and the web.
+- **Play in the browser:** https://habulan.pages.dev
+- **Android:** the APK is in [Releases](https://github.com/kdgbduyu28/Habulan/releases)
 
-> **Version 0.2.0-alpha.3 (branch `habulan-3d`):** the 3D third-person rewrite. The game boots
-> into a campfire lobby (pick a hero, Ermitanyo's journal, Tao's upgrades, equipment,
-> settings with control remapping), then a world map; World 1's levels arrive in Plan 4, so
-> the dev rooms are playable from the map's "Dev rooms" strip. Mid-level checkpoints autosave
-> and the next launch offers to resume. The text below still describes the live 2D v0.1.0.
+There are no ads, timers or purchases, and the game needs no account. Progress is saved on your device.
 
-- Design: [docs/superpowers/specs/2026-11-23-habulan-run-and-gun-design.md](docs/superpowers/specs/2026-11-23-habulan-run-and-gun-design.md)
-- World 1 plan: [docs/superpowers/plans/2026-11-23-habulan-world-1.md](docs/superpowers/plans/2026-11-23-habulan-world-1.md)
-- Asset credits: [CREDITS.md](CREDITS.md)
+## The game
 
-## Play
+- **Three heroes, one per level.** Totoy Patintero blocks with a pot lid and moves heavy things. Nene Tirador shoots
+  a slingshot. Boy Teks throws cards, casts and reveals what is hidden. Every level can be finished by any of them, and
+  each has one place only they can reach.
+- **Six worlds of six levels**: four outdoor levels, a dungeon and a boss. Each world has its own way of moving: bounce
+  caps, wind, roots, water.
+- **Bosses are people from the stories.** They are fought, then listened to.
+- **Back at camp**: Ermitanyo's journal (quests, bestiary, folklore pages), Misteryosong Tao's cart (upgrades, charms,
+  supplies) and the world map.
+- **Rewards open old places.** Come back to earlier levels with the Wind Hook and the rest.
 
-- **Web:** https://habulan.pages.dev (once deployed)
-- **Android:** download the APK from [Releases](https://github.com/kdgbduyu28/Habulan/releases)
+## Controls
 
-Controls on desktop: WASD / arrows to move and aim up, S / Down to crouch, K jump,
-J shoot, L skill, I special, Esc pause. Gamepad: stick or d-pad, A jump, X shoot, B skill,
-Y special, Start pause. On phones, a touch stick and four buttons.
+| | Keyboard and mouse | Touch |
+|---|---|---|
+| Move / look | WASD / mouse | left stick / drag on the right |
+| Light / heavy attack | left / right mouse button | attack button: tap / hold |
+| Jump, use | Space, E | buttons |
+| Dodge (hold to sprint) | Shift | dodge button |
+| Guard, aim, skill | Q, F, R | buttons |
+| Lock on | T | lock button |
+| Quick items | 1 to 4 | item buttons |
+| Pause | Esc | top right |
+
+Gamepads work too, and keys can be changed in Settings. The first level teaches all of it.
 
 ## Develop
 
-```bash
-./tools/install_godot.sh    # Godot 4.7.2 + Android/Web export templates (~1 GB)
-./tools/fetch_assets.sh     # re-download the CC0 audio and font (already committed)
-```
-
-Open the folder in Godot 4.7.2. Content lives in `data/*.json` (heroes, worlds, stages,
-enemies, items, affixes, shop, quests, dialogue, rigs). Game rules are pure scripts in
-`scripts/core/` (tested), and stages are built in code from that data (`scripts/stage/`).
-
-Run the tests:
+Built with **Godot 4.7.2** (Compatibility renderer), GDScript only.
 
 ```bash
-./tools/test.sh
+./tools/install_godot.sh    # Godot 4.7.2 and the export templates (about 1 GB)
+./tools/test.sh             # every test, split over 8 processes (or name some test files)
+./tools/smoke.sh            # runs every scene headless and fails on any script error
 ```
 
-Smoke-run every scene headless (fails on any script error):
+| Folder | What is in it |
+|---|---|
+| `data/` | everything the game is made of: heroes, enemies, quests, dialogue, and `levels/*.json` (a level is a grid of characters plus markers) |
+| `scripts/core/` | the rules, with no scenes: saves, combat numbers, boss decisions, and a solver that proves every level can be finished by every hero |
+| `scripts/level/` | the running level: hero, enemies, objects, camera, look and sound |
+| `scripts/worlds/` | Worlds 3 to 6, each as one pack |
+| `scripts/lobby3d/`, `scripts/ui/` | camp and the menus |
+| `tools/dev/` | scripts that draw levels, make sounds, and photograph levels and menus |
 
-```bash
-./tools/smoke.sh
-```
+- How to add a world: [docs/adding-a-world.md](docs/adding-a-world.md)
+- Designs, newest last: [docs/superpowers/specs](docs/superpowers/specs)
+- Asset credits: [CREDITS.md](CREDITS.md)
 
 ## CI/CD (GitHub Actions)
 
