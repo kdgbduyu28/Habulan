@@ -13,7 +13,8 @@
 	"objective": "Mend the crystal lift",
 	"notes": "Crystal Burrows, 88x48, recommended level 7. A hub with a dead lift and three crystal burrows, any order: the south burrow (gated beetle fight), the ravine island (planks, then a cap), and the brute's den (elite; make it charge the walls). The lift carries the hero up to the ledge, where the workshop key lies on the only way out; a last gated fight guards the exit. Extras: Totoy's heavy block in the hub, Nene's far switch across the ravine, Teks's hidden slabs above the lift.",
 	"heightmap": "2-4_height.png",
-	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1}, "@": {"piece": "floor", "h": 4}, "O": {"piece": "bridge", "dir": "e", "h": 0}, " ": null},
+	"legend": {
+		"%": {"piece": "floor", "h": 3},"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1}, "@": {"piece": "floor", "h": 4}, "O": {"piece": "bridge", "dir": "e", "h": 0}, " ": null},
 	"grid": [
 		"########################################################################################",
 		"########################################################################################",
@@ -49,9 +50,9 @@
 		"###########...................#................................###..........############",
 		"###########....#...................#####.................##.....##........#.############",
 		"###########...##...................#####.................##.....##..........############",
-		"################...................#####........................####.......#############",
-		"################.####.##.######..#######...##..................######....###############",
-		"########################.##############........................######...################",
+		"###########%%%##...................#####........................####.......#############",
+		"###########%%%##.####.##.######..#######...##..................######....###############",
+		"###########%%%##########.##############........................######...################",
 		"###################..###.###############.#.....................######..#################",
 		"##############..#..........###..######...#.....................######..#################",
 		"##############.............###.....###.......##................#########################",
@@ -148,7 +149,9 @@
 		{"id": "lm_cr_g", "type": "crystals", "size": 2, "facing": -162, "at": [57, 32]},
 		{"id": "lm_shroom", "type": "giant_mushroom", "facing": 27, "at": [24, 9]},
 		{"id": "lm_cr_h", "type": "crystals", "size": 2, "facing": -11, "at": [57, 5]},
-		{"id": "lm_acorn", "type": "acorn", "facing": 90, "at": [30, 31]}
+		{"id": "lm_acorn", "type": "acorn", "facing": 90, "at": [30, 31]},
+		{"id": "sigil_root_ledge", "type": "sigil_root", "at": [12, 30], "to": [12, 34]},
+		{"id": "sec_sigil_root", "type": "chest", "at": [12, 36], "secret": true, "contents": {"gold": 120, "sacred_sap": 2}}
 	],
 	"links": [["sw_nene", "gate_nene"], ["gem_south", "lift"], ["gem_isle", "lift"], ["gem_den", "lift"], ["plate_totoy", "gate_totoy"]]
 }
