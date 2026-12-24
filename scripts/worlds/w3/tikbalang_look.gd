@@ -3,7 +3,7 @@ extends EnemyLook
 ## The Tikbalang: a tall man's body on long bent horse's legs, a horse's head with a wild mane,
 ## beads at the neck and eyes like coals. Poses: walk, paw, run, rear, kick, down, spent.
 
-const MANE := Color("#1c1620")
+const MANE := Color("#d8562e")
 const COAL := Color("#ff7a2a")
 
 var head: Node3D = null
@@ -30,7 +30,7 @@ func _build(_def: Dictionary) -> void:
 	_sphere(0.065, color.lightened(0.25), Vector3(0, 0.12, -0.3), head, 0.1)
 	for s: float in [-1.0, 1.0]:
 		_cone(0.03, 0.12, color, Vector3(0.05 * s, 0.33, -0.04), Vector3(8, 0, -14.0 * s), head)
-		_eye(0.02, COAL, Vector3(0.062 * s, 0.23, -0.15), head)
+		_eye(0.028, COAL, Vector3(0.062 * s, 0.23, -0.15), head)
 	for i in 6:
 		_cone(0.055, 0.17, MANE, Vector3(0, 0.33 - 0.075 * float(i), 0.03 + 0.022 * float(i)), Vector3(115.0 - 6.0 * float(i), 0, 14.0 * (float(i % 2) - 0.5)), head)
 	for s: float in [-1.0, 1.0]:
@@ -42,7 +42,7 @@ func _build(_def: Dictionary) -> void:
 		var leg := _pivot("Leg", Vector3(0.09 * s, 0.56, 0.02))
 		_capsule(0.065, 0.3, color.darkened(0.06), Vector3(0, -0.12, -0.03), Vector3(18, 0, 0), leg)
 		_capsule(0.042, 0.3, color.darkened(0.14), Vector3(0, -0.33, 0.03), Vector3(-24, 0, 0), leg)
-		_cylinder(0.055, 0.09, MANE, Vector3(0, -0.5, -0.03), Vector3.ZERO, leg)
+		_cylinder(0.055, 0.09, Color("#1c1620"), Vector3(0, -0.5, -0.03), Vector3.ZERO, leg)
 		_legs.append(leg)
 	_capsule(0.035, 0.36, MANE, Vector3(0, 0.44, 0.2), Vector3(-28, 0, 0))
 

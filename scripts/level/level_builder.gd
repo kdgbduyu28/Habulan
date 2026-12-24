@@ -384,6 +384,14 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 		for p in flora_transforms(l, col, row, hf):
 			_add_plant(l, groups, str(p[0]), p[1], 0.0)
 		return
+	var far := str(Moods.of(l).get("far", ""))
+	if far != "":
+		var rng := scatter_rng(l, col, row, 22)
+		if far != "none" and rng.randf() < 0.75:
+			_add_plant(l, groups, far, _stand(rng, centre + Vector3(rng.randf_range(-0.5, 0.5), wall_lift(l, hf, col, row) - centre.y - 0.08,
+					rng.randf_range(-0.5, 0.5)), rng.randf_range(0.8, 1.35)), 0.0)
+			groups["flora_" + far]["shadow"] = false
+		return
 	for t in tree_transforms(l, col, row, hf):
 		_group_add(groups, "tree_trunk", "tree_trunk", (t as Array)[0])
 		_group_add(groups, "tree_canopy", "tree_canopy", (t as Array)[1])
@@ -472,11 +480,17 @@ static func _add_wilds(l: LevelLayout, groups: Dictionary, hf: HeightField) -> v
 		BurrowLook.scatter(l, dense, add)
 	else:
 		GroundCover.scatter(l, dense, add)
+	var far := str(Moods.of(l).get("far", ""))
+	if far == "none":
+		return
 	for ring in [1, 2, 3]:
 		for k in range(0, Crags.RING_STEPS, 1 if dense else 2):
 			var rng := scatter_rng(l, k, ring, 910)
 			var at := Crags.hill_point(l, ring, k)
 			var sc := rng.randf_range(1.0, 1.7)
+			if far != "":
+				add.call(far, _stand(rng, at, sc * 1.2), 0.0)
+				continue
 			_group_add(groups, "tree_canopy", "tree_canopy",
 					Transform3D(Basis.from_scale(Vector3.ONE * sc), at + Vector3(0, Kit.TREE_CANOPY_H * 0.35 * sc, 0)))
 
