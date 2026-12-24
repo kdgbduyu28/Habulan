@@ -146,6 +146,8 @@ func on_timed_block() -> void:
 
 
 func _decide(dist: float, _seen: bool) -> String:
+	if _calmed:
+		return "idle"
 	phase = HariBrain.phase_for(hp, max_hp)
 	return HariBrain.decide(phase, _state, _state_time, dist, handled_phase, next_attack(), _chain, _first, points_left, _tell_mult)
 
@@ -241,8 +243,8 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if not _alive:
 		return
-	var hero := target as Hero
-	if hero != null and is_instance_valid(hero):
+	var hero := Hero.current(get_tree())  # not `target`: a fallen hero is no target
+	if hero != null:
 		if hero.state != Hero.State.DEAD:
 			_calmed = false
 		elif not _calmed:

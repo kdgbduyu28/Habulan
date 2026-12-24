@@ -72,7 +72,7 @@ func _go() -> void:
 	info.from_pos = global_position
 	info.team = "enemy"
 	info.unblockable = true
-	info.attacker = attacker
+	info.attacker = attacker if is_instance_valid(attacker) else null  # it may be long gone
 	var away := hero.global_position - global_position
 	away.y = 0.0
 	info.knock = away.normalized() * 5.0
