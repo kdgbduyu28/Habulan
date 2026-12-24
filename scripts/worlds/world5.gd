@@ -17,20 +17,21 @@ func moods() -> Dictionary:
 		"blue_hour": _mood({}),
 		"bell_square": _mood({"zenith": "#2a2f66", "mid": "#6a68a4", "horizon": "#ffb08a", "fog": "#7f7ea8", "light": "#ffdcc0", "ambient": "#7474ac", "tint": "#f2ecff",
 				"grass_a": "#4c6a62", "grass_b": "#6a8468", "beds": {"wind": 0.3, "night": 0.4, "river": 0.25}, "calls": ["chime", "nightbird", "whisper", "creak"],
-				"trees": ["broken_wall", "drowned_tree", "broken_wall", "nipa"], "cliffs": 0.45}),
+				"trees": ["broken_wall", "drowned_tree", "broken_wall", "nipa"], "cliffs": 0.15}),
 		"old_homes": _mood({"zenith": "#1f3a5c", "mid": "#4a7c94", "horizon": "#a8d8cc", "fog": "#5f8c98", "fog_begin": 15.0, "fog_end": 72.0, "ambient": "#62869c", "tint": "#e6fbff",
 				"grass_a": "#3f6a5c", "grass_b": "#5c8a6c", "fireflies": 26, "beds": {"night": 0.4, "frogs": 0.35, "canopy": 0.25}, "calls": ["creak", "whisper", "drip", "tuko"],
-				"trees": ["broken_wall", "mangrove", "broken_wall", "nipa"], "cliffs": 0.4}),
+				"trees": ["broken_wall", "mangrove", "broken_wall", "nipa"], "cliffs": 0.06}),
 		"ghost_lake": _mood({"zenith": "#141d44", "mid": "#38507e", "horizon": "#9ab8d8", "moon_size": 0.2, "moon_up": 20.0, "stars": 0.9, "cover": 0.3, "fog": "#4c6690", "fog_begin": 16.0,
 				"fog_end": 84.0, "light": "#d0e0ff", "light_energy": 1.15, "ambient": "#5c74a8", "tint": "#e4ecff", "grass_a": "#3c5a5c", "grass_b": "#587a72", "fireflies": 30, "motes": "#a8f4ff",
-				"beds": {"night": 0.35, "river": 0.4, "wind": 0.25, "dread": 0.15}, "calls": ["owl", "whisper", "nightbird", "creak"], "trees": ["drowned_tree", "drowned_tree", "nipa", "mangrove"]}),
+				"beds": {"night": 0.35, "river": 0.4, "wind": 0.25, "dread": 0.15}, "calls": ["owl", "whisper", "nightbird", "creak"], "trees": ["drowned_tree", "drowned_tree", "nipa", "mangrove"],
+				"floor": ["grass", "pebbles", "grass", "ghost_lotus", "cattail"]}),
 		"sunken_shrine": _mood({"zenith": "#12303c", "mid": "#2c5c68", "horizon": "#7fc8c0", "fog": "#2f5f6c", "fog_begin": 14.0, "fog_end": 58.0, "light": "#d4fff4", "light_energy": 1.0,
 				"ambient": "#5a8c98", "tint": "#dcfffa", "dirt": "#6f8a8c", "grass_a": "#3c6660", "grass_b": "#4f7c70", "leaves": 0, "fireflies": 18, "motes": "#a8fff0",
 				"beds": {"cave": 0.45, "river": 0.35, "shimmer": 0.25}, "calls": ["drip", "drip", "chime", "whisper"]}),
 		"moon_isle": _mood({"zenith": "#0f1538", "mid": "#33477a", "horizon": "#b8c8ec", "moon_size": 0.3, "moon_up": 24.0, "stars": 1.0, "cover": 0.15, "fog": "#40588c", "fog_begin": 20.0,
 				"fog_end": 92.0, "light": "#dce8ff", "light_energy": 1.2, "ambient": "#5a70a8", "tint": "#e2eaff", "grass_a": "#3c5660", "grass_b": "#50707a", "dirt": "#7c8898",
 				"deep": "#142c50", "shallow": "#3c6c98", "fireflies": 34, "motes": "#d8ecff", "beds": {"river": 0.5, "wind": 0.35, "shimmer": 0.3}, "calls": ["whisper", "chime"],
-				"trees": ["drowned_tree", "nipa"], "cliffs": 0.0, "far": "none"}),
+				"trees": ["drowned_tree", "nipa"], "floor": ["grass", "pebbles", "grass", "ghost_lotus"], "cliffs": 0.0, "far": "none"}),
 	}
 
 
@@ -46,7 +47,7 @@ static func _mood(over: Dictionary) -> Dictionary:
 		"deep": "#17405c", "shallow": "#4a8ca4", "foam": "#dcf6ff",
 		"fireflies": 16, "leaves": 4, "eyes": 0, "dead": 0.05,
 		"beds": {"night": 0.35, "river": 0.45, "frogs": 0.3}, "calls": ["nightbird", "drip", "whisper", "creak"],
-		"trees": TREES, "under": UNDER, "floor": FLOOR, "cliffs": 0.22, "far": "nipa_far",
+		"trees": TREES, "under": UNDER, "floor": FLOOR, "cliffs": 0.12, "far": "nipa_far",
 	}
 	m.merge(over, true)
 	return m
@@ -57,11 +58,11 @@ func object_types() -> PackedStringArray:
 
 
 func decor_types() -> PackedStringArray:
-	return ["tile_house", "dark_house", "sunken_roof", "chapel", "bell_tower", "tomb", "capiz_lamp", "fishpot"]
+	return ["tile_house", "dark_house", "sunken_roof", "chapel", "bell_tower", "tomb", "pew", "table", "column", "capiz_lamp", "fishpot", "home"]
 
 
 func solid_decor() -> PackedStringArray:
-	return ["tile_house", "dark_house", "chapel", "bell_tower", "tomb"]
+	return ["tile_house", "dark_house", "chapel", "bell_tower", "tomb", "pew", "table", "column"]
 
 
 func walkable_types() -> PackedStringArray:
@@ -121,21 +122,49 @@ func make_object(l: LevelLayout, m: Dictionary, pos: Vector3, _fh: int) -> Node3
 	return null
 
 
-func make_decor(_l: LevelLayout, m: Dictionary, span: float) -> Node3D:
-	match str(m.type):
+func make_decor(l: LevelLayout, m: Dictionary, span: float) -> Node3D:
+	var type := str(m.type)
+	if type == "home":
+		var h := HomeShell.new()
+		h.setup(l, m)
+		return h
+	if not type in decor_types():
+		return null
+	var n := Landmarks.build(m, span, Color.WHITE)
+	match type:
 		"tile_house":
-			var n := Landmarks.build(m, span, Color.WHITE)
 			n.add_child(Landmarks._light(Vector3(0, 2.4, 2.4) * span / 4.0, LAMP, 7.0, 1.0))
-			return n
 		"capiz_lamp":
-			var p := Landmarks.build(m, span, Color.WHITE)
-			p.add_child(Landmarks._light(Vector3(0.55, 2.1, 0), LAMP, 7.0, 1.3))
-			return p
+			n.add_child(Landmarks._light(Vector3(0.55, 2.1, 0), LAMP, 7.0, 1.3))
 		"sunken_roof":
-			var r := Landmarks.build(m, span, Color.WHITE)
-			(r.get_node("Model") as Node3D).scale = Vector3.ONE * span / 4.0
-			return r
-	return null
+			(n.get_node("Model") as Node3D).scale = Vector3.ONE * span / 4.0
+	return _on_ground(l, m, n, span) if type in solid_decor() else n
+
+
+## The village stands a metre up and wall cells don't, so solid pieces get a footing as high as the
+## ground beside them.
+func _on_ground(l: LevelLayout, m: Dictionary, n: Node3D, span: float) -> Node3D:
+	var at := LayoutValidator.cell_of(m)
+	var size := clampi(int(m.get("size", 1)), 1, 3)
+	var lift := 0.0
+	for ring in [1, 2, 3]:
+		for y in range(at.y - ring, at.y + size + ring):
+			for x in range(at.x - ring, at.x + size + ring):
+				if str(l.cell_at(x, y).get("piece", "")) == "floor":
+					var h := float(int(l.cell_at(x, y).get("h", 0)))
+					lift = h if lift <= 0.0 else minf(lift, h)
+		if lift > 0.0:
+			break
+	if lift <= 0.0:
+		return n
+	var root := Node3D.new()
+	root.add_child(n)
+	n.position.y = lift
+	var foot := LevelBuilder.box_mesh(Vector3(span, lift + 0.5, span), Vector3(0, (lift - 0.5) * 0.5 - 0.01, 0), Color.WHITE)
+	foot.material_override = Toon.material(Color("#5f7d7c") if l.base_theme() == "shrine" else Moods.color(Moods.of(l), "grass_a"), false)
+	foot.rotation.y = -deg_to_rad(float(m.get("facing", 0.0)))
+	root.add_child(foot)
+	return root
 
 
 func draw_landmark(pen: MeshPen, rng: RandomNumberGenerator, kind: String) -> bool:

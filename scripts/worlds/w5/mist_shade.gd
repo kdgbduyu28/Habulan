@@ -6,12 +6,12 @@ extends Enemy
 
 const FADE_TIME := 1.1
 const FORM_TIME := 0.55
-const THIN := 0.82
 const LIGHT_TIME := 4.0
 
 var _side := 1.0
 var _lit_t := 0.0
 var _swirl: MeshInstance3D = null
+var _mist: Node3D = null  ## what is left of it while it is thin
 
 
 func _ready() -> void:
@@ -20,6 +20,21 @@ func _ready() -> void:
 	_swirl = EchoBellPost._glow_mesh(EchoBellPost._torus(), Color("#cfe8ff"))
 	_swirl.position.y = 0.15
 	add_child(_swirl)
+	_mist = Node3D.new()
+	_mist.visible = false
+	add_child(_mist)
+	var puff := SphereMesh.new()
+	puff.radius = 0.5
+	puff.height = 1.0
+	puff.radial_segments = 12
+	puff.rings = 6
+	for i in 4:
+		var b := EchoBellPost._glow_mesh(puff, Color.WHITE)
+		b.material_override = Flood._flat(Color("#dcecff"), 0.3)
+		b.visible = true
+		b.position = Vector3(0.38 * cos(TAU * float(i) / 4.0), 0.3 + 0.22 * float(i), 0.38 * sin(TAU * float(i) / 4.0))
+		b.scale = Vector3(1.3, 0.5, 1.3) * (1.0 - 0.14 * float(i))
+		_mist.add_child(b)
 
 
 func is_hidden() -> bool:
@@ -64,8 +79,8 @@ func _decide(dist: float, seen: bool) -> String:
 func _enter(next: String) -> void:
 	super._enter(next)
 	var thin := next == "fade"
-	for m in _meshes:
-		(m as MeshInstance3D).transparency = THIN if thin else 0.0
+	_figure.visible = not thin
+	_mist.visible = thin
 	if thin:
 		_side = -_side
 		remove_from_group("lockable")
@@ -79,6 +94,8 @@ func _enter(next: String) -> void:
 func _physics_process(delta: float) -> void:
 	_lit_t = maxf(0.0, _lit_t - delta)
 	super._physics_process(delta)
+	if _mist != null and _mist.visible:
+		_mist.rotation.y += delta * 3.0
 	if _swirl != null and _swirl.visible:
 		var r := lerpf(1.6, 0.35, clampf(_state_time / FORM_TIME, 0.0, 1.0))
 		_swirl.scale = Vector3(r, 1.0, r)

@@ -15,14 +15,14 @@ from world_map_kit import Map
 
 world_map_kit.APPEARS |= {"flood", "sink_stone"}
 
-SOLID_DECOR = ["tile_house", "dark_house", "chapel", "bell_tower", "tomb"]
-OPEN_DECOR = ["sunken_roof", "capiz_lamp", "fishpot"]
+SOLID_DECOR = ["tile_house", "dark_house", "chapel", "bell_tower", "tomb", "pew", "table", "column"]
+OPEN_DECOR = ["sunken_roof", "capiz_lamp", "fishpot"]  # `home` is left out: its cells keep their shape
 PLANS = {
     "5-1": {"mood": "blue_hour", "carve": 0.35, "grow": 0.3, "islands": 3, "landmarks": []},
     "5-2": {"mood": "bell_square", "carve": 0.35, "grow": 0.3, "islands": 3, "landmarks": []},
     "5-3": {"mood": "old_homes", "carve": 0.25, "grow": 0.2, "islands": 2, "landmarks": []},
     "5-4": {"mood": "ghost_lake", "carve": 0.3, "grow": 0.25, "islands": 0, "landmarks": []},
-    "5-D": {"mood": "sunken_shrine", "pillars": 4, "landmarks": []},
+    "5-D": {"mood": "sunken_shrine", "pillars": 10, "landmarks": []},
     "5-B": {"mood": "moon_isle", "open_sky": True, "landmarks": []},
 }
 # Houses and the like, on the wall cells nearest their target: (type, size, col, row[, facing]).
@@ -30,7 +30,7 @@ HOUSES = {
     "5-1": [("tile_house", 3, 17, 10), ("dark_house", 3, 22, 11), ("dark_house", 3, 29, 12), ("tile_house", 3, 47, 28, 180),
             ("dark_house", 3, 52, 28, 180), ("tile_house", 3, 58, 28, 180), ("tile_house", 3, 50, 16), ("dark_house", 3, 55, 16),
             ("tile_house", 3, 29, 39, 90), ("chapel", 3, 85, 18, -90), ("tile_house", 3, 5, 13), ("dark_house", 3, 66, 34, 180)],
-    "5-2": [("chapel", 4, 11, 14), ("tile_house", 3, 35, 38, 180), ("tile_house", 3, 50, 38, 180), ("dark_house", 3, 61, 22, -90),
+    "5-2": [("chapel", 3, 11, 14), ("tile_house", 3, 35, 38, 180), ("tile_house", 3, 50, 38, 180), ("dark_house", 3, 61, 22, -90),
             ("dark_house", 3, 24, 31, 90), ("tile_house", 3, 24, 14, 90), ("dark_house", 3, 56, 9), ("tile_house", 3, 66, 42, 180),
             ("tile_house", 3, 76, 42, 180)],
     "5-3": [("tile_house", 3, 12, 35), ("dark_house", 3, 36, 19), ("tile_house", 3, 58, 14), ("dark_house", 3, 36, 30, 180),
@@ -80,6 +80,17 @@ class Village(Map):
         self.add("mirror", b, id + "_b", to=id + "_a", sign=sign, facing=fb)
         self.link(*[(s, id + e) for s in sources for e in ("_a", "_b")])
 
+
+    def home(self, id, x0, y0, x1, y1):
+        """The inside of a house: boards and plastered walls over this room's floor."""
+        cells = [[x, y] for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if self.g[y][x] not in "#~ "]
+        self.add("home", cells[0], id, cells=cells)
+
+    def stand(self, kind, facing, *cells):
+        """One-cell pieces that block the way (on wall cells, as the validator asks)."""
+        for x, y in cells:
+            self.room(x, y, x, y, "#")
+            self.add(kind, (x, y), "%s_%d_%d" % (kind, x, y), size=1, facing=facing)
 
     def houses(self):
         """Stands HOUSES on solid ground beside the ways, looking at the nearest open cell."""
@@ -142,6 +153,8 @@ def level_5_1():
     m.add("hint", (27, 34), "hint_bar", kind="scratch", dir="e")
     m.room(27, 18, 28, 20, "~"); m.room(29, 18, 31, 19, F); m.add("switch", (30, 18), "sw_nene", accepts=["shot"]); m.add("hint", (29, 18), "hint_sw", kind="glow")
     m.room(18, 17, 18, 17, F); m.add("gate", (18, 17), "gate_nene"); m.room(15, 14, 20, 16, F); m.extra("nene", (16, 15), 100); m.link(("sw_nene", "gate_nene"))
+    m.stand("table", 90, (18, 36), (24, 34), (24, 37))
+    m.home("home_post", 15, 32, 27, 38)
     # The market.
     m.room(35, 23, 35, 24, F); m.room(36, 15, 46, 32, F)
     m.add("gate", (35, 23), "mk_in_a"); m.add("gate", (35, 24), "mk_in_b")
@@ -186,8 +199,8 @@ def level_5_2():
                 "roofs. Extras: Totoy's heavy block in the square, Nene's rope in the yard, Teks's hidden slabs off the top terrace. "
                 "Secrets: a page behind the chapel, a yard behind an echo door.", heightmap="5-2_height.png", **W5)
     F = "^"
-    m.room(39, 41, 48, 46, F); m.room(43, 37, 44, 40, F); m.room(28, 14, 59, 36, F); m.room(42, 21, 45, 24, "#")
-    m.add("bell_tower", (42, 21), "tower", size=4, facing=0)
+    m.room(39, 41, 48, 46, F); m.room(43, 37, 44, 40, F); m.room(28, 14, 59, 36, F); m.room(42, 21, 44, 23, "#")
+    m.add("bell_tower", (42, 21), "tower", size=3, facing=0)
     m.add("start", (44, 45), "start", facing=0); folk(m, (40, 34), "lola_auring", "Lola Auring", "#8a62b8", 180, offers=["s_lantern"], claims=["s_lantern"])
     m.goal("Look round the square", (43, 35)); m.add("checkpoint", (45, 35), "cp1")
     square = m.bells("square", (32, 32), (33, 33), (55, 16), (31, 16), (55, 33))
@@ -275,6 +288,9 @@ def level_5_3():
     m.foe("drowned_husk", (72, 38), (78, 41), (66, 42)); m.foe("bell_wraith", (76, 36)); m.foe("mist_shade", (80, 36)); lamps(m, (63, 33), (74, 34), (82, 40))
     m.room(77, 22, 80, 22, "~"); m.room(77, 19, 80, 25, "~"); m.add("hidden", (77, 22), "hid_teks", cells=[[x, 22] for x in range(77, 81)], h=1); m.room(81, 20, 84, 24, F); m.extra("teks", (83, 22), 110)
     m.goal("Go on to the lake", (76, 42)); m.add("exit", (82, 43), "exit")
+    m.stand("table", 90, (23, 36), (29, 40), (24, 43), (31, 29), (53, 9), (44, 10), (67, 11), (72, 11), (67, 22), (74, 22))
+    for i, r in enumerate(((21, 34, 31, 45), (22, 22, 33, 30), (42, 4, 56, 13), (64, 4, 74, 13), (64, 18, 76, 26))):
+        m.home("home_%d" % i, *r)
     m.add("echo_door", (6, 38), "door", to=[9, 31], facing=0, to_facing=180); m.room(4, 26, 10, 32, F); m.add("chest", (6, 28), "sec_door", secret=True, contents={"gold": 100, "crystal_shards": 6})
     m.write()
 
@@ -353,6 +369,7 @@ def level_5_d():
     m.mirrors("moon", 0, (6, 20), (21, 16)); m.room(20, 15, 29, 21, F); m.add("memory", (25, 16), "archive", dialogue="memory_5_d_archive", target="village_memory", people=0, look="book", facing=0)
     m.add("chest", (28, 20), "sec_archive", secret=True, contents={"gold": 90, "echo_fragments": 5})
     m.mirrors("wave", 2, (14, 20), (5, 3)); m.room(4, 2, 10, 6, F); m.foe("bell_wraith", (9, 5)); m.add("chest", (9, 3), "trap_chest", contents={"gold": 60, "echo_fragments": 3})
+    m.stand("pew", 0, (8, 24), (9, 24), (13, 24), (14, 24), (8, 26), (9, 26), (13, 26), (14, 26), (20, 44), (26, 44), (27, 44))
     # Echo corridor.
     m.room(4, 9, 30, 13, F); m.goal("Follow the echoes", (9, 11)); m.add("checkpoint", (8, 10), "cp3")
     bells = m.bells("corridor", (18, 11), (19, 12), (12, 10), (26, 10)); m.way += [(19, 12), (12, 10), (26, 10)]; m.foe("bell_wraith", (16, 10), (28, 12)); m.foe("mist_shade", (22, 11))
@@ -364,10 +381,11 @@ def level_5_d():
     m.sluice((43, 5), "sluice_low", (41, 5)); m.goal("Turn the upper sluice", (42, 6)); m.sluice((44, 12), "sluice_up", (42, 13))
     m.flood("pool_a", 32, 8, 45, 9, "sluice_up"); m.flood("pool_b", 32, 14, 45, 15, "sluice_low"); m.way.insert(-1, (44, 11))
     m.foe("drowned_husk", (38, 5), prefix="elite", elite=True); m.foe("mist_shade", (35, 5), (41, 4)); m.foe("drowned_husk", (35, 18))
+    m.stand("column", 0, (7, 13), (15, 13), (23, 13), (21, 9), (35, 7), (41, 7), (36, 17), (42, 17), (16, 33), (29, 38))
     # The crypt and the lake chamber.
     m.room(39, 21, 39, 22, F); m.add("gate", (39, 22), "crypt_in"); m.goal("Beat the crypt keeper", (39, 24)); m.add("checkpoint", (39, 18), "cp5")
     m.room(32, 23, 45, 34, F); g = m.foe("crypt_keeper", (39, 30)); m.room(39, 35, 39, 36, F); m.add("gate", (39, 35), "crypt_out"); m.add("encounter", (39, 25), "crypt_fight", enemies=g, gates=["crypt_in", "crypt_out"])
-    m.room(33, 37, 45, 45, F); m.room(40, 40, 45, 45, "~"); m.goal("Go out to the lake", (38, 38)); m.add("memory", (35, 38), "memory", dialogue="memory_5_d", target="village_memory", people=1, facing=90); m.add("exit", (36, 43), "exit")
+    m.room(33, 37, 45, 45, F); m.room(40, 40, 45, 45, "~"); m.stand("column", 0, (34, 41), (37, 40)); m.goal("Go out to the lake", (38, 38)); m.add("memory", (35, 38), "memory", dialogue="memory_5_d", target="village_memory", people=1, facing=90); m.add("exit", (36, 43), "exit")
     for i, (x, y) in enumerate(((33, 24), (43, 24), (33, 32), (43, 32))):
         m.room(x, y, x + 1, y + 1, "#"); m.add("tomb", (x, y), "tomb_%d" % i, size=2, facing=0 if y < 28 else 180)
     for c in ((19, 45), (27, 45), (15, 31), (30, 31), (30, 40), (20, 25), (28, 25), (4, 30), (17, 30), (4, 9), (21, 13), (30, 9), (32, 3), (45, 3), (32, 20), (45, 20), (36, 23), (42, 34), (33, 45), (39, 37)):

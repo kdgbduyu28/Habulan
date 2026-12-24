@@ -39,9 +39,10 @@ static func bare_cells(l: LevelLayout) -> Dictionary:
 	for type in ["bounce", "lift", "roller"]:
 		for m in l.markers_of(type):
 			out[LayoutValidator.to_cell(m)] = true
-	for m in l.markers_of("conveyor"):
-		for c in LayoutValidator.marker_cells(m):
-			out[c] = true
+	for type in ["conveyor", "home"]:
+		for m in l.markers_of(type):
+			for c in LayoutValidator.marker_cells(m):
+				out[c] = true
 	return out
 
 

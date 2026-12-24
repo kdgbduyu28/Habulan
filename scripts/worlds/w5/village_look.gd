@@ -144,6 +144,29 @@ static func draw_landmark(pen: MeshPen, rng: RandomNumberGenerator, kind: String
 			pen.box(Vector3(0, 1.7, -1.4), Vector3(1.5, 1.3, 0.3), STONE_DARK)
 			pen.blob(Vector3(0, 2.35, -1.4), Vector3(0.75, 0.32, 0.15), STONE_DARK, STONE, rng, 0.0, 0.0, 10, 4)
 			pen.box(Vector3(0.6, 1.25, 1.1), Vector3(0.16, 0.3, 0.16), Color("#ffe08a"))
+		"pew":  # a chapel bench, gone green at the feet
+			for s: float in [-1.6, 0.0, 1.6]:
+				pen.box(Vector3(s, 0.45, 0), Vector3(0.24, 1.0, 1.7), WOOD.darkened(0.25).lerp(MOSS, 0.25))
+			pen.box(Vector3(0, 0.95, 0.15), Vector3(3.9, 0.2, 1.3), WOOD.lightened(0.08))
+			pen.box(Vector3(0, 1.65, -0.6), Vector3(3.9, 1.1, 0.2), WOOD, Basis(Vector3.RIGHT, -0.12))
+			pen.box(Vector3(0, 2.2, -0.68), Vector3(4.0, 0.16, 0.34), WOOD.lightened(0.16))
+		"table":  # laid for a supper nobody sat down to
+			for s: Vector2 in [Vector2(-1.3, -0.8), Vector2(1.3, -0.8), Vector2(-1.3, 0.8), Vector2(1.3, 0.8)]:
+				pen.box(Vector3(s.x, 0.75, s.y), Vector3(0.24, 1.5, 0.24), WOOD.darkened(0.2))
+			pen.box(Vector3(0, 1.55, 0), Vector3(3.2, 0.2, 2.2), WOOD.lightened(0.16))
+			for i in 3:
+				pen.tube([Vector3(-0.95 + 0.95 * float(i), 1.65, 0.35), Vector3(-0.95 + 0.95 * float(i), 1.75, 0.35)], 0.36, 0.42, 9, Color("#dfe8ea"))
+			pen.tube([Vector3(0.2, 1.65, -0.5), Vector3(0.2, 2.1, -0.5), Vector3(0.2, 2.35, -0.5)], 0.3, 0.14, 8, Color("#6fa0b0"))
+			for s: float in [-1.0, 1.0]:
+				pen.box(Vector3(s * 0.8, 0.8, 1.65), Vector3(1.0, 0.16, 0.8), WOOD)
+				pen.box(Vector3(s * 0.8, 0.4, 1.65), Vector3(0.8, 0.8, 0.14), WOOD.darkened(0.2))
+		"column":  # a broken one, and the piece that fell off it
+			pen.box(Vector3(0, 0.25, 0), Vector3(2.9, 0.7, 2.9), STONE_DARK)
+			var tall := rng.randf_range(3.2, 5.2)
+			pen.tube([Vector3(0, 0.5, 0), Vector3(0, tall * 0.6, 0), Vector3(0.06, tall, 0)], 1.05, 0.92, 10, STONE)
+			for i in 3:
+				pen.tube([Vector3(0, 0.9 + tall * 0.28 * float(i), 0), Vector3(0, 1.1 + tall * 0.28 * float(i), 0)], 1.16, 1.16, 10, STONE.darkened(0.12))
+			pen.blob(Vector3(0.1, tall, 0), Vector3(0.95, 0.25, 0.95), MOSS, MOSS.lightened(0.2), rng, 0.2, 0.1, 9, 3)
 		"capiz_lamp":  # a post with a star lantern
 			pen.box(Vector3(0, 1.3, 0), Vector3(0.14, 2.7, 0.14), WOOD)
 			pen.box(Vector3(0.3, 2.6, 0), Vector3(0.7, 0.09, 0.09), WOOD)
