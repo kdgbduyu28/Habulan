@@ -57,7 +57,7 @@ static func _mood(over: Dictionary) -> Dictionary:
 
 
 func object_types() -> PackedStringArray:
-	return ["lava", "seal", "corruption", "seal_point", "guide"]
+	return ["lava", "seal", "corruption", "seal_point", "guide", "relic"]
 
 
 func decor_types() -> PackedStringArray:
@@ -69,11 +69,15 @@ func solid_decor() -> PackedStringArray:
 
 
 func walkable_types() -> PackedStringArray:
-	return ["seal", "seal_point", "guide"]
+	return ["seal", "seal_point", "guide", "relic"]
 
 
 func source_types() -> PackedStringArray:
 	return ["seal", "corruption"]
+
+
+func sink_types() -> PackedStringArray:
+	return ["guide"]
 
 
 func boss_kinds() -> PackedStringArray:
@@ -102,6 +106,10 @@ func make_object(l: LevelLayout, m: Dictionary, pos: Vector3, _fh: int) -> Node3
 			var g := SpiritGuide.new()
 			g.setup(m)
 			return g
+		"relic":
+			var r := Relic.new()
+			r.setup(m)
+			return r
 	return null
 
 
@@ -253,4 +261,3 @@ func check(l: LevelLayout, out: PackedStringArray) -> PackedStringArray:
 
 func on_level_ready(level: Level) -> void:
 	DawnTrials.apply(level)
-	Ending.watch(level)

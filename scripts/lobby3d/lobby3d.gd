@@ -94,6 +94,7 @@ func _ready() -> void:
 	if Game.has_resume():
 		offer_resume()
 	_maybe_intro()
+	Ending.play_if_due(self)
 	_focus_start()
 
 

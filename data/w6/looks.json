@@ -1,0 +1,6 @@
+{
+  "kuya_tomas": {"model": "Barbarian", "hide": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Hat"], "tint": {}, "palette": {"tile:0,1": "#7a8a4a", "tile:1,1": "#d8b888", "tile:7,1": "#2a1c18", "tile:6,0": "#7a5236"}},
+  "apo_sinag": {"model": "Rogue", "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"], "tint": {}, "palette": {"tile:1,0": "#e4e0d8", "tile:0,1": "#c8743a", "tile:1,1": "#f0d890", "tile:7,1": "#7a3a4a"}},
+  "bantay": {"model": "Knight", "hide": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "1H_Sword", "2H_Sword", "Spike_Shield"], "tint": {"Knight_Helmet": "#a89cc4", "Knight_Cape": "#6a4a8c"}, "palette": {"tile:3,0": "#6a6088", "tile:7,0": "#c8a86a"}},
+  "kapitan_dario": {"model": "Knight", "hide": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword", "Knight_Helmet"], "tint": {}, "palette": {"tile:1,0": "#4a4038", "tile:3,0": "#f0ead8", "tile:7,0": "#c8372d", "tile:6,0": "#5a4a38"}}
+}

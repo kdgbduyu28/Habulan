@@ -36,6 +36,9 @@ func _init() -> void:
 func _ready() -> void:
 	mood = Moods.get_mood(MOOD, "forest").duplicate()
 	mood.merge(MOOD_CHANGES, true)
+	if Ending.is_over(Game.save):  # the story is told: morning at last
+		mood.merge(Ending.CAMP_MOOD, true)
+		Ending.dress_camp(self)
 	for n in WorldSky.build(mood):
 		add_child(n)
 	layout = LevelLayout.parse(layout_data())

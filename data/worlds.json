@@ -39,7 +39,7 @@
     {"id": "5-D", "name": "Sunken Shrine", "recommended": 20, "kind": "dungeon"},
     {"id": "5-B", "name": "White Lady", "recommended": 20, "kind": "boss"}
   ]},
-  "6": {"name": "Realm of Darkness", "boss": "Hari ng Kadiliman", "open": false, "levels": [
+  "6": {"name": "Realm of Darkness", "boss": "Hari ng Kadiliman", "open": true, "levels": [
     {"id": "6-1", "name": "Ashen Border", "recommended": 21, "kind": "level"},
     {"id": "6-2", "name": "Broken Causeway", "recommended": 21, "kind": "level"},
     {"id": "6-3", "name": "Six-Seal Courtyard", "recommended": 22, "kind": "level"},

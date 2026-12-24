@@ -1,0 +1,8 @@
+[
+  {"id": "sunrise_stick", "hero": "totoy", "name": "Sunrise stick", "text": "Light, sweeping and heavy hits land 25% harder.", "cost": {"gold": 620, "wood": 14, "sacred_sap": 8}, "world": 6, "effect": {"mul": {"light_damage": 1.25, "sweep_damage": 1.25, "heavy_damage": 1.25}}},
+  {"id": "seal_lid", "hero": "totoy", "name": "Seal-iron lid", "text": "Bashes stagger 50% more and counters hit 40% harder.", "cost": {"gold": 640, "metal_scraps": 14, "crystal_shards": 8}, "world": 6, "effect": {"mul": {"bash_stagger": 1.5, "counter_damage": 1.4}}},
+  {"id": "dawn_band", "hero": "nene", "name": "Dawn-red band", "text": "Pebbles hit 25% harder and reach 3 m further.", "cost": {"gold": 620, "wood": 10, "echo_fragments": 8}, "world": 6, "effect": {"mul": {"pebble_damage": 1.25}, "add": {"shot_range": 3}}},
+  {"id": "ember_seeds", "hero": "nene", "name": "Ember seeds", "text": "Seeds and sparks hit twice as hard, and spin kicks 30% harder.", "cost": {"gold": 620, "sacred_sap": 10, "spirit_dust": 8}, "world": 6, "effect": {"mul": {"seed_damage": 2.0, "spark_damage": 2.0, "spin_damage": 1.3}}},
+  {"id": "seal_deck", "hero": "teks", "name": "Six-seal deck", "text": "Cards hit 25% harder, and the fan throws one more.", "cost": {"gold": 640, "echo_fragments": 8, "spirit_dust": 10}, "world": 6, "effect": {"mul": {"card_damage": 1.25}, "add": {"fan_count": 1}}},
+  {"id": "morning_ward", "hero": "teks", "name": "Morning ward", "text": "The ward lasts 2 s longer, and the spark hits 35% harder.", "cost": {"gold": 620, "crystal_shards": 10, "sacred_sap": 6}, "world": 6, "effect": {"mul": {"spark_damage": 1.35}, "add": {"ward_time": 2}}}
+]

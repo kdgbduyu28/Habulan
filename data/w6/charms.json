@@ -1,0 +1,4 @@
+{
+  "true_name_charm": {"id": "true_name_charm", "name": "True name charm", "text": "+2 hearts, and take 8% less damage.", "cost": {"gold": 720, "echo_fragments": 8, "metal_scraps": 8}, "world": 6, "effect": {"add": {"max_quarters": 8}, "mul": {"damage_taken": 0.92}}},
+  "ember_charm": {"id": "ember_charm", "name": "Ember charm", "text": "Take 30% less damage.", "cost": {"gold": 680, "sacred_sap": 8, "crystal_shards": 8}, "world": 6, "effect": {"mul": {"damage_taken": 0.7}}}
+}
