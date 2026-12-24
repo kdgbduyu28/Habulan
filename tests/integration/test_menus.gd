@@ -180,6 +180,24 @@ func test_map_badges_and_boss_art() -> void:
 	assert_null((m.worlds[6] as Node).find_child("BossArt", true, false), "no drawing for world 6")
 
 
+func test_world_buttons_jump_along_the_map() -> void:
+	var m := WorldMap.new()
+	m.show_dev = false
+	m.size = Vector2(900, 560)
+	add_child_autofree(m)
+	m.setup(Game.save)
+	await wait_process_frames(3)
+	assert_eq(m.tabs.size(), 6)
+	await wait_process_frames(3)
+	assert_true(bool((m.tabs[1] as Button).get_meta("selected")), "a new save opens on World 1")
+	assert_ne(m._name.text, "")
+	m.show_world(3)
+	await wait_process_frames(2)
+	assert_true(bool((m.tabs[3] as Button).get_meta("selected")))
+	assert_almost_eq((m.worlds[3] as Control).global_position.x, m._scroll.global_position.x, 2.0, "World 3 is at the left edge")
+	assert_eq(m._name.text, str(Db.world(3).name))
+
+
 # --- Tao, equipment, journal ----------------------------------------------------------------------------
 
 func test_tao_filters() -> void:

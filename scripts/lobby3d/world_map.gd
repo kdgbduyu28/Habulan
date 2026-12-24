@@ -1,6 +1,7 @@
 class_name WorldMap
 extends VBoxContainer
-## The world map (START ADVENTURE): six world panels in a horizontal scroll. An open world's
+## The world map (START ADVENTURE): six world panels in a horizontal scroll, with a row of world
+## buttons above that jump to one. An open world's
 ## 6 level cards each show a picture of the level, its name, a done tick and one slot per hero
 ## extra (filled in the hero's colour when found, else empty with the hero's initial); a card
 ## that can't be played yet is dark, with a lock. Closed worlds show their name, their boss's
@@ -24,12 +25,30 @@ var cards: Dictionary = {}
 var slots: Dictionary = {}
 ## World number -> its panel.
 var worlds: Dictionary = {}
+## World number -> its button in the top row.
+var tabs: Dictionary = {}
 var _row: HBoxContainer
+var _scroll: ScrollContainer
+var _name: Label
 
 
 func setup(p_save: SaveGame) -> void:
 	save = p_save
+	var bar := UiKit.hbox(8)
+	add_child(bar)
+	for w in range(1, Campaign.WORLDS + 1):
+		var b := MenuKit.tab(str(w), 62)
+		b.tooltip_text = str(Db.world(w).get("name", ""))
+		b.pressed.connect(show_world.bind(w))
+		bar.add_child(b)
+		tabs[w] = b
+	_name = UiKit.label("", 24, UiKit.ACCENT)
+	bar.add_child(_name)
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
+	scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _mark_world())
+	if not show_dev:
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
@@ -39,6 +58,17 @@ func setup(p_save: SaveGame) -> void:
 	scroll.add_child(_row)
 	DawnTrials.add_switch(self, save)
 	refresh()
+	_open_on_next.call_deferred()
+
+
+## Opens the map on the world the player is up to. Waits for the panels to have their places.
+func _open_on_next() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree():
+		show_world(maxi(1, Campaign.next_level(save).get_slice("-", 0).to_int()))
 
 
 ## Rebuilds every world panel from the save.
@@ -53,6 +83,27 @@ func refresh() -> void:
 		var p := _world_panel(w)
 		_row.add_child(p)
 		worlds[w] = p
+
+
+## Brings world `w` to the left edge (its button in the row above).
+func show_world(w: int) -> void:
+	var p := worlds.get(w) as Control
+	if p != null:
+		_scroll.scroll_horizontal = int(p.position.x)
+		_mark_world(w)
+
+
+## Lights the button of the world most in view and names it.
+func _mark_world(w := 0) -> void:
+	if w == 0:
+		w = 1
+		var mid := float(_scroll.scroll_horizontal) + _scroll.size.x * 0.5
+		for k in worlds:
+			if (worlds[k] as Control).position.x <= mid:
+				w = int(k)
+	for k in tabs:
+		MenuKit.select_tab(tabs[k], int(k) == w)
+	_name.text = str(Db.world(w).get("name", ""))
 
 
 ## The next level to clear, else the first card that can be played.
