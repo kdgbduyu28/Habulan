@@ -2,7 +2,7 @@ class_name FireVent
 extends Node3D
 ## Burning ground (marker `fire_vent`: `cells`, default its own; `off`, `on` seconds, `shift`). It
 ## smokes and glows for TELL before it burns. Three blows, one heavy blow or a gust at the vent put
-## it out for good. A puzzle source: on once it is out. `quest` counts it for a quest.
+## it out for good. A puzzle source: on once it is out. `quest` and `target` count it.
 
 signal active_changed(on: bool)
 
@@ -13,6 +13,7 @@ const HOT := Color("#ff7a2a")
 
 var marker_id := ""
 var quest := ""
+var target := ""
 var off := 2.6
 var on := 1.6
 var damage_q := 2
@@ -40,6 +41,7 @@ static func phase_at(t: float, p_off: float, p_on: float) -> String:
 func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 	marker_id = str(m.get("id", ""))
 	quest = str(m.get("quest", ""))
+	target = str(m.get("target", ""))
 	off = float(m.get("off", 2.6))
 	on = float(m.get("on", 1.6))
 	_t = float(m.get("shift", 0.0))
@@ -52,10 +54,11 @@ func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 	var ground := MeshPen.new()
 	var hot := MeshPen.new()
 	var fire := MeshPen.new()
-	# The vent itself: a ring of split stones.
+	# The vent itself: a ring of split stones, white ones round a vent somebody asked about.
 	for i in 7:
 		var a := TAU * float(i) / 7.0
-		ground.blob(Vector3(cos(a) * 0.62, 0.08, sin(a) * 0.62), Vector3(0.24, 0.2, 0.2), Color("#2a2422"), Color("#5c524c"), rng, 0.15, 0.0, 6, 3)
+		ground.blob(Vector3(cos(a) * 0.62, 0.08, sin(a) * 0.62), Vector3(0.24, 0.2, 0.2), Color("#8a8478") if target != "" else Color("#2a2422"),
+				Color("#f4eee0") if target != "" else Color("#5c524c"), rng, 0.15, 0.0, 6, 3)
 	var smoke := PackedVector3Array()
 	for c in cells:
 		var at := l.world_pos(c.x, c.y, float(LevelBuilder.floor_height(l.cell_at(c.x, c.y)))) - pos
@@ -169,6 +172,5 @@ func put_out() -> void:
 		return
 	lv.dust(global_position + Vector3.UP * 0.4, 12, 1.2)
 	Audio.sfx_at("fire_hiss", global_position, 0.7, 3.0)
-	if quest != "":
-		lv.quest_interact(quest)
-		lv._toast("Root vent put out")
+	if target != "":
+		SideWork.count(self, quest, target, "Root vent put out")

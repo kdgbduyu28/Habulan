@@ -31,7 +31,8 @@ func moods() -> Dictionary:
 		"root_maze": _mood({"zenith": "#071428", "mid": "#12405a", "horizon": "#3a8a86", "mountain": "#103040", "cloud": "#2a5a66", "moon_yaw": 20.0, "moon_up": 30.0, "moon_size": 0.12, "stars": 1.4,
 				"cover": 0.3, "light": "#bfe4ff", "light_energy": 1.25, "light_yaw": 20.0, "light_up": 48.0, "ambient": "#3a7080", "ambient_energy": 1.2, "fog": "#1c5058",
 				"fog_begin": 22.0, "fog_end": 105.0, "grass_a": "#1e4e48", "grass_b": "#2f6a50", "dirt": "#6a5e4c", "tint": "#d0f0ec", "fireflies": 34, "leaves": 8, "eyes": 6,
-				"beds": {"night": 0.5, "canopy": 0.5, "wind": 0.3, "shimmer": 0.2}, "calls": ["owl", "creak", "nightbird", "whisper"], "cliffs": 0.05}),
+				"beds": {"night": 0.5, "canopy": 0.5, "wind": 0.3, "shimmer": 0.2}, "calls": ["owl", "creak", "nightbird", "whisper"], "cliffs": 0.05,
+				"trees": ["strangler", "root_hump", "anahaw", "root_hump"], "far": "anahaw"}),
 		"sanctuary": _mood({"zenith": "#141c1c", "mid": "#2a3a2c", "horizon": "#5a6a3c", "stars": 0.2, "light": "#ffe2a8", "light_energy": 1.0, "ambient": "#5a6a4c",
 				"ambient_energy": 1.1, "fog": "#26341f", "fog_begin": 14.0, "fog_end": 60.0, "grass_a": "#34502e", "grass_b": "#466238", "dirt": "#6e5c42", "tint": "#fff0d0",
 				"fireflies": 18, "leaves": 0, "eyes": 0, "beds": {"cave": 0.5, "shimmer": 0.3, "dread": 0.2, "canopy": 0.2}, "calls": ["creak", "drip", "whisper"], "motes": "#ffd86a"}),
@@ -67,7 +68,7 @@ func decor_types() -> PackedStringArray:
 
 
 func solid_decor() -> PackedStringArray:
-	return ["watchtree", "tree_gate", "root_totem", "fallen_giant", "charcoal_mound"]
+	return ["watchtree", "root_totem", "fallen_giant", "charcoal_mound"]
 
 
 func source_types() -> PackedStringArray:

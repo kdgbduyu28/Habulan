@@ -1,7 +1,7 @@
 class_name LostFolk
 extends Node3D
 ## Someone who lost the way (marker `lost_folk`: `look`, `name`, `color`, `to` [col, row],
-## `target`). Asked, they walk behind the hero in the hero's own footsteps until they see `to`, and
+## `quest`, `target`). Asked, they walk behind the hero in the hero's own footsteps until they see `to`, and
 ## go home from there; that counts once for the quest target. Nothing hurts them.
 
 const GAP := 1.9
@@ -10,6 +10,7 @@ const HOME := 5.0
 
 var marker_id := ""
 var display_name := ""
+var quest := ""
 var target := ""
 
 var _home := Vector3.ZERO
@@ -37,6 +38,7 @@ class Ask extends Area3D:
 func setup(l: LevelLayout, m: Dictionary) -> void:
 	marker_id = str(m.get("id", ""))
 	display_name = str(m.get("name", "Woodcutter"))
+	quest = str(m.get("quest", ""))
 	target = str(m.get("target", ""))
 	_yaw = deg_to_rad(float(m.get("facing", 0.0)))
 	var to := LayoutValidator.to_cell(m)
@@ -137,6 +139,4 @@ func _arrive() -> void:
 	_state = "going"
 	_say("%s: I know this place! Thank you." % display_name)
 	Audio.sfx("quest_done")
-	var lv := get_tree().get_first_node_in_group("level") as Level
-	if lv != null and target != "":
-		lv.quest_interact(target)
+	SideWork.count(self, quest, target)

@@ -23,7 +23,7 @@
     {"id": "3-D", "name": "Summit Temple", "recommended": 12, "kind": "dungeon"},
     {"id": "3-B", "name": "Tikbalang", "recommended": 12, "kind": "boss"}
   ]},
-  "4": {"name": "Kapre's Territory", "boss": "Kapre", "open": false, "levels": [
+  "4": {"name": "Kapre's Territory", "boss": "Kapre", "open": true, "levels": [
     {"id": "4-1", "name": "Ancient Tree Gate", "recommended": 13, "kind": "level"},
     {"id": "4-2", "name": "Firefly Hollow", "recommended": 13, "kind": "level"},
     {"id": "4-3", "name": "Charred Clearing", "recommended": 14, "kind": "level"},

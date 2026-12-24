@@ -1,6 +1,6 @@
 class_name FireflyLamp
 extends Node3D
-## A woven lamp on a bent sapling (marker `firefly_lamp`: `path` [[col, row], ...], `lit`, `quest`).
+## A woven lamp on a bent sapling (marker `firefly_lamp`: `path` [[col, row], ...], `lit`, `quest`, `target`).
 ## Fireflies move in when a hero comes near or strikes it. Lit, it shines `light_radius` metres,
 ## strings fireflies along `path` to show the way on, and is a puzzle source.
 
@@ -11,6 +11,7 @@ const DARK := Color("#5a5040")
 
 var marker_id := ""
 var quest := ""
+var target := ""
 var light_radius := 7.0
 
 var _lit := false
@@ -24,6 +25,7 @@ var _k := 0.0
 func setup(l: LevelLayout, m: Dictionary, pos: Vector3) -> void:
 	marker_id = str(m.get("id", ""))
 	quest = str(m.get("quest", ""))
+	target = str(m.get("target", ""))
 	light_radius = float(m.get("radius", 7.0))
 	add_to_group("firefly_lamp")
 	var pen := MeshPen.new()
@@ -90,10 +92,8 @@ func light() -> void:
 	add_to_group("light_source")
 	Audio.sfx_at("firefly", global_position, 1.0, 2.0)
 	active_changed.emit(true)
-	var lv := get_tree().get_first_node_in_group("level") as Level if is_inside_tree() else null
-	if lv != null and quest != "":
-		lv.quest_interact(quest)
-		lv._toast("The shrine lamp wakes")
+	if target != "":
+		SideWork.count(self, quest, target, "The shrine lamp wakes")
 
 
 func _physics_process(delta: float) -> void:
