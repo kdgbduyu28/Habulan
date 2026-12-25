@@ -210,3 +210,29 @@ func test_a_heavy_held_on_touch_after_a_dodge_still_counts_as_out_of_it() -> voi
 	assert_eq(hero.kit.opening(), "dodge")
 	await wait_seconds(0.3)
 	assert_eq(hero.kit.opening(), "", "but not for ever")
+
+
+func test_a_hero_slides_off_an_enemys_head() -> void:
+	for kind: String in ["burrow_mite", "crystal_beetle", "forest_imp", "root_husk"]:
+		var grid := ["#############"]
+		for i in 9:
+			grid.append("#...........#")
+		grid.append("#############")
+		var room := LEVEL.instantiate() as Level
+		add_child_autofree(room)
+		room.load_data({"id": "heads", "name": "t", "cell": 2.0, "kill_y": -10.0, "theme": "forest", "seed": 1,
+				"extras_required": false, "legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}}, "grid": grid, "links": [],
+				"markers": [{"id": "s", "type": "start", "at": [2, 5]}, {"id": "e", "type": "exit", "at": [11, 1]},
+				{"id": "m", "type": "enemy", "kind": kind, "at": [6, 5]}]}, "nene")
+		await wait_physics_frames(6)
+		var foe: Enemy = null
+		for e: Node in get_tree().get_nodes_in_group("enemies"):
+			if room.is_ancestor_of(e):
+				foe = e as Enemy
+		assert_not_null(foe, kind)
+		foe.set_physics_process(false)  # it holds still
+		room.hero.global_position = foe.global_position + Vector3.UP * 2.0
+		await wait_seconds(1.2)
+		assert_almost_eq(room.hero.global_position.y, foe.global_position.y, 0.15, "%s: back on the ground" % kind)
+		room.queue_free()
+		await wait_physics_frames(2)

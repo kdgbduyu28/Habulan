@@ -17,6 +17,7 @@ const COYOTE_TIME := 0.12
 const JUMP_BUFFER := 0.1
 ## A dodge pressed this long before the hero is free (hurt, landing, still rolling) still comes.
 const BLOWN_TIME := 1.5
+const SLIDE_OFF := 5.0
 const DODGE_BUFFER := 0.15
 const TURN_RATE := 12.0
 const GROUND_ACCEL := 40.0
@@ -629,7 +630,7 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if not is_on_floor():
 		_airborne = true
 		_fall_v = -velocity.y
-	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + _blown(wish)
+	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + _blown(wish) + _off_heads()
 	velocity += extra
 	move_and_slide()
 	velocity -= extra
@@ -772,6 +773,24 @@ func _safe_ahead(dir: Vector3) -> bool:
 		if n is Node3D and (n as Node3D).global_position.distance_to(at) < 0.7:
 			return false
 	return true
+
+
+## Nobody stands on an enemy's head: small ones can't reach up there, so it would be a safe seat.
+## The hero slides off, away from its middle (backward from dead centre).
+func _off_heads() -> Vector3:
+	if not is_on_floor():
+		return Vector3.ZERO
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var under := c.get_collider() as Enemy
+		if under == null or c.get_normal().y < 0.5:
+			continue
+		var out := global_position - under.global_position
+		out.y = 0.0
+		if out.length() < 0.05:
+			out = Vector3(sin(facing), 0.0, cos(facing))
+		return out.normalized() * SLIDE_OFF
+	return Vector3.ZERO
 
 
 ## What the wind does to the hero this frame. Standing firm or busy with a blow, they hold at the
