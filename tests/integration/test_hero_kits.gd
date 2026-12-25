@@ -517,3 +517,23 @@ func test_dodge_releases_lock() -> void:
 	assert_null(level.lock_on.target, "the dodge lets go")
 	assert_null(level.hero.lock_target)
 	assert_eq(level.hero.state, Hero.State.DODGE)
+
+
+func test_holding_the_spell_button_casts_the_ward() -> void:
+	var kit: TeksKit = await _teks()
+	_set_spell(kit, "spark")
+	_send("skill", true)
+	await wait_seconds(0.6)
+	assert_true(kit.ward_active(), "held: the ward is up")
+	assert_eq(kit.current_spell(), "spark", "and the chosen spell is kept")
+	var f := level.hero.vitals.focus.value
+	assert_almost_eq(f, 75.0, 2.0, "paid once")
+	_send("skill", false)
+	await wait_physics_frames(2)
+	kit._ward_t = 0.0
+	_send("skill", true)
+	await wait_physics_frames(3)
+	_send("skill", false)
+	await wait_seconds(0.5)
+	assert_eq(kit.current_spell(), "gust", "a tap still goes to the next spell")
+	assert_false(kit.ward_active())

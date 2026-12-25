@@ -1433,7 +1433,7 @@ func _fall_out() -> void:
 	var before := hero.vitals.quarters
 	hero.vitals.lose(FALL_QUARTERS)
 	hero.hurt_by = null
-	hero.hurt_by_what = "fall"
+	hero.hurt_by_what = "wind" if hero.blown_t > 0.0 else "fall"
 	if result != null:
 		result.damage_taken_q += before - hero.vitals.quarters  # a fall breaks a no-damage trial
 	hero.global_position = hero.last_safe + Vector3.UP * SPAWN_LIFT

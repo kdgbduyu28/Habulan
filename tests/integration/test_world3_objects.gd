@@ -153,3 +153,26 @@ func test_wind_wisp_shoves() -> void:
 	assert_not_null(e.burst(level.hero.global_position, Vector3.RIGHT))
 	await wait_physics_frames(25)
 	assert_gt(level.hero.global_position.x, x + 0.8)
+
+
+## The pit is at columns 6-8; a wind to the east blows over rows 4-6 toward it.
+func test_wind_cannot_blow_a_hero_who_stands_firm_off_an_edge() -> void:
+	var cells := []
+	for x in range(1, 9):
+		for y in range(4, 7):
+			cells.append([x, y])
+	var level := _room([{"id": "w", "type": "wind", "at": [2, 5], "cells": cells, "dir": "e", "speed": 3.5, "off": 0.0}])
+	await wait_physics_frames(6)
+	var hero := level.hero
+	hero.global_position = level.layout.world_pos(4, 5, 0.0) + Vector3.UP * 0.1
+	var from := hero.global_position.x
+	var hearts := hero.vitals.quarters
+	await wait_physics_frames(90)
+	assert_gt(hero.global_position.x, from + 1.0, "it still pushes")
+	assert_true(hero.is_on_floor(), "but not over")
+	assert_eq(hero.vitals.quarters, hearts)
+	assert_gt(hero.blown_t, 0.0)
+	assert_eq(hero._blown(Vector3.RIGHT), hero.wind, "somebody walking has no such hold")
+	level._fall_out()
+	assert_eq(hero.hurt_by_what, "wind")
+	assert_ne(FallTips.tip(null, "nene", "wind"), "")

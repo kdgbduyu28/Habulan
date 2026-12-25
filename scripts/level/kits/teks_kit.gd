@@ -10,7 +10,7 @@ extends HeroKit
 ##   gust (on press): every enemy-side Hurtbox owner and light PushableBlock in a `gust_deg`
 ##     cone out to `gust_range` m (damage 0, knock `gust_knock`; light blocks get pushed);
 ##   ward (on press): a translucent purple sphere for `ward_time` s; hits are blocked, free.
-## Skill: next spell. Too little focus: nothing is cast, nothing is spent, `focus_short` fires.
+## Skill: next spell; held for QUICK_WARD s it casts the ward at once and keeps the chosen spell. Too little focus: nothing is cast, nothing is spent, `focus_short` fires.
 ## The cap and card fan are HeroProps (the purple cape is his look's tint); each throw and cast
 ## plays its Figure clip (HeroAnim shows cast_hold while a spark is aimed).
 
@@ -20,6 +20,7 @@ signal spell_cast(spell: String)
 
 const BUFFER_WINDOW := 0.12
 const TAP_TIME := 0.2
+const QUICK_WARD := 0.28
 const CARD_HAND := Vector3(0.0, 0.9, 0.0)
 const PURPLE := Color("#6b3fa0")
 const SPELL_COST_DEFAULTS := {"reveal": 20.0, "spark": 15.0, "gust": 15.0, "ward": 25.0}
@@ -52,6 +53,9 @@ var _aiming := false
 var _spark_hold := false
 var _rearmed := false
 var _ward_t := 0.0
+## Seconds the spell button has been down; -1 when it is up or has done its part.
+var _skill_t := -1.0
+var _chosen := 0
 
 var _ward: MeshInstance3D = null
 
@@ -115,6 +119,7 @@ func _physics_process(delta: float) -> void:
 			_ward.visible = false
 	if hero == null:
 		return
+	_tick_quick_ward(delta)
 	if _aim_down and _spark_hold:
 		_aim_t += delta
 		if not _aiming and _aim_t >= TAP_TIME:
@@ -249,7 +254,26 @@ func _projectile(n: String, info: HitInfo, d: Vector3, spd: float, rng: float) -
 
 
 func skill() -> void:
+	_chosen = spells.index
+	_skill_t = 0.0
 	spell_changed.emit(spells.next())
+
+
+## The spell button held down: the ward, now, whatever is chosen.
+func _tick_quick_ward(delta: float) -> void:
+	if _skill_t < 0.0:
+		return
+	if hero.input == null or not hero.input.held.get("skill", false) or _interrupted():
+		_skill_t = -1.0
+		return
+	_skill_t += delta
+	if _skill_t < QUICK_WARD:
+		return
+	_skill_t = -1.0
+	spells.index = _chosen
+	spell_changed.emit(spells.current())
+	if not ward_active():
+		cast_spell("ward")
 
 
 ## Guard and aim are the same button for Teks: both cast.

@@ -326,7 +326,7 @@ static func words(s: String, device: String, labels: Dictionary) -> PackedString
 	var tool := str(labels.get("skill", "Skill"))
 	var guard_does: String = {"Aim": "to aim, let go to shoot", "Cast": "to cast your spell"}.get(guard,
 			"to guard. It blocks hits from the front")
-	var tool_does: String = {"Lid": "to throw your lid", "Ammo": "to change ammo", "Spell": "to change spell"}.get(tool,
+	var tool_does: String = {"Lid": "to throw your lid", "Ammo": "to change ammo", "Spell": "to change spell, or hold it for the ward"}.get(tool,
 			"to use your skill")
 	var press := "Tap" if touch else "Press"
 	match s:

@@ -1,5 +1,6 @@
 {
   "fall": "The ground ran out. A roll carries you about three steps: mind which way you face.",
+  "wind": "The streaks show a gust before it bites. Run into it, get behind a rock, or stand still and hold on.",
   "ring": "Roll as the ring reaches you, and you pass right through it.",
   "wave": "The lights on the ground show the gaps in the wave. Stand in one, or roll through the crest.",
   "branch": "The shadow follows you, then stops. That is when to step out of it.",
@@ -11,6 +12,8 @@
   "lady_double": "Only the real Lady shines in the wet ground. One blow undoes a false one.",
   "enemy": "A red flash means a blow is coming. Step back, or roll just before it lands.",
   "enemy@totoy": "A red flash means a blow is coming. Raise the lid just before it lands to throw it back.",
+  "enemy@teks": "A red flash means a blow is coming. Hold the Spell button: the ward stops nearly everything for three seconds.",
+  "duwende_king@teks": "Hold Spell as the hammer falls: the ward takes it. When he is spent, hit the crystals on his back.",
   "flier": "It rises before it dives. Step aside, then hit it while it is low.",
   "ranged": "Its shots fly straight. Step sideways, or get close and stay close.",
   "brute": "Once it charges, it can't turn. Step aside and let it find a wall.",

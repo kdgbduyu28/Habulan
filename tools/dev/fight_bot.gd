@@ -327,16 +327,12 @@ func _fight(n: int) -> bool:
 		pad.move = _stick(go, hero.cam_yaw)
 		if OS.get_cmdline_user_args().has("--watch") and int(t * 60.0) % 120 == 0:
 			print("   hit watch: %d s %s %d%%, goal %s %.1f m, hero %s %.1f m out, %d q, left %s, at %s, he at %s" % [t, st, 100 * boss.hp / boss.max_hp, goal.name, dist, hero.state, out.length(), hearts, goal.get("left"), hero.global_position.round(), boss.global_position.round()])
-		if pad.held.has("aim") and t >= next_throw - 0.8:
-			pad.held.erase("aim")
-		if hero.hero_id == "teks" and hero.kit.current_spell() != "ward":
-			if t >= next_throw:  # his guard is a spell: have it ready
-				pad.tap("skill")
-				next_throw = t + 0.25
-		elif hero.hero_id == "teks" and (strike or soon < 0.3) and dist < 6.0 and not hero.kit.ward_active() \
+		if pad.held.has("skill") and t >= next_throw - 0.6:
+			pad.held.erase("skill")
+		if hero.hero_id == "teks" and (strike or soon < 0.55) and dist < 6.0 and not hero.kit.ward_active() \
 				and hero.vitals.focus.value >= hero.kit.spell_cost("ward") and t >= next_throw:
-			pad.tap("aim")
-			pad.held["aim"] = true
+			pad.tap("skill")
+			pad.held["skill"] = true
 			casts += 1
 			next_throw = t + 1.0
 		if dodge and t >= next_dodge:

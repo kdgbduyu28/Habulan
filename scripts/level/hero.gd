@@ -16,6 +16,7 @@ const JUMP_VELOCITY := 8.0
 const COYOTE_TIME := 0.12
 const JUMP_BUFFER := 0.1
 ## A dodge pressed this long before the hero is free (hurt, landing, still rolling) still comes.
+const BLOWN_TIME := 1.5
 const DODGE_BUFFER := 0.15
 const TURN_RATE := 12.0
 const GROUND_ACCEL := 40.0
@@ -81,6 +82,8 @@ var facing := 0.0
 var drift := Vector3.ZERO
 ## The wind this frame (m/s), on the ground and in the air; wind zones add to it every frame.
 var wind := Vector3.ZERO
+## Above 0 for a while after the wind had hold of the hero: a fall now is the wind's.
+var blown_t := 0.0
 var invulnerable := false
 ## Ward salt (a quick item): hits it still absorbs, while ward_time lasts.
 var ward_hits := 0
@@ -411,6 +414,7 @@ func _physics_process(delta: float) -> void:
 	_invuln_t = maxf(0.0, _invuln_t - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	_ledge_cd = maxf(0.0, _ledge_cd - delta)
+	blown_t = maxf(0.0, blown_t - delta)
 	_ladder_cd = maxf(0.0, _ladder_cd - delta)
 	_state_t = maxf(0.0, _state_t - delta)
 	dodge_attack_t = maxf(0.0, dodge_attack_t - delta)
@@ -625,7 +629,7 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if not is_on_floor():
 		_airborne = true
 		_fall_v = -velocity.y
-	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + wind
+	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + _blown(wish)
 	velocity += extra
 	move_and_slide()
 	velocity -= extra
@@ -768,6 +772,17 @@ func _safe_ahead(dir: Vector3) -> bool:
 		if n is Node3D and (n as Node3D).global_position.distance_to(at) < 0.7:
 			return false
 	return true
+
+
+## What the wind does to the hero this frame. Standing firm or busy with a blow, they hold at the
+## brink of a deadly drop; only somebody walking can be blown over it.
+func _blown(wish: Vector3) -> Vector3:
+	if wind.length() < 0.05:
+		return Vector3.ZERO
+	blown_t = BLOWN_TIME
+	if is_on_floor() and (wish.length() < 0.2 or state == State.ACT) and _deadly_drop(wind.normalized()):
+		return Vector3.ZERO
+	return wind
 
 
 ## A step along `dir` would go into water or the void: a roll stops there. Lower ground is fine.
