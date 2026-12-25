@@ -250,3 +250,47 @@ func on_hit(_info: HitInfo) -> String:
 ## True while an action animation runs; the Hero is in ACT meanwhile.
 func busy() -> bool:
 	return false
+
+
+## Whether the hero has learned a skill's new move ("quake", "pierce"...; see data/skills.json).
+func has_move(id: String) -> bool:
+	return stat("move_" + id, 0.0) > 0.0
+
+
+## Living enemies within `r` m of `at` that no wall hides from it, nearest first.
+func foes_near(at: Vector3, r: float) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	if hero == null or not hero.is_inside_tree():
+		return out
+	var space := hero.get_world_3d().direct_space_state
+	for n in hero.get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or not e.is_alive() or e.lock_point().distance_to(at) > r:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(at, e.lock_point(), MASK_WORLD)
+		if space.intersect_ray(q).is_empty():
+			out.append(e)
+	out.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.lock_point().distance_squared_to(at) < b.lock_point().distance_squared_to(at))
+	return out
+
+
+## One hit of a new move on `e`, pushing away from `at`.
+func side_hit(e: Enemy, at: Vector3, damage: int, stagger: int, push: float, element := "") -> void:
+	var info := HitInfo.new()
+	info.team = "hero"
+	info.source = "spell" if element != "" else "melee"
+	info.element = element
+	info.damage = maxi(1, damage)
+	info.stagger = stagger
+	info.from_pos = at
+	var away := e.global_position - at
+	away.y = 0.0
+	info.knock = away.normalized() * push
+	e.take_hit(info)
+	Feedback.hero_hit(e, info, e.lock_point())
+
+
+## An enemy was beaten (Level tells the hero's kit).
+func on_kill(_e: Enemy) -> void:
+	pass

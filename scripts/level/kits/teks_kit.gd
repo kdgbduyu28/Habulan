@@ -212,6 +212,7 @@ func _throw(count: int, pose: String) -> void:
 		info.stagger = roundi(stat("card_stagger", 5.0))
 		var p := _projectile("Card", info, d, stat("card_speed", 20.0), stat("card_range", 4.0))
 		p.shared_hit = volley_hit
+		p.pierce = 1 if pose == "fan" and has_move("pierce") else 0
 		var mi := LevelBuilder.box_mesh(Vector3(0.14, 0.02, 0.2), Vector3.ZERO, Color("#f2efe6"))
 		p.add_visual(mi)
 		level.add_child(p)
@@ -453,6 +454,8 @@ func _fire_spark(d: Vector3) -> bool:
 	p.global_position = from
 	p.reset_physics_interpolation()
 	last_spark = p
+	if has_move("chain"):
+		p.spent.connect(func(at: Vector3) -> void: _leap(at, p.last_hit, info.damage))
 	spell_cast.emit("spark")
 	_play_pose("cast", 0.45)
 	Audio.sfx("spell_spark")
@@ -477,3 +480,39 @@ func _play_pose(pose: String, time: float) -> void:
 		hero.figure.play_over("cast", time)
 	else:
 		hero.figure.play_move(str(THROWS.get(pose, "flick")), time, 0.3)
+
+
+const LEAP_REACH := 6.0
+const LEAP_PART := 0.6
+const SOUL_FOCUS := 15.0
+
+
+## The skill "Storm caller": a spark that landed on an enemy goes on to the nearest other one.
+func _leap(at: Vector3, hit: Node, damage: int) -> void:
+	if not hit is Enemy:
+		return
+	for e in foes_near(at, LEAP_REACH):
+		if e == hit:
+			continue
+		var level := hero.get_parent()
+		var info := HitInfo.new()
+		info.team = "hero"
+		info.source = "spell"
+		info.element = "spark"
+		info.damage = maxi(1, roundi(damage * LEAP_PART))
+		info.stagger = 8
+		var to := e.lock_point() - at
+		var p := _projectile("Leap", info, to.normalized(), 22.0, LEAP_REACH + 1.0)
+		p.shared_hit = {hit: true}
+		p.add_visual(LevelBuilder.box_mesh(Vector3(0.12, 0.12, 0.34), Vector3.ZERO, Color("#ffd166")))
+		level.add_child(p)
+		p.global_position = at
+		p.reset_physics_interpolation()
+		Audio.sfx("spell_spark", 1.35)
+		return
+
+
+## The skill "Old soul".
+func on_kill(_e: Enemy) -> void:
+	if has_move("soul") and hero.vitals.focus != null:
+		hero.vitals.focus.value = minf(hero.vitals.focus.max_value, hero.vitals.focus.value + SOUL_FOCUS)

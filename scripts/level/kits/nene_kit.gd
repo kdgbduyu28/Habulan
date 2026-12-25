@@ -285,6 +285,10 @@ func _fire(dir: Vector3) -> bool:
 	info.sound = "spell_spark" if kind == "spark" else ""
 	info.damage = out_damage(roundi(stat(kind + "_damage", 8.0 if kind == "pebble" else 2.0)))
 	info.stagger = roundi(stat(kind + "_stagger", 0.0))
+	if has_move("dodge_shot") and Engine.get_physics_frames() - _dodged_at < int(DODGE_SHOT_TIME * Engine.physics_ticks_per_second):
+		_dodged_at = -100000
+		info.damage = roundi(info.damage * DODGE_SHOT_MULT)
+		info.weight = 1
 	if kind == "resin":
 		info.slow = stat("resin_slow", 0.4)
 		info.slow_time = stat("resin_time", 3.0)
@@ -296,6 +300,10 @@ func _fire(dir: Vector3) -> bool:
 	p.speed = stat("shot_speed", 30.0)
 	p.max_range = stat("shot_range", 16.0)
 	p.radius = 0.15
+	if kind == "pebble" and has_move("pierce"):
+		p.pierce = 1
+	if kind == "spark" and has_move("spark_burst"):
+		p.spent.connect(func(at: Vector3) -> void: _burst(at, p.last_hit, info.damage))
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.08
@@ -349,3 +357,27 @@ func _stop_whirl() -> void:
 		_whirl = null
 	if hero != null and hero.figure != null and is_instance_valid(hero.figure):
 		hero.figure.rotation.y = 0.0
+
+
+## The skill "Wind runner": how long after a dodge the strong shot waits, and how strong it is.
+const DODGE_SHOT_TIME := 1.5
+const DODGE_SHOT_MULT := 1.6
+const BURST_REACH := 2.5
+var _dodged_at := -100000
+
+
+func dodge() -> bool:
+	if not super.dodge():
+		return false
+	_dodged_at = Engine.get_physics_frames()
+	return true
+
+
+## The skill "Firecracker": a spark shot goes off where it lands. `hit` has had the shot itself.
+func _burst(at: Vector3, hit: Node, damage: int) -> void:
+	for e in foes_near(at, BURST_REACH):
+		if e != hit:
+			side_hit(e, at, damage, 12, 3.0, "spark")
+	var lv := hero.get_tree().get_first_node_in_group("level") as Level
+	if lv != null:
+		lv.sparks(at, Feedback.GOLD)

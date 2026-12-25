@@ -132,6 +132,8 @@ func _physics_process(delta: float) -> void:
 		if _fire_in < 0.0:
 			_hitbox.fire(_fire_info, _fire_len)
 			_fire_in = -1.0
+			if _last_move.begins_with("heavy") and has_move("quake"):
+				_quake(_fire_info)
 	if _busy_t > 0.0:
 		_busy_t = maxf(0.0, _busy_t - delta)
 		if _busy_t <= 0.0:
@@ -251,6 +253,32 @@ func heavy() -> void:
 			"heavy" if _heavies % 2 == 1 else "heavy_spin", true, 2)
 
 
+## How far the ground breaker and the payback reach.
+const MOVE_REACH := 3.0
+const QUAKE_PART := 0.5
+
+
+## The skill "Ground breaker": half the heavy's damage to everyone near whom the stick itself misses
+## (those straight ahead and close get the stick).
+func _quake(blow: HitInfo) -> void:
+	var at := hero.global_position + Vector3.UP * 0.8
+	for e in foes_near(at, MOVE_REACH):
+		var d := e.global_position - hero.global_position
+		d.y = 0.0
+		if d.length() < 1.9 and _forward().angle_to(d) < 0.9:
+			continue
+		side_hit(e, at, roundi(blow.damage * QUAKE_PART), 25, 4.0)
+	_ripple(26)
+
+
+func _ripple(count: int) -> void:
+	var lv := hero.get_tree().get_first_node_in_group("level") as Level
+	if lv != null:
+		lv.dust(hero.global_position + Vector3.UP * 0.1, count, 2.6)
+		lv.shake(Feedback.HURT_SHAKE * 0.5)
+	Audio.sfx("slam", 1.3)
+
+
 ## `is_heavy` tags the hit for puzzles (heavy and counter hits break cracked walls).
 func _start_move(dmg: int, stagger: int, time: float, pose: String, is_heavy := false, weight := 0) -> void:
 	_busy_t = time
@@ -308,6 +336,11 @@ func on_hit(info: HitInfo) -> String:
 	var res := CombatRules.resolve_block(is_guarding(), _guard_age, _forward(), from_dir, info.unblockable)
 	if res == "timed":
 		_counter_t = stat("counter_window", CombatRules.COUNTER_WINDOW)
+		if has_move("payback"):
+			var at := hero.global_position + Vector3.UP * 0.8
+			for e in foes_near(at, MOVE_REACH):
+				side_hit(e, at, out_damage(8), 40, 9.0)
+			_ripple(18)
 		return "timed"
 	if res == "block":
 		if hero.vitals.spend(stat("block_cost", CombatRules.BLOCK_STAMINA)):

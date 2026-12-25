@@ -292,6 +292,10 @@ func drop_carried() -> void:
 		c.call("drop")
 
 
+## "The last wall" has been used since the hero last came back.
+var _stood := false
+
+
 ## Applies damage. `info` is the Task 8 HitInfo (or null). When a kit exists its on_hit(info)
 ## decides: "none" lets the damage through; "block" and "timed" absorb it.
 func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) -> void:
@@ -325,7 +329,16 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 			Audio.sfx("block")
 			return
 	drop_carried()
+	var had := vitals.quarters
 	var taken := vitals.damage(quarters)
+	if vitals.is_dead() and not _stood and kit != null and kit.has_move("last_stand"):
+		_stood = true  # the skill "The last wall"
+		vitals.quarters = 1
+		taken = had - 1
+		Audio.sfx("timed_ring")
+		var wall := _level()
+		if wall != null:
+			wall.sparks(global_position + Vector3.UP * 0.9, Feedback.GOLD)
 	hurt_by = info as HitInfo
 	if hurt_by != null:
 		hurt_by_what = ""
@@ -369,6 +382,7 @@ func take_hit(info: HitInfo) -> void:
 func revive(pos: Vector3) -> void:
 	_kill_tween()
 	_iframes = 0.0
+	_stood = false
 	vitals.refill()
 	global_position = pos
 	last_ground_y = pos.y

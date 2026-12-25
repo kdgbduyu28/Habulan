@@ -22,6 +22,11 @@ var hits_world := true
 ## each owner this shot hits is added, so a target takes at most one shot per volley.
 var shared_hit: Dictionary = {}
 
+## How many enemies it goes through before one stops it.
+var pierce := 0
+## Whom the last hit landed on (null for a wall or the end of its range).
+var last_hit: Node = null
+
 var _travelled := 0.0
 var _done := false
 var _shape := SphereShape3D.new()
@@ -96,9 +101,15 @@ func _sweep(from: Vector3, to: Vector3, d: Vector3) -> bool:
 			var i_hit := info.duplicate_info()
 			i_hit.from_pos = at
 			i_hit.knock = d * 3.0
+			var who := hb.owner_node
+			if pierce > 0:
+				pierce -= 1
+				who.take_hit(i_hit)
+				Feedback.hero_hit(who, i_hit, at)
+				continue
 			global_position = at
 			_done = true
-			var who := hb.owner_node
+			last_hit = who
 			who.take_hit(i_hit)
 			Feedback.hero_hit(who, i_hit, at)
 			_finish(at)

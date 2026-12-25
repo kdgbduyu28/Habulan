@@ -4,19 +4,19 @@
       {"id": "totoy_firm_grip", "name": "Firm grip", "text": "Light strikes and the sweep hit 10% harder.", "cost": 1, "effect": {"mul": {"light_damage": 1.1, "sweep_damage": 1.1}}},
       {"id": "totoy_quick_wrist", "name": "Quick wrist", "text": "Light strikes come 10% faster.", "cost": 2, "effect": {"mul": {"light_time": 0.9}}},
       {"id": "totoy_full_swing", "name": "Full swing", "text": "The overhead heavy hits 20% harder and staggers 20% more.", "cost": 3, "effect": {"mul": {"heavy_damage": 1.2, "heavy_stagger": 1.2}}},
-      {"id": "totoy_arnis_master", "name": "Arnis master", "text": "Every strike hits 15% harder; the heavy costs 5 less stamina.", "cost": 4, "effect": {"mul": {"light_damage": 1.15, "sweep_damage": 1.15, "heavy_damage": 1.15}, "add": {"heavy_cost": -5}}}
+      {"id": "totoy_arnis_master", "name": "Ground breaker", "text": "Heavy blows shake the ground: every enemy within 3 m is hit too. Strikes hit 10% harder.", "cost": 4, "effect": {"mul": {"light_damage": 1.1, "sweep_damage": 1.1, "heavy_damage": 1.1}, "add": {"move_quake": 1}}, "new_move": true}
     ]},
     {"id": "lid", "name": "Kaldero lid", "text": "The lid: blocking, counters and throws", "skills": [
       {"id": "totoy_steady_arm", "name": "Steady arm", "text": "Blocking costs 3 less stamina.", "cost": 1, "effect": {"add": {"block_cost": -3}}},
       {"id": "totoy_sharp_eye", "name": "Sharp eye", "text": "The time to answer a perfect block is 0.3 s longer.", "cost": 2, "effect": {"add": {"counter_window": 0.3}}},
       {"id": "totoy_strong_throw", "name": "Strong throw", "text": "The thrown lid hits 30% harder and flies 2 m farther.", "cost": 3, "effect": {"mul": {"lid_damage": 1.3}, "add": {"lid_range": 2}}},
-      {"id": "totoy_payback", "name": "Payback", "text": "The counter and the lid bash hit 40% harder.", "cost": 4, "effect": {"mul": {"counter_damage": 1.4, "bash_damage": 1.4}}}
+      {"id": "totoy_payback", "name": "Payback", "text": "A perfect block throws back everyone within 3 m. The counter hits 25% harder.", "cost": 4, "effect": {"mul": {"counter_damage": 1.25}, "add": {"move_payback": 1}}, "new_move": true}
     ]},
     {"id": "heart", "name": "Bantay", "text": "Standing firm: health and stamina", "skills": [
       {"id": "totoy_deep_breath", "name": "Deep breath", "text": "+15 stamina.", "cost": 1, "effect": {"add": {"stamina_max": 15}}},
       {"id": "totoy_thick_skin", "name": "Thick skin", "text": "Take 8% less damage.", "cost": 2, "effect": {"mul": {"damage_taken": 0.92}}},
       {"id": "totoy_big_heart", "name": "Big heart", "text": "+1 heart.", "cost": 3, "effect": {"add": {"max_quarters": 4}}},
-      {"id": "totoy_last_wall", "name": "The last wall", "text": "Take 10% less damage; +1 heart.", "cost": 4, "effect": {"mul": {"damage_taken": 0.9}, "add": {"max_quarters": 4}}}
+      {"id": "totoy_last_wall", "name": "The last wall", "text": "Once per try, a blow that would fell Totoy leaves him standing. +1 heart.", "cost": 4, "effect": {"add": {"max_quarters": 4, "move_last_stand": 1}}, "new_move": true}
     ]}
   ],
   "nene": [
@@ -24,19 +24,19 @@
       {"id": "nene_sure_aim", "name": "Sure aim", "text": "Pebbles hit 10% harder.", "cost": 1, "effect": {"mul": {"pebble_damage": 1.1}}},
       {"id": "nene_fast_hands", "name": "Fast hands", "text": "Reload between shots 10% faster.", "cost": 2, "effect": {"mul": {"shot_cooldown": 0.9}}},
       {"id": "nene_long_shot", "name": "Long shot", "text": "Shots reach 3 m farther and fly 10% faster.", "cost": 3, "effect": {"mul": {"shot_speed": 1.1}, "add": {"shot_range": 3}}},
-      {"id": "nene_sharpshooter", "name": "Sharpshooter", "text": "Pebbles hit 20% harder and stagger 50% more.", "cost": 4, "effect": {"mul": {"pebble_damage": 1.2, "pebble_stagger": 1.5}}}
+      {"id": "nene_sharpshooter", "name": "Clean through", "text": "Pebbles go through the first enemy and hit the next. They hit 15% harder.", "cost": 4, "effect": {"mul": {"pebble_damage": 1.15}, "add": {"move_pierce": 1}}, "new_move": true}
     ]},
     {"id": "tricks", "name": "Trick shots", "text": "Seeds, resin and sparks", "skills": [
       {"id": "nene_sticky_resin", "name": "Sticky resin", "text": "Resin holds 25% longer.", "cost": 1, "effect": {"mul": {"resin_time": 1.25}}},
       {"id": "nene_hot_sparks", "name": "Hot sparks", "text": "Sparks hit 25% harder.", "cost": 2, "effect": {"mul": {"spark_damage": 1.25}}},
       {"id": "nene_bitter_seeds", "name": "Bitter seeds", "text": "Seeds and resin hit 50% harder.", "cost": 3, "effect": {"mul": {"seed_damage": 1.5, "resin_damage": 1.5}}},
-      {"id": "nene_trickster", "name": "Trickster", "text": "Sparks hit 30% harder; resin holds 25% longer.", "cost": 4, "effect": {"mul": {"spark_damage": 1.3, "resin_time": 1.25}}}
+      {"id": "nene_trickster", "name": "Firecracker", "text": "Spark shots burst where they land and hurt every enemy within 2.5 m.", "cost": 4, "effect": {"add": {"move_spark_burst": 1}}, "new_move": true}
     ]},
     {"id": "feet", "name": "Light feet", "text": "Staying out of reach", "skills": [
       {"id": "nene_easy_roll", "name": "Easy roll", "text": "Dodging costs 3 less stamina.", "cost": 1, "effect": {"add": {"dodge_cost": -3}}},
       {"id": "nene_deep_breath", "name": "Deep breath", "text": "+15 stamina.", "cost": 2, "effect": {"add": {"stamina_max": 15}}},
       {"id": "nene_back_off", "name": "Back off", "text": "The spin hits 30% harder and pushes 30% farther.", "cost": 3, "effect": {"mul": {"spin_damage": 1.3, "spin_knock": 1.3}}},
-      {"id": "nene_wind_runner", "name": "Wind runner", "text": "Dodges go 10% farther; +1 heart.", "cost": 4, "effect": {"mul": {"dodge_mult": 1.1}, "add": {"max_quarters": 4}}}
+      {"id": "nene_wind_runner", "name": "Wind runner", "text": "The first shot within 1.5 s of a dodge hits 60% harder. +1 heart.", "cost": 4, "effect": {"add": {"max_quarters": 4, "move_dodge_shot": 1}}, "new_move": true}
     ]}
   ],
   "teks": [
@@ -44,19 +44,19 @@
       {"id": "teks_crisp_cards", "name": "Crisp cards", "text": "Cards hit 10% harder.", "cost": 1, "effect": {"mul": {"card_damage": 1.1}}},
       {"id": "teks_quick_flick", "name": "Quick flick", "text": "Cards come 10% faster.", "cost": 2, "effect": {"mul": {"card_time": 0.9}}},
       {"id": "teks_long_flick", "name": "Long flick", "text": "Cards fly 1.5 m farther.", "cost": 3, "effect": {"add": {"card_range": 1.5}}},
-      {"id": "teks_full_deck", "name": "Full deck", "text": "The heavy fan throws 2 more cards.", "cost": 4, "effect": {"add": {"fan_count": 2}}}
+      {"id": "teks_full_deck", "name": "Full deck", "text": "The heavy fan throws 2 more cards, and they go through the first enemy.", "cost": 4, "effect": {"add": {"fan_count": 2, "move_pierce": 1}}, "new_move": true}
     ]},
     {"id": "spells", "name": "Spells", "text": "Spark, gust and ward", "skills": [
       {"id": "teks_bright_spark", "name": "Bright spark", "text": "The spark hits 20% harder.", "cost": 1, "effect": {"mul": {"spark_damage": 1.2}}},
       {"id": "teks_strong_gust", "name": "Strong gust", "text": "The gust reaches 1 m farther and pushes 25% harder.", "cost": 2, "effect": {"mul": {"gust_knock": 1.25}, "add": {"gust_range": 1}}},
       {"id": "teks_light_hand", "name": "Light hand", "text": "Every spell costs 10% less focus.", "cost": 3, "effect": {"mul": {"spell_cost": 0.9}}},
-      {"id": "teks_storm_caller", "name": "Storm caller", "text": "The spark hits 30% harder and flies 4 m farther.", "cost": 4, "effect": {"mul": {"spark_damage": 1.3}, "add": {"spark_range": 4}}}
+      {"id": "teks_storm_caller", "name": "Storm caller", "text": "The spark leaps on to the nearest other enemy within 6 m. It flies 4 m farther.", "cost": 4, "effect": {"add": {"spark_range": 4, "move_chain": 1}}, "new_move": true}
     ]},
     {"id": "spirit", "name": "Spirit", "text": "Focus, sight and staying up", "skills": [
       {"id": "teks_clear_mind", "name": "Clear mind", "text": "+15 max focus.", "cost": 1, "effect": {"add": {"focus_max": 15}}},
       {"id": "teks_wide_sight", "name": "Wide sight", "text": "Reveal reaches 2 m farther and lasts 3 s longer.", "cost": 2, "effect": {"add": {"reveal_radius": 2, "reveal_time": 3}}},
       {"id": "teks_firm_ward", "name": "Firm ward", "text": "The ward lasts 1 s longer and costs 5 less focus.", "cost": 3, "effect": {"add": {"ward_time": 1, "ward_cost": -5}}},
-      {"id": "teks_old_soul", "name": "Old soul", "text": "+1 heart; +15 max focus.", "cost": 4, "effect": {"add": {"max_quarters": 4, "focus_max": 15}}}
+      {"id": "teks_old_soul", "name": "Old soul", "text": "Every enemy beaten gives back 15 focus. +1 heart.", "cost": 4, "effect": {"add": {"max_quarters": 4, "move_soul": 1}}, "new_move": true}
     ]}
   ]
 }

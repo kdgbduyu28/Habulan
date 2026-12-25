@@ -135,6 +135,8 @@ func _card(s: Dictionary, why: String) -> Control:
 	var v := UiKit.vbox(4)
 	p.add_child(v)
 	v.add_child(UiKit.label(str(s.name), 21, UiKit.MUTED if why.begins_with("Learn ") else UiKit.TEXT))
+	if bool(s.get("new_move", false)):
+		v.add_child(MenuKit.chip("star", "New move", 16, UiKit.ACCENT))
 	v.add_child(UiKit.body(str(s.text), 16, UiKit.MUTED))
 	if had:
 		v.add_child(MenuKit.chip("check", "Learned", 18, UiKit.OK))

@@ -52,7 +52,9 @@ static func build(save: SaveGame, id: String) -> Loadout:
 			ks[k] = float(ks[k]) * m
 	var add: Dictionary = up.add
 	for k in add:
-		if ks.has(k):
+		if str(k).begins_with("move_"):
+			ks[k] = float(add[k])  # a new move: the kits and Hero ask for it by name
+		elif ks.has(k):
 			ks[k] = maxf(0.0, float(ks[k]) + float(add[k]))
 	var charms := Charms.effects_for(save, id)
 	lo.max_quarters = save.profile.max_quarters + int((charms.add as Dictionary).get("max_quarters", 0)) \

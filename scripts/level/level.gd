@@ -872,6 +872,8 @@ func _on_enemy_died(e: Enemy) -> void:
 		return
 	var def := Db.enemy(e.kind)
 	result.add_kill(e.kind, int(def.get("xp", 1)))
+	if hero != null and hero.kit != null:
+		hero.kit.on_kill(e)
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(e.global_position))
 	if LayoutValidator.is_boss(e.kind):
 		release_boss_rewards()

@@ -39,10 +39,12 @@ func _initialize() -> void:
 		var panel = lobby.call(p[1])
 		await _wait(12)
 		if p[0] == "skills" and through > 0:
-			game.save.profile.level = 9
-			for id in ["totoy_firm_grip", "totoy_quick_wrist", "totoy_deep_breath"]:
+			game.save.profile.level = 14
+			for id in ["totoy_firm_grip", "totoy_quick_wrist", "totoy_full_swing", "totoy_arnis_master", "totoy_deep_breath"]:
 				panel.learn(id)
 			await _wait(6)
+			panel._body.get_parent().scroll_vertical = 400
+			await _wait(4)
 		await _shot(p[0])
 		if p[0] == "journal":
 			for tab in ["Bestiary", "Folklore"]:
