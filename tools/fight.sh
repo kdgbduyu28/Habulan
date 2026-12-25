@@ -10,7 +10,7 @@ GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 if [[ "${1:-}" == "--one" ]]; then
   "$GODOT" --headless --fixed-fps 60 --quit-after 60000 --path "$ROOT" -s res://tools/dev/fight_bot.gd \
     -- --test-save "--level=${2%:*}" "--hero=${2#*:}" ${FIGHT_ARGS:-} 2>&1 |
-    grep -E "FIGHT|^LEVEL|^   hit|SCRIPT ERROR|fight_bot.gd:|bot_pad.gd:|Parse Error"
+    grep -E "FIGHT|^LEVEL|^   hit|^   fell|SCRIPT ERROR|fight_bot.gd:|bot_pad.gd:|Parse Error"
   exit 0
 fi
 fights=("$@")

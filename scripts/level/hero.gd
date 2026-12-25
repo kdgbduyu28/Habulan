@@ -434,6 +434,8 @@ func _physics_process(delta: float) -> void:
 				_enter(State.IDLE)
 		State.DODGE:
 			var v := DODGE_SPEED * loadout.dodge_mult * HeroMotion.dodge_curve(1.0 - _state_t / DODGE_TIME)
+			if is_on_floor() and _deadly_drop(_dodge_dir):
+				v = 0.0
 			velocity.x = _dodge_dir.x * v
 			velocity.z = _dodge_dir.z * v
 			_fall_only(delta, -1.0)
@@ -766,6 +768,18 @@ func _safe_ahead(dir: Vector3) -> bool:
 		if n is Node3D and (n as Node3D).global_position.distance_to(at) < 0.7:
 			return false
 	return true
+
+
+## A step along `dir` would go into water or the void: a roll stops there. Lower ground is fine.
+func _deadly_drop(dir: Vector3) -> bool:
+	var at := global_position + dir * (RADIUS + 0.3)
+	var hit := _ray(at + Vector3.UP * 0.9, at + Vector3.DOWN * 12.0)
+	if hit.is_empty():
+		return true
+	if layout == null or (hit.position as Vector3).y > global_position.y - 0.6:
+		return false
+	var cell := layout.cell_at(floori(at.x / layout.cell), floori(at.z / layout.cell))
+	return str(cell.get("piece", "")) == "water"
 
 
 func _take_off() -> void:

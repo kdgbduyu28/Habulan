@@ -24,6 +24,9 @@ var pad = null
 var hurts := {}
 var taken := 0
 var falls := 0
+var ground_doing := 0
+var ground_speed := 0.0
+var was_at := Vector3.ZERO  # the last ground under the hero
 var home := Vector3.ZERO
 var phased := false
 var mark := 0.0
@@ -97,8 +100,8 @@ func _on_hurt(quarters: int) -> void:
 			var a = by.attacker
 			who = "%s (%s %.2f s, %.1f m, %s, %s swing)" % [_kind(a), a.state(), a._state_time, _flat(hero.global_position - a.global_position).length(),
 					"his target" if a == boss else "a helper", "second" if a._fast_windup else "first"]
-		print("   hit by ", who, ": %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time,
-				_flat(hero.global_position - boss.global_position).length(), load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
+		print("   hit by ", who, ": %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time if boss != null and is_instance_valid(boss) else 0.0,
+				_flat(hero.global_position - boss.global_position).length() if boss != null and is_instance_valid(boss) else 0.0, load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
 
 
 ## The boss, or an ordinary level's toughest enemy (its guardian first).
@@ -146,6 +149,14 @@ func _fight(n: int) -> bool:
 			lvl.dialogue_box.skip()
 		if hero.vitals.quarters < hearts and taken == hits:
 			falls += 1
+			if brawl:
+				by_kind["falling"] = int(by_kind.get("falling", 0)) + hearts - hero.vitals.quarters
+			if OS.get_cmdline_user_args().has("--trace"):
+				print("   fell from ", was_at.snapped(Vector3.ONE * 0.5), " while ", load("res://scripts/level/hero.gd").State.keys()[ground_doing], " at %.1f m/s" % ground_speed)
+		if hero.is_on_floor():
+			was_at = hero.global_position
+			ground_doing = hero.state
+			ground_speed = _flat(hero.velocity).length()
 		hearts = hero.vitals.quarters
 		hits = taken
 		if brawl and boss != null and is_instance_valid(boss) and (not boss.is_alive() or t - mark > 25.0):

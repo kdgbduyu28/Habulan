@@ -114,6 +114,38 @@ func test_swing_step_stops_at_an_edge() -> void:
 	assert_false(hero._safe_ahead(hero._facing_dir()), "nothing underfoot")
 
 
+## A 6 x 6 m slab high over nothing, with the hero on it 1 m from the edge they roll at.
+func _roll_off_slab(below: float) -> void:
+	for part in [[Vector3(200, 40, 200), 6.0], [Vector3(206, 40 - below, 200), 6.0]]:
+		if part[0].x > 200.0 and below <= 0.0:
+			continue
+		var b := StaticBody3D.new()
+		var c := CollisionShape3D.new()
+		var s := BoxShape3D.new()
+		s.size = Vector3(part[1], 1, part[1])
+		c.shape = s
+		b.add_child(c)
+		level.add_child(b)
+		b.global_position = part[0] - Vector3(0, 0.5, 0)
+	hero.global_position = Vector3(202, 40.05, 200)
+	await wait_physics_frames(4)
+	assert_true(hero.is_on_floor())
+	hero.begin_dodge(Vector3.RIGHT)
+	await wait_physics_frames(24)
+
+
+func test_a_roll_stops_at_a_deadly_edge() -> void:
+	await _roll_off_slab(0.0)
+	assert_almost_eq(hero.global_position.y, 40.0, 0.2)
+	assert_gt(hero.global_position.x, 202.2, "it goes as far as it can")
+	assert_lt(hero.global_position.x, 203.2)
+
+
+func test_a_roll_still_goes_down_to_lower_ground() -> void:
+	await _roll_off_slab(2.0)
+	assert_gt(hero.global_position.x, 203.4)
+
+
 func test_death_and_respawn_settle_the_body() -> void:
 	hero.kit.light()
 	hero.figure.squash(0.3)
