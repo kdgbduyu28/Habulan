@@ -325,6 +325,14 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		var d := _flat(at - e.global_position)
 		if str(e.state()) == "attack" and d.length() < (5.5 if e.elite else 4.5):  # still swinging: stay out of it
 			return d.normalized()
+		if str(e.state()) == "dive" and d.length() < 5.0 and e._state_time < 0.7:  # out of its line
+			var line := _flat(e.velocity)
+			if line.length() > 1.0 and d.dot(line) > 0.0:
+				line = line.normalized()
+				var off_line: Vector3 = d - line * d.dot(line)
+				if off_line.length() < 1.6:
+					dodge = d.length() < 3.2
+					return off_line.normalized() if off_line.length() > 0.1 else line.cross(Vector3.UP) * side
 		if str(e.state()) == "windup":
 			var t: float = e._state_time
 			if d.length() < (5.5 if e.elite else 4.0) and t > REACT:
