@@ -119,8 +119,20 @@ func next_attack() -> String:
 	return HariBrain.attack_at(phase, _attacks, living_guards())
 
 
+## The hero stands outside the court: nothing touches him, and he goes back to the middle to wait.
+func hero_outside() -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	var out := target.global_position - home
+	out.y = 0.0
+	return out.length() > arena_radius + 1.0
+
+
 func take_hit(info: HitInfo) -> void:
 	if not _alive or info == null:
+		return
+	if hero_outside():  # no sniping from the corridor
+		Audio.sfx_at("shield", global_position, 0.7)
 		return
 	var stop := HariBrain.interrupts(_state, info.source, info.element)
 	var veiled := is_veiled()
@@ -448,7 +460,7 @@ func _move(delta: float) -> void:
 			out.y = 0.0
 			var back := home - global_position
 			back.y = 0.0
-			if out.length() > arena_radius + 2.0:  # the hero has left the court: he waits in the middle
+			if hero_outside():  # the hero has left the court: he waits in the middle
 				_face_dir(back if back.length() > 1.0 else out)
 				if back.length() > 1.0:
 					flat = _forward() * float(_def.get("speed", 3.4))

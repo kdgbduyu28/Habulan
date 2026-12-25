@@ -43,7 +43,8 @@ func _initialize() -> void:
 			for id in ["totoy_firm_grip", "totoy_quick_wrist", "totoy_full_swing", "totoy_arnis_master", "totoy_deep_breath"]:
 				panel.learn(id)
 			await _wait(6)
-			panel._body.get_parent().scroll_vertical = 400
+			for sc in panel.find_children("*", "ScrollContainer", true, false):
+				sc.scroll_vertical = 400
 			await _wait(4)
 		await _shot(p[0])
 		if p[0] == "journal":

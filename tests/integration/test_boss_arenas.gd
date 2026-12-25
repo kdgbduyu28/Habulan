@@ -76,3 +76,21 @@ func test_the_kings_slam_knocks_his_soldiers_over() -> void:
 	k._slam()
 	for s in k.soldiers:
 		assert_eq((s as Enemy).state(), "stagger")
+
+
+func test_hari_cannot_be_shot_from_the_corridor() -> void:
+	var level := _open("6-B")
+	level.hero.invulnerable = true
+	var h := _boss(level) as Hari
+	await wait_physics_frames(3)
+	var blow := HitInfo.new()
+	blow.team = "hero"
+	blow.source = "shot"
+	blow.damage = 20
+	level.hero.global_position = h.home + Vector3(0, 0.1, h.arena_radius + 2.0)
+	var full := h.hp
+	h.take_hit(blow)
+	assert_eq(h.hp, full)
+	level.hero.global_position = h.home + Vector3(0, 0.1, h.arena_radius - 2.0)
+	h.take_hit(blow)
+	assert_lt(h.hp, full)

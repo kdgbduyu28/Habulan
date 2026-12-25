@@ -13,7 +13,7 @@ const REACT := 0.27
 const TRIES := 3
 const STEP := 1.0 / 60.0
 ## Where the floor turns bad without going away: how far from the middle to stay.
-const LIMIT := {"2-B": 6.6, "5-B": 6.4}
+const LIMIT := {"2-B": 6.6, "5-B": 6.4, "6-B": 14.0}
 const LONGEST := 240.0
 const REACH := {"totoy": 1.7, "nene": 7.0, "teks": 2.9}
 
@@ -54,6 +54,10 @@ func _go() -> void:
 		for e in (w.levels if w is Dictionary and w.has("levels") else []):
 			if e.id == game.level_id:
 				game.save.profile.level = int(e.recommended)
+	if OS.get_cmdline_user_args().has("--skills"):  # every skill learned, to try the new moves
+		for b in Db.skills()[game.selected_hero]:
+			for sk in b.skills:
+				game.save.skills.get_or_add(game.selected_hero, {})[sk.id] = true
 	for id in Db.dialogue():
 		game.save.seen[id] = true
 	lvl = load("res://scenes/level.tscn").instantiate()

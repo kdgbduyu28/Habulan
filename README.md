@@ -24,7 +24,7 @@ There are no ads, timers or purchases, and the game needs no account. Progress i
 - **Six worlds of six levels**: four outdoor levels, a dungeon and a boss. Each world has its own way of moving: bounce
   caps, wind, roots, water.
 - **Bosses are people from the stories.** They are fought, then listened to.
-- **Skills**: every level gives each hero a point for their own tree (three branches of four skills); a reset is free and gives
+- **Skills**: every level gives each hero a point for their own tree (three branches of four skills, each ending in a new move); a reset is free and gives
   every point back.
 - **Back at camp**: Ermitanyo's journal (quests, bestiary, folklore pages), Misteryosong Tao's cart (upgrades, charms,
   supplies) and the world map.
