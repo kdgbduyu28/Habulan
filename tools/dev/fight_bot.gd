@@ -249,8 +249,10 @@ func _fight(n: int) -> bool:
 			hero.global_position = home + from.normalized() * minf(from.length(), minf(limit, 8.0)) + Vector3.UP * 0.2
 			hero.last_safe = hero.global_position
 			hero.velocity = Vector3.ZERO
+		if brawl and not lvl.cleared and not boss.is_alive():
+			continue  # counted at the top of the loop
 		if not boss.is_alive() or lvl.cleared:
-			return _say(n, "WON", t, states)
+			return _say_brawl("cleared", t) if brawl else _say(n, "WON", t, states)
 		if lvl.result.deaths > deaths:
 			var left := int(100.0 * boss.hp / boss.max_hp)
 			if not brawl:
@@ -589,5 +591,5 @@ func _kind(e) -> String:
 
 func _say_brawl(what: String, t: float) -> bool:
 	print("LEVEL %s %s: %s, %d s, %d beaten, %d falls %s, quarters lost %s, no way through %s" % [lvl.layout.id, lvl.hero.hero_id, what, int(t),
-			beaten, lvl.result.deaths, fell_to, by_kind, stuck])
+			beaten, lvl.result.deaths if lvl.result != null else 0, fell_to, by_kind, stuck])
 	return true

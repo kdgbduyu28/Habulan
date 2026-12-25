@@ -459,9 +459,11 @@ static func flash_white(n: Node) -> void:
 			if is_instance_valid(g2) and g2.material_overlay == white:
 				g2.material_overlay = null
 	# Cleared once a frame has been drawn; the timer covers headless runs that draw nothing.
-	RenderingServer.frame_post_draw.connect(clear, CONNECT_ONE_SHOT)
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.frame_post_draw.connect(clear, CONNECT_ONE_SHOT)
 	# The timer also unhooks the draw callback: in headless runs no frame is drawn, and a
-	# callback left on the RenderingServer holds the material until it shuts down (crash at exit).
+	# callback left on the RenderingServer holds the material until it shuts down (crash at exit), so
+	# those never hook it.
 	var fallback := func() -> void:
 		clear.call()
 		if RenderingServer.frame_post_draw.is_connected(clear):
