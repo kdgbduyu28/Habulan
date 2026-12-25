@@ -1,0 +1,289 @@
+extends SceneTree
+## Fights a boss with the buttons a player has, to find fights that can't be won, drag on, or hit
+## someone who does the right thing. It sees a warning after REACT seconds, learns how long each one
+## lasts, backs off from swings,
+## leaves lanes and marked circles, rolls through rings, stands in a wave's gap, and attacks the
+## rest of the time. It has the recommended level, no upgrades, charms or potions, and knows none of
+## the heroes' special answers, so a careful person should do better.
+##   tools/fight.sh                 every boss with every hero, or: tools/fight.sh 3-B:nene
+## Prints a line per try: won or lost, seconds, hits taken and what landed them.
+
+const REACT := 0.27
+const TRIES := 3
+const STEP := 1.0 / 60.0
+## How far from the middle of each arena the floor can be trusted.
+const LIMIT := {"1-B": 7.0, "2-B": 6.6, "3-B": 9.0, "4-B": 8.5, "5-B": 6.4, "6-B": 10.5}
+const LONGEST := 240.0
+const REACH := {"totoy": 1.7, "nene": 7.0, "teks": 2.9}
+
+var lvl = null
+var boss = null
+var pad = null
+var hurts := {}
+var taken := 0
+var falls := 0
+var home := Vector3.ZERO
+var side := 1.0
+var dodge := false
+var soon := 9.0
+var was_doing := 0
+var last_tell := 0.0
+var trail := ""
+var known := {}
+
+
+func _initialize() -> void:
+	call_deferred("_go")
+
+
+func _go() -> void:
+	await process_frame
+	var game := root.get_node("Game")
+	var Db = load("res://scripts/core/db.gd")
+	for w in Db.load_json("res://data/worlds.json").values():
+		for e in (w.levels if w is Dictionary and w.has("levels") else []):
+			if e.id == game.level_id:
+				game.save.profile.level = int(e.recommended)
+	for id in Db.dialogue():
+		game.save.seen[id] = true
+	lvl = load("res://scenes/level.tscn").instantiate()
+	root.add_child(lvl)
+	if lvl.layout == null or lvl.layout.id != game.level_id:
+		lvl.load_level(game.level_id, game.selected_hero)
+	pad = load("res://tools/dev/bot_pad.gd").new()
+	lvl.touch.queue_free()
+	lvl.touch = pad
+	pad.visible = false
+	lvl.add_child(pad)
+	lvl.hero.hurt.connect(_on_hurt)
+	for i in 10:
+		await physics_frame
+	for n in 1 if OS.get_cmdline_user_args().has("--once") else TRIES:
+		if await _fight(n + 1):
+			break
+	quit()
+
+
+func _on_hurt(quarters: int) -> void:
+	taken += 1
+	var what := str(boss.state()) if boss != null and is_instance_valid(boss) else "?"
+	hurts[what] = int(hurts.get(what, 0)) + 1
+	if OS.get_cmdline_user_args().has("--trace"):
+		var hero = lvl.hero
+		print("   hit: %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time,
+				_flat(hero.global_position - boss.global_position).length(), load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
+
+
+func _find_boss():
+	var best = null
+	for e in get_nodes_in_group("enemies"):
+		if best == null or e.max_hp > best.max_hp:
+			best = e
+	return best
+
+
+func _fight(n: int) -> bool:
+	hurts = {}
+	taken = 0
+	falls = 0
+	boss = null
+	var t := 0.0
+	var tell := 0.0
+	var was := ""
+	var next_hit := 0.0
+	var next_dodge := 0.0
+	var hero = lvl.hero
+	var deaths: int = lvl.result.deaths
+	var tells: PackedStringArray = load("res://scripts/ui/windup_arrows.gd").TELLS
+	var more = load("res://scripts/worlds/world_packs.gd").list("tells")
+	var limit: float = LIMIT.get(lvl.layout.id, 8.5)
+	var hearts: int = hero.vitals.quarters
+	var hits := 0
+	var states := {}
+	side = 1.0
+	home = Vector3.ZERO
+	while t < LONGEST:
+		await physics_frame
+		t += STEP
+		paused = false
+		if lvl.dialogue_box != null and is_instance_valid(lvl.dialogue_box):
+			lvl.dialogue_box.skip()
+		if hero.vitals.quarters < hearts and taken == hits:
+			falls += 1
+		hearts = hero.vitals.quarters
+		hits = taken
+		if boss == null or not is_instance_valid(boss):
+			if t > 5.0 and home != Vector3.ZERO:
+				return _say(n, "WON", t, states)
+			boss = _find_boss()
+			if boss == null:
+				continue
+			home = boss.home
+			var from := _flat(hero.global_position - home)
+			hero.global_position = home + from.normalized() * minf(from.length(), limit) + Vector3.UP * 0.2
+			hero.last_safe = hero.global_position
+			hero.velocity = Vector3.ZERO
+		if not boss.is_alive() or lvl.cleared:
+			return _say(n, "WON", t, states)
+		if lvl.result.deaths > deaths:
+			var left := int(100.0 * boss.hp / boss.max_hp)
+			_say(n, "lost, %d%% left" % left, t, states)
+			for i in 260:
+				paused = false
+				await physics_frame
+			return false
+		var st := str(boss.state())
+		states[st] = float(states.get(st, 0.0)) + STEP
+		var warned: bool = tells.has(st) or more.has(st)
+		var strike := st != was and tell > 0.0 and not warned
+		if st != was and tell > 0.0:
+			known[was] = tell  # it learns how long each warning lasts
+		if st != was and warned:
+			side = -side
+			tell = 0.0
+		was = st
+		was_doing = hero.state
+		last_tell = tell if warned else last_tell
+		trail = ("%s %.1f/%d" % [st.left(9), _flat(hero.global_position - boss.global_position).length(), hero.state] + " < " + trail).left(150) if int(t * 60.0) % 9 == 0 else trail
+		tell = tell + STEP if warned else 0.0
+		var goal: Node3D = _target(hero)
+		var to := _flat(goal.global_position - hero.global_position)
+		var dist := to.length()
+		var way := to.normalized() if dist > 0.01 else Vector3.FORWARD
+		lvl.follow_cam.yaw = atan2(-way.x, -way.z)
+		if goal == boss and lvl.lock_on.target == null and int(t * 60.0) % 30 == 0:
+			lvl.lock_on.toggle()
+		elif goal != boss and lvl.lock_on.target != null:
+			lvl.lock_on.release()
+		var reach: float = REACH[hero.hero_id] if goal == boss else minf(1.5, REACH[hero.hero_id])
+		var go := Vector3.ZERO
+		if dist > reach + 0.3:
+			go = way
+		elif dist < reach - 1.5:
+			go = -way
+		dodge = false
+		soon = float(known.get(st, 0.85)) - tell if warned else 9.0
+		var flee := _danger(hero, st, tell, strike)
+		if flee != Vector3.ZERO:
+			go = flee
+		var out := _flat(hero.global_position - home)
+		if out.length() > limit and go.dot(out) > 0.0:
+			go -= out.normalized() * go.dot(out.normalized())
+			go -= out.normalized() * 0.6
+		go = go.normalized() if go.length() > 0.1 else Vector3.ZERO
+		pad.move = _stick(go, hero.cam_yaw)
+		if dodge and t >= next_dodge:
+			pad.tap("dodge")
+			next_dodge = t + 0.6
+		elif flee == Vector3.ZERO and soon > 0.4 and dist < reach + 1.2 and t >= next_hit:
+			pad.tap("attack_light")
+			next_hit = t + 0.34
+	return _say(n, "nobody won, %d%% left" % int(100.0 * boss.hp / boss.max_hp), t, states)
+
+
+## Where to go to get away from what is coming, or ZERO; sets `dodge` when it is time to roll.
+func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
+	var at: Vector3 = hero.global_position
+	var off := _flat(at - boss.global_position)
+	var away := off.normalized() if off.length() > 0.1 else Vector3.BACK
+	for n in boss.get_parent().get_children():
+		if n.is_queued_for_deletion():
+			continue
+		if n.has_method("touches") and "_r" in n:  # a shock ring: roll in through it
+			var d := _flat(n.global_position - at)
+			var gap: float = d.length() - n._r
+			if gap > 0.0 and gap < 1.25 and d.length() < n.reach + 0.4:
+				dodge = true
+				return d.normalized()
+		elif n.has_method("add_visual") and n.team == "enemy":  # a shot
+			var d := _flat(at - n.global_position)
+			var side_on: Vector3 = d - n.dir * d.dot(n.dir)
+			if d.dot(n.dir) > 0.0 and d.length() < 5.0 and side_on.length() < 0.9:
+				dodge = d.length() < 2.0
+				return _flat(n.dir).cross(Vector3.UP).normalized() * (1.0 if side_on.dot(n.dir.cross(Vector3.UP)) >= 0.0 else -1.0)
+	for w in get_nodes_in_group("lake_wave"):
+		var here: Vector3 = w.to_local(at)
+		if here.z > w._crest.position.z + 0.8:
+			continue
+		var best := INF
+		for g in w.gaps:
+			if absf(g - here.x) < absf(best):
+				best = g - here.x
+		if absf(best) > w.GAP * 0.5 - 0.7:
+			dodge = absf(here.z - w._crest.position.z) < 1.3
+			return _flat(w.global_basis.x).normalized() * signf(best)
+	for g in [["falling_branch", 2.3], ["dark_burst", 0.0]]:
+		for n in get_nodes_in_group(g[0]):
+			var d := _flat(at - n.global_position)
+			var wide: float = g[1] if g[1] > 0.0 else n.radius() + 0.6
+			if d.length() < wide and not (n.has_method("has_landed") and n.has_landed()):
+				return d.normalized() if d.length() > 0.2 else away.cross(Vector3.UP) * side
+	if tell > REACT or strike:
+		match st:
+			"wind_charge", "turn", "charge", "wind_dash", "dash":
+				var lane: Vector3 = boss._lane_dir
+				var from: Vector3 = off - lane * off.dot(lane)
+				dodge = (strike or soon < 0.05) and from.length() < 1.6
+				if from.length() < 1.55:
+					return from.normalized() if from.length() > 0.1 else lane.cross(Vector3.UP) * side
+				return Vector3.ZERO
+			"wind_stomp", "wind_slam", "wind_branch", "wind_smoke", "wind_wave", "wave", "stomp", "slam", "pulse":
+				return Vector3.ZERO  # what comes of it is seen above; until then it is a chance to hit him
+		dodge = (strike or soon < 0.08) and off.length() < 6.0
+		if off.length() < 6.0:
+			return away + away.cross(Vector3.UP) * side * 0.6
+	if st == "charge":
+		for s in get_nodes_in_group("silhouette"):
+			var o := _flat(at - s.global_position)
+			var from: Vector3 = o - s.lane_dir * o.dot(s.lane_dir)
+			if o.dot(s.lane_dir) > 0.0 and from.length() < 1.2:
+				return from.normalized()
+	for s in get_nodes_in_group("arena_smoke"):
+		if s.is_thick() and s.covers(at):
+			var o := _flat(at - s.global_position)
+			return s.lane_dir * o.dot(s.lane_dir) - o
+	return Vector3.ZERO
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+## What keeps the boss safe comes first; then him.
+func _target(hero) -> Node3D:
+	var best: Node3D = boss
+	var near := 14.0
+	for g in ["root_knot", "seal_point", "bell_anchor"]:
+		for n in get_nodes_in_group(g):
+			if not is_instance_valid(n) or n.is_queued_for_deletion():
+				continue
+			if n.has_method("is_broken") and n.is_broken() or n.has_method("is_rung") and n.is_rung():
+				continue
+			if n.has_method("is_alive") and not n.is_alive():
+				continue
+			var d: float = n.global_position.distance_to(hero.global_position)
+			if d < near:
+				near = d
+				best = n
+	if best == boss:  # a helper of his who comes close
+		near = 4.0
+		for n in get_nodes_in_group("enemies"):
+			var d: float = n.global_position.distance_to(hero.global_position)
+			if n != boss and n.is_alive() and d < near:
+				near = d
+				best = n
+	return best
+
+
+func _stick(dir: Vector3, yaw: float) -> Vector2:
+	var v := dir.rotated(Vector3.UP, -yaw)
+	return Vector2(v.x, v.z)
+
+
+func _say(n: int, what: String, t: float, states: Dictionary) -> bool:
+	var parts := []
+	for k in states:
+		if states[k] >= 1.0:
+			parts.append("%s %d" % [k, int(states[k])])
+	print("FIGHT %s %s try %d: %s, %d s, %d hits %s, %d falls   | %s" % [lvl.layout.id, lvl.hero.hero_id, n, what, int(t), taken, hurts, falls, ", ".join(parts)])
+	return what == "WON"

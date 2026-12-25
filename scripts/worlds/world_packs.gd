@@ -29,12 +29,13 @@ static func of_level(id: String) -> WorldPack:
 
 ## Every pack's `method` list joined onto `base` (cached per method).
 static func list(method: String, base := PackedStringArray()) -> PackedStringArray:
-	if not _lists.has(method):
+	var key := method if base.is_empty() else method + "+"
+	if not _lists.has(key):
 		var out := base.duplicate()
 		for p in all():
 			out.append_array(p.call(method))
-		_lists[method] = out
-	return _lists[method]
+		_lists[key] = out
+	return _lists[key]
 
 
 ## Every pack's `method` dictionary merged over `base` (cached per method).
