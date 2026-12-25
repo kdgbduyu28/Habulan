@@ -483,6 +483,7 @@ func _enter(next: String) -> void:
 			info.knock = _forward() * 4.0
 			info.from_pos = global_position
 			info.team = "enemy"
+			info.attacker = self
 			_hitbox.fire(info, EnemyBrain.ATTACK_TIME)
 			Audio.sfx_at("enemy_swing", global_position, 1.0 / maxf(size_mult, 0.5))
 		"stagger":

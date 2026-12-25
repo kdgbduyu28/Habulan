@@ -297,7 +297,7 @@ func _locked_target() -> Node3D:
 	if lock_on == null or not is_instance_valid(lock_on):
 		return null
 	var t: Variant = lock_on.get("target")
-	if t is Node3D and is_instance_valid(t as Node3D):
+	if is_instance_valid(t) and t is Node3D:  # in this order: `is` on a freed one is an error
 		return t as Node3D
 	return null
 

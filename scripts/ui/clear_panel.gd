@@ -144,8 +144,8 @@ static func _share(p: Dictionary) -> float:
 
 
 static func bonus_text(levels: int) -> String:
-	return "+%d%% damage  +%d stamina" % [roundi(Profile.DAMAGE_PER_LEVEL * 100.0 * levels),
-			int(Profile.STAMINA_PER_LEVEL * levels)]
+	return "+%d%% damage  +%d stamina  +%d skill point%s" % [roundi(Profile.DAMAGE_PER_LEVEL * 100.0 * levels),
+			int(Profile.STAMINA_PER_LEVEL * levels), levels, "" if levels == 1 else "s"]
 
 
 func _show_xp(t: float) -> void:

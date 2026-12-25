@@ -69,6 +69,7 @@ func _enter(next: String) -> void:
 			info.knock = _dive_dir * 3.0
 			info.from_pos = global_position
 			info.team = "enemy"
+			info.attacker = self
 			_hitbox.fire(info, FlierBrain.DIVE_TIME)
 		"recover", "circle", "idle":
 			_hitbox.cancel()

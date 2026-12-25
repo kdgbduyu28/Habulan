@@ -103,6 +103,7 @@ func _enter(next: String) -> void:
 			info.knock = (dive_target - global_position).normalized() * 4.0
 			info.from_pos = global_position
 			info.team = "enemy"
+			info.attacker = self
 			_hitbox.fire(info, AswangBrain.DIVE_MAX)
 		_:
 			_flash(false)

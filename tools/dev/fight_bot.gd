@@ -6,6 +6,7 @@ extends SceneTree
 ## rest of the time. It has the recommended level, no upgrades, charms or potions, and knows none of
 ## the heroes' special answers, so a careful person should do better.
 ##   tools/fight.sh                 every boss with every hero, or: tools/fight.sh 3-B:nene
+##   tools/fight.sh --levels        every ordinary enemy of the other 30 levels, one after the other
 ## Prints a line per try: won or lost, seconds, hits taken and what landed them.
 
 const REACT := 0.27
@@ -33,6 +34,12 @@ var was_doing := 0
 var last_tell := 0.0
 var trail := ""
 var known := {}
+## --levels: all of a level's enemies, nearest first, with what each kind cost.
+var brawl := false
+var by_kind := {}
+var fell_to := {}
+var stuck := {}
+var beaten := 0
 
 
 func _initialize() -> void:
@@ -59,9 +66,10 @@ func _go() -> void:
 	pad.visible = false
 	lvl.add_child(pad)
 	lvl.hero.hurt.connect(_on_hurt)
+	brawl = OS.get_cmdline_user_args().has("--brawl")
 	for i in 10:
 		await physics_frame
-	for n in 1 if OS.get_cmdline_user_args().has("--once") else TRIES:
+	for n in 1 if OS.get_cmdline_user_args().has("--once") or brawl else TRIES:
 		if await _fight(n + 1):
 			break
 	quit()
@@ -70,6 +78,10 @@ func _go() -> void:
 
 func _on_hurt(quarters: int) -> void:
 	taken += 1
+	if brawl:
+		var by_whom = lvl.hero.hurt_by.attacker if lvl.hero.hurt_by != null else null
+		var k: String = _kind(by_whom) if by_whom != null and is_instance_valid(by_whom) else "the level"
+		by_kind[k] = int(by_kind.get(k, 0)) + quarters
 	var what := str(boss.state()) if boss != null and is_instance_valid(boss) else "?"
 	hurts[what] = int(hurts.get(what, 0)) + 1
 	if OS.get_cmdline_user_args().has("--trace"):
@@ -83,6 +95,12 @@ func _on_hurt(quarters: int) -> void:
 ## The boss, or an ordinary level's toughest enemy (its guardian first).
 func _find_boss():
 	var best = null
+	if brawl:
+		for e in get_nodes_in_group("enemies"):
+			if e.is_alive() and not e.is_queued_for_deletion() and (best == null or \
+					e.global_position.distance_to(lvl.hero.global_position) < best.global_position.distance_to(lvl.hero.global_position)):
+				best = e
+		return best
 	for e in lvl._elites if not lvl.layout.id.ends_with("B") and not lvl._elites.is_empty() else get_nodes_in_group("enemies"):
 		if best == null or e.max_hp > best.max_hp:
 			best = e
@@ -110,7 +128,7 @@ func _fight(n: int) -> bool:
 	var states := {}
 	side = 1.0
 	home = Vector3.ZERO
-	while t < (LONGEST if lvl.layout.id.ends_with("B") else 90.0):
+	while t < (LONGEST if lvl.layout.id.ends_with("B") else (600.0 if brawl else 90.0)):
 		await physics_frame
 		t += STEP
 		paused = false
@@ -120,12 +138,24 @@ func _fight(n: int) -> bool:
 			falls += 1
 		hearts = hero.vitals.quarters
 		hits = taken
+		if brawl and boss != null and is_instance_valid(boss) and (not boss.is_alive() or t - mark > 25.0):
+			if boss.is_alive():  # nothing it does gets through
+				stuck[_kind(boss)] = int(stuck.get(_kind(boss), 0)) + 1
+				boss.queue_free()
+			else:
+				beaten += 1
+			boss = null
+			continue
 		if boss == null or not is_instance_valid(boss):
-			if t > 5.0 and home != Vector3.ZERO:
+			if not brawl and t > 5.0 and home != Vector3.ZERO:
 				return _say(n, "WON", t, states)
 			boss = _find_boss()
 			if boss == null:
+				if brawl:
+					return _say_brawl("all beaten", t)
 				continue
+			mark = t
+			mark_hp = boss.hp
 			phased = "phase" in boss
 			home = boss.home if "home" in boss else boss.global_position
 			var from := _flat(hero.global_position - home)
@@ -141,10 +171,22 @@ func _fight(n: int) -> bool:
 			return _say(n, "WON", t, states)
 		if lvl.result.deaths > deaths:
 			var left := int(100.0 * boss.hp / boss.max_hp)
-			_say(n, "lost, %d%% left" % left, t, states)
+			if not brawl:
+				_say(n, "lost, %d%% left" % left, t, states)
 			for i in 290:
 				paused = false
 				await physics_frame
+			if brawl:
+				deaths = lvl.result.deaths
+				hearts = hero.vitals.quarters
+				hits = taken
+				if boss != null and is_instance_valid(boss):
+					var k := _kind(boss)
+					fell_to[k] = int(fell_to.get(k, 0)) + 1
+					if fell_to[k] >= 3:
+						boss.queue_free()
+				boss = null
+				continue
 			return false
 		var st := str(boss.state())
 		states[st] = float(states.get(st, 0.0)) + STEP
@@ -170,7 +212,7 @@ func _fight(n: int) -> bool:
 		elif goal != boss and lvl.lock_on.target != null:
 			lvl.lock_on.release()
 		var reach: float = REACH[hero.hero_id] if goal == boss else minf(1.5, REACH[hero.hero_id])
-		if boss.hp != mark_hp or goal != boss:
+		if boss.hp != mark_hp or (goal != boss and not brawl):
 			mark = t
 			mark_hp = boss.hp
 		if t - mark > 5.0:  # nothing lands from here: close in
@@ -200,6 +242,8 @@ func _fight(n: int) -> bool:
 		elif flee == Vector3.ZERO and soon > 0.4 and dist < reach + 1.2 and t >= next_hit:
 			pad.tap("attack_light")
 			next_hit = t + 0.34
+	if brawl:
+		return _say_brawl("time up", t)
 	return _say(n, "nobody won, %d%% left" % int(100.0 * boss.hp / boss.max_hp), t, states)
 
 
@@ -317,8 +361,10 @@ func _phase() -> String:
 
 ## Puts the hero on open floor some steps from an ordinary level's guardian, with nothing else about.
 func _meet(hero) -> void:
+	if brawl and _flat(hero.global_position - home).length() < 12.0 and absf(hero.global_position.y - home.y) < 2.0:
+		return  # close enough to walk
 	for e in get_nodes_in_group("enemies"):
-		if e != boss:
+		if e != boss and not brawl:
 			e.queue_free()
 	for far in [6.0, 5.0, 4.0, 3.0]:
 		for i in 16:
@@ -375,3 +421,13 @@ func _say(n: int, what: String, t: float, states: Dictionary) -> bool:
 			parts.append("%s %d" % [k, int(states[k])])
 	print("FIGHT %s %s try %d: %s, %d s, %d hits %s, %d falls   | %s" % [lvl.layout.id, lvl.hero.hero_id, n, what, int(t), taken, hurts, falls, ", ".join(parts)])
 	return what == "WON"
+
+
+func _kind(e) -> String:
+	return str(e.kind) if "kind" in e else str(e.get_script().get_global_name())
+
+
+func _say_brawl(what: String, t: float) -> bool:
+	print("LEVEL %s %s: %s, %d s, %d beaten, %d falls %s, quarters lost %s, no way through %s" % [lvl.layout.id, lvl.hero.hero_id, what, int(t),
+			beaten, lvl.result.deaths, fell_to, by_kind, stuck])
+	return true

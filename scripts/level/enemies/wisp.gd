@@ -123,6 +123,7 @@ func _cast_orb() -> void:
 	var aim := target.global_position + Vector3(0, 0.8, 0)
 	var info := HitInfo.new()
 	info.team = "enemy"
+	info.attacker = self
 	info.source = "spell"
 	info.damage_q = int(_def.get("damage_q", 2))
 	info.damage = 0

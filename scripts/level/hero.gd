@@ -335,7 +335,8 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	if taken > 0:
 		var lv := _level()
 		if lv != null:
-			var dive := info is HitInfo and ((info as HitInfo).attacker is Aswang or (info as HitInfo).attacker is DuwendeKing)
+			var by: Object = (info as HitInfo).attacker if info is HitInfo else null
+			var dive := is_instance_valid(by) and (by is Aswang or by is DuwendeKing)
 			lv.shake(Feedback.DIVE_SHAKE if dive else Feedback.HURT_SHAKE)
 			lv.hurt_flash()
 	if taken > 0 and bool(SaveGame.setting("vibration", true)) \
