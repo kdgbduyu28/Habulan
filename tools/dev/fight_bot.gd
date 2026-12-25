@@ -10,6 +10,7 @@ extends SceneTree
 ##   tools/fight.sh --levels        every ordinary enemy of the other 30 levels, one after the other
 ## Prints a line per try: won or lost, seconds, hits taken and what landed them.
 
+## Seconds before a warning registers; each try is a little quicker or slower (`late`).
 const REACT := 0.27
 const TRIES := 3
 const STEP := 1.0 / 60.0
@@ -28,6 +29,7 @@ var ground_doing := 0
 var ground_speed := 0.0
 var was_at := Vector3.ZERO  # the last ground under the hero
 var home := Vector3.ZERO
+var late := 0.0
 var phased := false
 var mark := 0.0
 var mark_hp := 0
@@ -192,8 +194,12 @@ func _fight(n: int) -> bool:
 	var hearts: int = hero.vitals.quarters
 	var hits := 0
 	var states := {}
-	side = 1.0
+	side = 1.0 if randf() < 0.5 else -1.0
 	home = Vector3.ZERO
+	# Nothing is random in some fights: without this, ten runs would be the same run ten times.
+	for i in randi_range(0, 50):
+		await physics_frame
+	late = randf_range(-0.05, 0.07)
 	while t < (LONGEST if lvl.layout.id.ends_with("B") else (600.0 if brawl else 90.0)):
 		await physics_frame
 		t += STEP
@@ -376,7 +382,7 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		dodge = true
 		return aside * (1.0 if off.dot(aside) >= 0.0 else -1.0)
 	for e in get_nodes_in_group("enemies"):  # somebody else is about to charge through here, or is
-		if e != boss and "stunned" in e and e.is_alive() and (str(e.state()) == "windup" and e._state_time > REACT or str(e.state()) == "attack"):
+		if e != boss and "stunned" in e and e.is_alive() and (str(e.state()) == "windup" and e._state_time > REACT + late or str(e.state()) == "attack"):
 			var ahead: Vector3 = e._forward()
 			var d := _flat(at - e.global_position)
 			var from: Vector3 = d - ahead * d.dot(ahead)
@@ -399,7 +405,7 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 					return off_line.normalized() if off_line.length() > 0.1 else line.cross(Vector3.UP) * side
 		if str(e.state()) == "windup":
 			var t: float = e._state_time
-			if d.length() < (5.5 if e.elite else 4.0) and t > REACT:
+			if d.length() < (5.5 if e.elite else 4.0) and t > REACT + late:
 				dodge = t > _windup(e) - 0.08
 				return d.normalized()
 	if st == "pulse" and "_pulse_ball" in boss:  # what the game says to do: a heavy blow from behind
@@ -411,7 +417,7 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		return to.normalized() if off.dot(boss._forward()) < 0.0 else (to.normalized() + away.cross(Vector3.UP) * side * 1.2 + away * 0.4)
 	if st == "rise" and "_rise_left" in boss:  # they come up where the hero stands: never stand
 		return (away.cross(Vector3.UP) * side + away * (0.4 if off.length() < 6.0 else -0.2)).normalized()
-	if tell > REACT or strike or st == "dive":
+	if tell > REACT + late or strike or st == "dive":
 		match st:
 			"wind_charge", "turn", "charge", "wind_dash", "dash" when "_lane_dir" in boss:
 				var lane: Vector3 = boss._lane_dir
@@ -444,7 +450,26 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		if s.is_thick() and s.covers(at):
 			var o := _flat(at - s.global_position)
 			return s.lane_dir * o.dot(s.lane_dir) - o
+	if _foul(at):  # bad ground: the shortest way off it
+		for reach in [1.5, 3.0, 4.5, 6.0]:
+			var best_way := Vector3.ZERO
+			for k in 12:
+				var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 12.0)
+				var there: Vector3 = at + way * reach
+				if not _foul(there) and _flat(there - home).length() < float(LIMIT.get(lvl.layout.id, 40.0)) \
+						and (best_way == Vector3.ZERO or way.dot(-away) > best_way.dot(-away)):
+					best_way = way
+			if best_way != Vector3.ZERO:
+				return best_way
 	return Vector3.ZERO
+
+
+## Hari's corrupted floor (and World 6's).
+func _foul(p: Vector3) -> bool:
+	for c in get_nodes_in_group("corruption"):
+		if c.is_spread() and c.holds(p):
+			return true
+	return false
 
 
 ## `go`, turned as little as needed for there to be floor under the next steps (or the whole roll).
