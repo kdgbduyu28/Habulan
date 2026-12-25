@@ -108,6 +108,16 @@ func bar_point() -> Vector3:
 	return global_position + Vector3(0, _figure_height() + BAR_GAP, 0)
 
 
+## From where a boss's marker stands to the middle of its arena (marker `middle`: [col, row]). A boss
+## can wait by its throne, but everything it does is measured from the middle.
+static func to_middle(m: Dictionary, cell := 2.0) -> Vector3:
+	var mid: Variant = m.get("middle", null)
+	var at: Variant = m.get("at", null)
+	if not mid is Array or not at is Array:
+		return Vector3.ZERO
+	return Vector3(float(mid[0]) - float(at[0]), 0.0, float(mid[1]) - float(at[1])) * cell
+
+
 func is_alive() -> bool:
 	return _alive
 

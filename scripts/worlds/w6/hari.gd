@@ -16,7 +16,9 @@ const LANE := Color("#ff4ad0")
 
 var phase := 1
 var handled_phase := 1
+## The middle of the arena, and how far that is from where he waits.
 var home := Vector3.ZERO
+var _off := Vector3.ZERO
 var arena_radius := ARENA_RADIUS
 var guards: Array[Enemy] = []
 ## Seal points still holding the veil.
@@ -41,6 +43,8 @@ var _calmed := false
 
 func configure(m: Dictionary) -> void:
 	arena_radius = maxf(6.0, float(m.get("radius", ARENA_RADIUS)))
+	_off = to_middle(m)
+	home += _off
 
 
 func _ready() -> void:
@@ -397,7 +401,7 @@ func _calm() -> void:
 		handled_phase = 1
 	_chain = 0
 	_attacks = 0
-	global_position = home
+	global_position = home - _off
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	_enter("idle")

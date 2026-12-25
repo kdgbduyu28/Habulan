@@ -139,7 +139,7 @@ func test_a_fallen_hero_finds_the_arena_as_it_was() -> void:
 	assert_eq(h.points_left, 0)
 	assert_eq(_patches().filter(func(c): return (c as Corruption).is_spread()).size(), 0)
 	assert_eq(h.handled_phase, 1, "phase 2 opens again")
-	assert_lt(h.global_position.distance_to(h.home), 0.6)
+	assert_lt(h.global_position.distance_to(h.home - h._off), 0.6)
 
 
 func test_his_fall_mends_everything_and_gives_the_seal() -> void:

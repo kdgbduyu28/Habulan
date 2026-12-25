@@ -11,8 +11,8 @@ extends SceneTree
 const REACT := 0.27
 const TRIES := 3
 const STEP := 1.0 / 60.0
-## How far from the middle of each arena the floor can be trusted.
-const LIMIT := {"1-B": 7.0, "2-B": 6.6, "3-B": 9.0, "4-B": 8.5, "5-B": 6.4, "6-B": 10.5}
+## Where the floor turns bad without going away: how far from the middle to stay.
+const LIMIT := {"2-B": 6.6, "5-B": 6.4}
 const LONGEST := 240.0
 const REACH := {"totoy": 1.7, "nene": 7.0, "teks": 2.9}
 
@@ -64,13 +64,16 @@ func _go() -> void:
 	quit()
 
 
+
 func _on_hurt(quarters: int) -> void:
 	taken += 1
 	var what := str(boss.state()) if boss != null and is_instance_valid(boss) else "?"
 	hurts[what] = int(hurts.get(what, 0)) + 1
 	if OS.get_cmdline_user_args().has("--trace"):
 		var hero = lvl.hero
-		print("   hit: %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time,
+		var by = hero.hurt_by
+		var who: String = "?" if by == null else "%s of %s" % [by.source, by.attacker.get_script().get_global_name() if by.attacker != null and is_instance_valid(by.attacker) else "?"]
+		print("   hit by ", who, ": %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time,
 				_flat(hero.global_position - boss.global_position).length(), load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
 
 
@@ -96,7 +99,7 @@ func _fight(n: int) -> bool:
 	var deaths: int = lvl.result.deaths
 	var tells: PackedStringArray = load("res://scripts/ui/windup_arrows.gd").TELLS
 	var more = load("res://scripts/worlds/world_packs.gd").list("tells")
-	var limit: float = LIMIT.get(lvl.layout.id, 8.5)
+	var limit: float = LIMIT.get(lvl.layout.id, 40.0)
 	var hearts: int = hero.vitals.quarters
 	var hits := 0
 	var states := {}
@@ -120,7 +123,9 @@ func _fight(n: int) -> bool:
 				continue
 			home = boss.home
 			var from := _flat(hero.global_position - home)
-			hero.global_position = home + from.normalized() * minf(from.length(), limit) + Vector3.UP * 0.2
+			if n > 1:
+				continue
+			hero.global_position = home + from.normalized() * minf(from.length(), minf(limit, 8.0)) + Vector3.UP * 0.2
 			hero.last_safe = hero.global_position
 			hero.velocity = Vector3.ZERO
 		if not boss.is_alive() or lvl.cleared:
@@ -137,7 +142,7 @@ func _fight(n: int) -> bool:
 		var warned: bool = tells.has(st) or more.has(st)
 		var strike := st != was and tell > 0.0 and not warned
 		if st != was and tell > 0.0:
-			known[was] = tell  # it learns how long each warning lasts
+			known[was + str(boss.phase)] = tell  # it learns how long each warning lasts, phase by phase
 		if st != was and warned:
 			side = -side
 			tell = 0.0
@@ -162,16 +167,19 @@ func _fight(n: int) -> bool:
 		elif dist < reach - 1.5:
 			go = -way
 		dodge = false
-		soon = float(known.get(st, 0.85)) - tell if warned else 9.0
+		soon = float(known.get(st + str(boss.phase), 0.95 - 0.1 * boss.phase)) - tell if warned else 9.0
 		var flee := _danger(hero, st, tell, strike)
 		if flee != Vector3.ZERO:
 			go = flee
 		var out := _flat(hero.global_position - home)
-		if out.length() > limit and go.dot(out) > 0.0:
+		if out.length() > (limit - 3.0 if dodge else limit) and go.dot(out) > 0.0:  # along the rim, not over it
 			go -= out.normalized() * go.dot(out.normalized())
+			go = go.normalized() if go.length() > 0.1 else out.normalized().cross(Vector3.UP) * side
 			go -= out.normalized() * 0.6
-		go = go.normalized() if go.length() > 0.1 else Vector3.ZERO
+		go = _on_ground(hero, go.normalized()) if go.length() > 0.1 else Vector3.ZERO
 		pad.move = _stick(go, hero.cam_yaw)
+		if OS.get_cmdline_user_args().has("--watch") and int(t * 60.0) % 120 == 0:
+			print("   hit watch: %d s %s %d%%, goal %s %.1f m, hero %s %.1f m out, %d q, left %s" % [t, st, 100 * boss.hp / boss.max_hp, goal.name, dist, hero.state, out.length(), hearts, goal.get("left")])
 		if dodge and t >= next_dodge:
 			pad.tap("dodge")
 			next_dodge = t + 0.6
@@ -198,8 +206,8 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		elif n.has_method("add_visual") and n.team == "enemy":  # a shot
 			var d := _flat(at - n.global_position)
 			var side_on: Vector3 = d - n.dir * d.dot(n.dir)
-			if d.dot(n.dir) > 0.0 and d.length() < 5.0 and side_on.length() < 0.9:
-				dodge = d.length() < 2.0
+			if d.dot(n.dir) > 0.0 and d.length() < 2.1 and side_on.length() < 0.9:
+				dodge = true
 				return _flat(n.dir).cross(Vector3.UP).normalized() * (1.0 if side_on.dot(n.dir.cross(Vector3.UP)) >= 0.0 else -1.0)
 	for w in get_nodes_in_group("lake_wave"):
 		var here: Vector3 = w.to_local(at)
@@ -218,16 +226,37 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 			var wide: float = g[1] if g[1] > 0.0 else n.radius() + 0.6
 			if d.length() < wide and not (n.has_method("has_landed") and n.has_landed()):
 				return d.normalized() if d.length() > 0.2 else away.cross(Vector3.UP) * side
-	if tell > REACT or strike:
+	var v := _flat(boss.velocity)
+	if v.length() > 8.0 and off.length() < 4.6 and off.dot(v) > 0.0 and st != "charge" and st != "dash":  # he comes in fast
+		var aside: Vector3 = v.normalized().cross(Vector3.UP)
+		dodge = true
+		return aside * (1.0 if off.dot(aside) >= 0.0 else -1.0)
+	for e in get_nodes_in_group("enemies"):  # a helper winds up
+		if e != boss and e.is_alive() and str(e.state()) == "windup":
+			var d := _flat(at - e.global_position)
+			var t: float = e._state_time
+			if d.length() < 4.0 and t > REACT:
+				dodge = t > float(e._def.get("windup", 0.8)) - 0.08
+				return d.normalized()
+	if tell > REACT or strike or st == "dive":
 		match st:
 			"wind_charge", "turn", "charge", "wind_dash", "dash":
 				var lane: Vector3 = boss._lane_dir
 				var from: Vector3 = off - lane * off.dot(lane)
 				dodge = (strike or soon < 0.05) and from.length() < 1.6
-				if from.length() < 1.55:
+				if from.length() < 1.75:
 					return from.normalized() if from.length() > 0.1 else lane.cross(Vector3.UP) * side
 				return Vector3.ZERO
-			"wind_stomp", "wind_slam", "wind_branch", "wind_smoke", "wind_wave", "wave", "stomp", "slam", "pulse":
+			"screech", "dive":  # he and his doubles all go for where the hero stood when he screeched
+				var d := _flat(at - boss.dive_target)
+				dodge = st == "dive" and off.length() < 3.0
+				return d.normalized() if d.length() > 0.3 else away.cross(Vector3.UP) * side
+			"wind_stomp", "wind_slam":
+				if soon < 0.05 and off.length() < 3.0:  # right on top of him: roll as it lands
+					dodge = true
+					return -away
+				return Vector3.ZERO
+			"wind_branch", "wind_smoke", "wind_wave", "wave", "stomp", "slam", "pulse":
 				return Vector3.ZERO  # what comes of it is seen above; until then it is a chance to hit him
 		dodge = (strike or soon < 0.08) and off.length() < 6.0
 		if off.length() < 6.0:
@@ -242,6 +271,22 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		if s.is_thick() and s.covers(at):
 			var o := _flat(at - s.global_position)
 			return s.lane_dir * o.dot(s.lane_dir) - o
+	return Vector3.ZERO
+
+
+## `go`, turned as little as needed for there to be floor under the next steps (or the whole roll).
+func _on_ground(hero, go: Vector3) -> Vector3:
+	for reach in ([3.6, 1.3] if dodge else [1.3]):
+		for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6]:
+			var way: Vector3 = go.rotated(Vector3.UP, turn * side)
+			var ok := true
+			for k in [0.5, 1.0]:
+				var p: Vector3 = hero.global_position + way * reach * k
+				var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.2, 1)
+				ok = ok and not hero.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+			if ok:
+				return way
+		dodge = false
 	return Vector3.ZERO
 
 

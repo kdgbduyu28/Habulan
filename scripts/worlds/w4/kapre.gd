@@ -15,7 +15,9 @@ const RING_REACH := 11.0
 
 var phase := 1
 var handled_phase := 1
+## The middle of the arena, and how far that is from where he waits.
 var home := Vector3.ZERO
+var _off := Vector3.ZERO
 var arena_radius := 11.0
 var knots: Array[RootKnot] = []
 var smoke: ArenaSmoke = null
@@ -37,6 +39,8 @@ var _loose: Array = []
 
 func configure(m: Dictionary) -> void:
 	arena_radius = maxf(6.0, float(m.get("radius", 11.0)))
+	_off = to_middle(m)
+	home += _off
 	var r: Variant = m.get("rest", null)
 	if r is Array and (r as Array).size() == 2:
 		_rest = Vector2i(int(r[0]), int(r[1]))
@@ -359,7 +363,7 @@ func calm() -> void:
 	smoke = null
 	if _state != "idle":
 		_enter("stalk")
-	global_position = Vector3(home.x, global_position.y, home.z)
+	global_position = Vector3(home.x - _off.x, global_position.y, home.z - _off.z)
 	velocity = Vector3.ZERO
 
 

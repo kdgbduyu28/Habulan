@@ -15,6 +15,8 @@ const GRAVITY := 24.0
 const JUMP_VELOCITY := 8.0
 const COYOTE_TIME := 0.12
 const JUMP_BUFFER := 0.1
+## A dodge pressed this long before the hero is free (hurt, landing, still rolling) still comes.
+const DODGE_BUFFER := 0.15
 const TURN_RATE := 12.0
 const GROUND_ACCEL := 40.0
 const AIR_ACCEL := 14.0
@@ -62,6 +64,8 @@ var interact_target: Node3D = null
 ## A carried object (a Torch) while the hero holds one; kit presses are not forwarded then.
 var carrying: Node3D = null
 var lock_target: Node3D = null
+## The last blow that got through (null for one without a HitInfo).
+var hurt_by: HitInfo = null
 var state: State = State.IDLE
 ## Sprinting now (Dodge held since the last dodge, stamina left, moving).
 var sprinting := false
@@ -95,6 +99,7 @@ var _areas: Array[Area3D] = []
 var _crawling := false
 var _coyote := 0.0
 var _jump_buf := 0.0
+var _dodge_buf := 0.0
 var _safe_t := 0.0
 var _state_t := 0.0
 var _invuln_t := 0.0
@@ -319,6 +324,7 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 			return
 	drop_carried()
 	var taken := vitals.damage(quarters)
+	hurt_by = info as HitInfo
 	hurt.emit(taken)
 	if taken > 0 and not vitals.is_dead():
 		Audio.sfx("hurt")  # a death plays Level's death sound instead
@@ -390,6 +396,7 @@ func _physics_process(delta: float) -> void:
 	_state_t = maxf(0.0, _state_t - delta)
 	dodge_attack_t = maxf(0.0, dodge_attack_t - delta)
 	var inp: HeroInput = input if input != null else _zero_input
+	_dodge_buf = DODGE_BUFFER if inp.pressed.get("dodge", false) else maxf(0.0, _dodge_buf - delta)
 	_areas.clear()
 	for a in _sensor.get_overlapping_areas():
 		_areas.append(a)
@@ -618,9 +625,11 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if inp.pressed.get("interact", false) and interact_target != null \
 			and is_instance_valid(interact_target) and interact_target.has_method("interact"):
 		interact_target.call("interact", self)
+	if _dodge_buf > 0.0 and is_on_floor():
+		_dodge_buf = 0.0
+		if traversal.try_dodge(wish):  # also out of a swing: the kit lets go of it
+			return
 	if state == State.ACT:
-		return
-	if inp.pressed.get("dodge", false) and is_on_floor() and traversal.try_dodge(wish):
 		return
 	if traversal.try_ladder(wish):
 		return

@@ -9,13 +9,16 @@ const ARENA_RADIUS := 13.0
 ## He never leaves this part of the arena: the rim breaks away.
 const KEEP := 10.4
 const CHARGE_SPEED := 14.0
-const LANE_GAP := 3.2
+## Between two lanes there is room to stand: his and a false shape's blows reach 1.3 m.
+const LANE_GAP := 3.9
 const PROWL_DIST := 6.0
 const HEIGHT := 2.7
 
 var phase := 1
 var handled_phase := 1
+## The middle of the arena, and how far that is from where he waits.
 var home := Vector3.ZERO
+var _off := Vector3.ZERO
 var arena_radius := ARENA_RADIUS
 var doubles: Array[Silhouette] = []
 
@@ -34,6 +37,8 @@ var _dust_t := 0.0
 
 func configure(m: Dictionary) -> void:
 	arena_radius = maxf(6.0, float(m.get("radius", ARENA_RADIUS)))
+	_off = to_middle(m)
+	home += _off
 
 
 func _ready() -> void:

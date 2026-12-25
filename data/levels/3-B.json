@@ -47,7 +47,7 @@
 		{"id": "start", "type": "start", "facing": 0, "at": [12, 21]},
 		{"id": "cp", "type": "checkpoint", "at": [12, 19]},
 		{"id": "obj_1", "type": "objective", "order": 1, "text": "Face the Tikbalang", "at": [12, 15]},
-		{"id": "tikbalang", "type": "enemy", "kind": "tikbalang", "radius": 13.0, "at": [12, 7]},
+		{"id": "tikbalang", "type": "enemy", "kind": "tikbalang", "radius": 13.0, "at": [12, 7], "middle": [12, 9]},
 		{"id": "stone_0", "type": "standing_stone", "at": [9, 6]},
 		{"id": "stone_1", "type": "standing_stone", "at": [15, 6]},
 		{"id": "stone_2", "type": "standing_stone", "at": [9, 12]},

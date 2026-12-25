@@ -45,7 +45,7 @@
 		{"id": "start", "type": "start", "facing": 0, "at": [12, 21]},
 		{"id": "cp", "type": "checkpoint", "at": [12, 19]},
 		{"id": "obj_1", "type": "objective", "order": 1, "text": "Face the king", "at": [12, 15]},
-		{"id": "hari", "type": "enemy", "kind": "hari", "radius": 13.0, "at": [12, 6]},
+		{"id": "hari", "type": "enemy", "kind": "hari", "radius": 14.5, "at": [12, 6], "middle": [12, 9]},
 		{"id": "court", "type": "court_ring", "at": [12, 9]},
 		{"id": "throne", "type": "dark_throne", "size": 2, "facing": 180, "at": [11, 0]},
 		{"id": "point_brace", "type": "seal_point", "style": "brace", "at": [7, 10]},

@@ -45,7 +45,7 @@
 		{"id": "start", "type": "start", "facing": 0, "at": [12, 21]},
 		{"id": "cp", "type": "checkpoint", "at": [12, 19]},
 		{"id": "obj_1", "type": "objective", "order": 1, "text": "Face the Kapre", "at": [12, 15]},
-		{"id": "kapre", "type": "enemy", "kind": "kapre", "radius": 12.0, "rest": [6, 9], "at": [12, 8]},
+		{"id": "kapre", "type": "enemy", "kind": "kapre", "radius": 12.0, "rest": [6, 9], "at": [12, 8], "middle": [12, 9]},
 		{"id": "boss_heart", "type": "heart", "hidden_until_boss": true, "at": [12, 6]},
 		{"id": "sigil_gift", "type": "key_item", "item": "root_sigil", "dialogue": "after_kapre", "hidden_until_boss": true, "at": [14, 9]},
 		{"id": "exit", "type": "exit", "hidden_until_boss": true, "at": [12, 3]},

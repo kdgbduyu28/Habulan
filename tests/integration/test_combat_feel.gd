@@ -82,6 +82,32 @@ func test_an_attack_during_a_dodge_comes_out_of_it() -> void:
 	assert_eq((hero.kit as TotoyKit).last_move(), "riposte")
 
 
+func test_a_dodge_cuts_a_swing_short() -> void:
+	for id in ["totoy", "nene", "teks"]:
+		hero.set_hero(id)
+		await wait_physics_frames(3)
+		hero.kit.heavy()
+		await wait_physics_frames(3)
+		assert_eq(hero.state, Hero.State.ACT, id + " is mid-swing")
+		Input.action_press("dodge")
+		await wait_physics_frames(3)
+		Input.action_release("dodge")
+		assert_eq(hero.state, Hero.State.DODGE, id + " rolls at once")
+		assert_false(hero.kit.busy(), id + " lets go of the swing")
+		await wait_physics_frames(40)
+
+
+func test_a_dodge_pressed_a_moment_early_still_comes() -> void:
+	hero._enter(Hero.State.HURT)
+	hero._state_t = 0.06
+	Input.action_press("dodge")
+	await wait_physics_frames(2)
+	Input.action_release("dodge")
+	assert_eq(hero.state, Hero.State.HURT)
+	await wait_physics_frames(6)
+	assert_eq(hero.state, Hero.State.DODGE)
+
+
 func test_swing_step_stops_at_an_edge() -> void:
 	assert_true(hero._safe_ahead(hero._facing_dir()), "open floor")
 	hero.global_position += Vector3.UP * 3.0
