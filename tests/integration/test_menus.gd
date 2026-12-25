@@ -321,3 +321,41 @@ func test_the_first_skill_point_is_pointed_out_once() -> void:
 		await wait_physics_frames(2)
 	assert_true(Game.save.seen.has("skills_hint"))
 	Game.save = real
+
+
+func test_moves_page_shows_every_move_with_the_players_buttons() -> void:
+	var labels := {"totoy": {"guard": "Guard", "skill": "Lid"}, "nene": {"guard": "Aim", "skill": "Ammo"},
+			"teks": {"guard": "Cast", "skill": "Spell"}}
+	for h: String in labels:
+		assert_gt(MovesPanel.moves(h).size(), 6, h)
+		assert_eq(MovesPanel.skill_moves(h).size(), 3, h)
+		for d: String in ["touch", "pad", "kbd"]:
+			for m: Dictionary in MovesPanel.moves(h):
+				var k := MovesPanel.keys(str(m.keys), d, labels[h])
+				assert_false(k.contains("{") or k.contains("—") or k == "", "%s %s %s: %s" % [h, d, m.name, k])
+	assert_eq(MovesPanel.keys("Hold {skill}", "touch", labels.teks), "Hold Spell")
+	assert_eq(MovesPanel.keys("{guard}", "kbd", labels.nene), Tutorial.key_name("aim", "kbd"))
+
+
+func test_pause_menu_opens_the_moves_page() -> void:
+	Game.level_id = "1-1"
+	var real := Game.save
+	Game.save = SaveGame.new()
+	Game.save.profile.level = 30
+	var p := PauseMenu.new()
+	p.hero_id = "totoy"
+	p.labels = {"guard": "Guard", "skill": "Lid"}
+	p.device = "touch"
+	add_child_autofree(p)
+	await wait_frames(2)
+	var m := p.open_moves()
+	await wait_frames(3)
+	assert_eq(m.rows.size(), MovesPanel.moves("totoy").size() + 3)
+	assert_true(m.rows[0].has_focus(), "a pad can scroll from the top")
+	assert_true(_texts(m).has("Hold Guard, Attack"))
+	assert_true(_texts(m).has("Learn it in camp"))
+	p.back()
+	await wait_frames(2)
+	assert_null(p.moves_frame)
+	assert_true(p._resume.has_focus())
+	Game.save = real

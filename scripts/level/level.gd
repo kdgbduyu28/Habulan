@@ -1631,6 +1631,10 @@ func pause() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_pause_menu = PauseMenu.new()
 	_pause_menu.one_try = night != null
+	if hero != null:
+		_pause_menu.hero_id = hero.hero_id
+		_pause_menu.labels = hero.kit.button_labels() if hero.kit else {}
+		_pause_menu.device = hud.device() if hud != null else "kbd"
 	_pause_menu.resume_pressed.connect(resume)
 	_pause_menu.checkpoint_pressed.connect(_restart_from_checkpoint)
 	_pause_menu.restart_pressed.connect(_restart_level)

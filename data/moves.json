@@ -1,0 +1,34 @@
+{
+  "totoy": [
+    {"name": "Three-hit chain", "keys": "{attack} x3", "text": "The third blow is the strongest."},
+    {"name": "Held-back slam", "keys": "{attack} x2, wait, {attack}", "text": "Wait half a second before the third blow. It staggers twice as hard."},
+    {"name": "Heavy blow", "keys": "{heavy}", "text": "Slow and strong. It breaks cracked walls and costs stamina."},
+    {"name": "Block", "keys": "Hold {guard}", "text": "Stops blows from the front. Each one costs stamina."},
+    {"name": "Counter", "keys": "{guard} just in time, {attack}", "text": "Raise the lid just before a blow lands, then strike at once. It hits like a heavy and staggers more than anything else he has."},
+    {"name": "Shield bash", "keys": "Hold {guard}, {attack}", "text": "Little harm, but it staggers. Good for making room."},
+    {"name": "Charge", "keys": "Hold {dodge}, {attack}", "text": "Strike out of a sprint: a long lunge as strong as the third blow."},
+    {"name": "Riposte", "keys": "{dodge}, {attack}", "text": "Strike right after a dodge to lunge back in."},
+    {"name": "Lid throw", "keys": "{skill}", "text": "The lid flies out and comes back. It reaches far switches too. No blocking until it returns."}
+  ],
+  "nene": [
+    {"name": "Quick shot", "keys": "{attack}", "text": "Fires at the locked enemy, or straight ahead."},
+    {"name": "Aimed shot", "keys": "Hold {guard}, {attack}", "text": "Look where you want to hit. Best for weak points, ropes and far switches."},
+    {"name": "Spin kick", "keys": "{heavy}", "text": "Knocks back everyone close by. Nene can't block, so this is how she makes room."},
+    {"name": "Flying kick", "keys": "{dodge}, {heavy}", "text": "A kick out of a dodge or a sprint carries her farther in."},
+    {"name": "Change ammo", "keys": "{skill}", "text": "Pebble, seed, resin, spark, and round again."},
+    {"name": "Pebble", "keys": "Ammo", "text": "Hits the hardest."},
+    {"name": "Seed", "keys": "Ammo", "text": "Weak, but in soft soil by a cliff it grows a vine to climb."},
+    {"name": "Resin", "keys": "Ammo", "text": "Slows an enemy to less than half speed for 3 seconds."},
+    {"name": "Spark", "keys": "Ammo", "text": "Lights braziers and burns thorns. Some spirits can't stand it."}
+  ],
+  "teks": [
+    {"name": "Card throw", "keys": "{attack} x3", "text": "Short reach. The third throw is a fan of three cards."},
+    {"name": "Card fan", "keys": "{heavy}", "text": "Five cards at once, for stamina."},
+    {"name": "Quick ward", "keys": "Hold {skill}", "text": "Stops nearly every blow for 3 seconds, whatever spell is chosen."},
+    {"name": "Change spell", "keys": "{skill}", "text": "Reveal, spark, gust, ward, and round again."},
+    {"name": "Cast", "keys": "{guard}", "text": "Casts the chosen spell. Spells use focus, which comes back slowly and fills at checkpoints."},
+    {"name": "Reveal", "keys": "Spell", "text": "Shows hidden things nearby for 10 seconds and undoes false doubles."},
+    {"name": "Spark", "keys": "Spell", "text": "His strongest single hit, and it reaches the farthest. Lights braziers and burns thorns."},
+    {"name": "Gust", "keys": "Spell", "text": "Blows back everyone in front of him."}
+  ]
+}

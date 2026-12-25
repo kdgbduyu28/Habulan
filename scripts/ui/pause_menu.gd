@@ -19,6 +19,13 @@ var _root: Control
 var _resume: Button
 
 
+## Whose moves the Moves page shows, on what device, with what button labels ("" hides it).
+var hero_id := ""
+var device := "kbd"
+var labels: Dictionary = {}
+var moves_frame: PanelFrame = null
+
+
 func _init() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -46,6 +53,8 @@ func _ready() -> void:
 	if not one_try:
 		_add_button(v, "Restart from checkpoint", "restart", func(): checkpoint_pressed.emit())
 		_add_button(v, "Restart level", "restart", func(): restart_pressed.emit())
+	if hero_id != "":
+		_add_button(v, "Moves", "star", open_moves)
 	_add_button(v, "Settings", "gear", open_settings)
 	_add_button(v, "Give up the run" if one_try else "Quit to lobby", "exit", func(): quit_pressed.emit())
 	_resume.grab_focus.call_deferred()
@@ -77,6 +86,23 @@ func open_settings() -> SettingsPanel:
 	return s
 
 
+## What the hero can do, with this player's buttons.
+func open_moves() -> MovesPanel:
+	if moves_frame != null and is_instance_valid(moves_frame):
+		return moves_frame.get_meta("content") as MovesPanel
+	var m := MovesPanel.new()
+	m.setup(hero_id, device, labels, Game.save)
+	var vp := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
+	moves_frame = PanelFrame.make("Moves", m, vp)
+	moves_frame.set_meta("content", m)
+	moves_frame.closed.connect(func() -> void:
+		moves_frame = null
+		if _resume != null:
+			_resume.grab_focus.call_deferred())
+	_root.add_child(moves_frame)
+	return m
+
+
 func _open_stats() -> void:
 	var p := StatsPanel.new()
 	p.setup(Game.save)
@@ -97,6 +123,9 @@ func _on_settings_closed() -> void:
 func back() -> void:
 	if stats_frame != null and is_instance_valid(stats_frame):
 		stats_frame.close()
+		return
+	if moves_frame != null and is_instance_valid(moves_frame):
+		moves_frame.close()
 		return
 	if settings_frame != null and is_instance_valid(settings_frame):
 		settings_frame.close()
