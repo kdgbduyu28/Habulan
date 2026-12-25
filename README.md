@@ -29,7 +29,8 @@ There are no ads, timers or purchases, and the game needs no account. Progress i
 - **Back at camp**: Ermitanyo's journal (quests, bestiary, folklore pages), Misteryosong Tao's cart (upgrades, charms,
   supplies) and the world map.
 - **Rewards open old places.** Come back to earlier levels with the Wind Hook and the rest.
-- **It has an ending**, and harder dawn trials after it.
+- **It has an ending**, and after it harder dawn trials and the six nights: all six bosses in a row on one set of
+  hearts, with a best time for each hero and a charm for the first win.
 
 ## Controls
 

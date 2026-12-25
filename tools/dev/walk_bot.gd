@@ -250,6 +250,10 @@ func _calm() -> void:
 
 func _open_everything(active: Dictionary) -> void:
 	lvl.encounters.clear()
+	# Brushing the exit on the way past would win the level, and the hero would take no more input.
+	for e in lvl.find_children("*", "Area3D", true, false):
+		if e.has_method("finish") and e.has_signal("reached"):
+			e.set_deferred("monitoring", false)
 	var on := Always.new()
 	root.add_child(on)
 	for n in lvl.find_children("*", "Node", true, false):
