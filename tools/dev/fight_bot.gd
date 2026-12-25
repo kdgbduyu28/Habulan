@@ -4,7 +4,7 @@ extends SceneTree
 ## lasts, backs off from swings,
 ## leaves lanes and marked circles, rolls through rings, stands in a wave's gap, and attacks the
 ## rest of the time. It has the recommended level, no upgrades, charms or potions, and knows none of
-## the heroes' special answers, so a careful person should do better.
+## the heroes' special answers but Teks's ward, so a careful person should do better.
 ##   tools/fight.sh                 every boss with every hero, or: tools/fight.sh 3-B:nene
 ##   FIGHT_ARGS=--camp tools/fight.sh 3-B:nene   only stands in the way in and shoots (must not win)
 ##   tools/fight.sh --levels        every ordinary enemy of the other 30 levels, one after the other
@@ -30,6 +30,7 @@ var ground_speed := 0.0
 var was_at := Vector3.ZERO  # the last ground under the hero
 var home := Vector3.ZERO
 var late := 0.0
+var casts := 0
 var phased := false
 var mark := 0.0
 var mark_hp := 0
@@ -98,7 +99,7 @@ func _on_hurt(quarters: int) -> void:
 			who = "%s (%s %.2f s, %.1f m, %s, %s swing)" % [_kind(a), a.state(), a._state_time, _flat(hero.global_position - a.global_position).length(),
 					"his target" if a == boss else "a helper", "second" if a._fast_windup else "first"]
 		print("   hit by ", who, ": %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time if boss != null and is_instance_valid(boss) else 0.0,
-				_flat(hero.global_position - boss.global_position).length() if boss != null and is_instance_valid(boss) else 0.0, load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
+				_flat(hero.global_position - boss.global_position).length() if boss != null and is_instance_valid(boss) else 0.0, load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, ("" if hero.vitals.focus == null else "focus %d %s, " % [hero.vitals.focus.value, hero.kit.current_spell()]) + trail])
 
 
 ## Opens Game's level with the bot's hands on it.
@@ -178,6 +179,7 @@ func _fight(n: int) -> bool:
 	hurts = {}
 	taken = 0
 	falls = 0
+	casts = 0
 	boss = null
 	mark = 0.0
 	var t := 0.0
@@ -303,7 +305,7 @@ func _fight(n: int) -> bool:
 		elif dist < reach - 1.5:
 			go = -way
 		dodge = false
-		soon = float(known.get(st + _phase(), 0.95 - 0.1 * int(_phase()) if phased else float(boss._def.get("windup", 0.8)))) - tell if warned else 9.0
+		soon = float(known.get(st + _phase(), (1.2 if st == "wind_slam" else 0.95) - 0.1 * int(_phase()) if phased else float(boss._def.get("windup", 0.8)))) - tell if warned else 9.0
 		if st == "windup" and "_fast_windup" in boss:
 			soon = _windup(boss) - boss._state_time
 		var flee := _danger(hero, st, tell, strike)
@@ -325,6 +327,18 @@ func _fight(n: int) -> bool:
 		pad.move = _stick(go, hero.cam_yaw)
 		if OS.get_cmdline_user_args().has("--watch") and int(t * 60.0) % 120 == 0:
 			print("   hit watch: %d s %s %d%%, goal %s %.1f m, hero %s %.1f m out, %d q, left %s, at %s, he at %s" % [t, st, 100 * boss.hp / boss.max_hp, goal.name, dist, hero.state, out.length(), hearts, goal.get("left"), hero.global_position.round(), boss.global_position.round()])
+		if pad.held.has("aim") and t >= next_throw - 0.8:
+			pad.held.erase("aim")
+		if hero.hero_id == "teks" and hero.kit.current_spell() != "ward":
+			if t >= next_throw:  # his guard is a spell: have it ready
+				pad.tap("skill")
+				next_throw = t + 0.25
+		elif hero.hero_id == "teks" and (strike or soon < 0.3) and dist < 6.0 and not hero.kit.ward_active() \
+				and hero.vitals.focus.value >= hero.kit.spell_cost("ward") and t >= next_throw:
+			pad.tap("aim")
+			pad.held["aim"] = true
+			casts += 1
+			next_throw = t + 1.0
 		if dodge and t >= next_dodge:
 			pad.tap("dodge")
 			next_dodge = t + 0.6
@@ -558,7 +572,7 @@ func _say(n: int, what: String, t: float, states: Dictionary) -> bool:
 	for k in states:
 		if states[k] >= 1.0:
 			parts.append("%s %d" % [k, int(states[k])])
-	print("FIGHT %s %s try %d: %s, %d s, %d hits %s, %d falls   | %s" % [lvl.layout.id, lvl.hero.hero_id, n, what, int(t), taken, hurts, falls, ", ".join(parts)])
+	print("FIGHT %s %s try %d: %s, %d s, %d hits %s, %d falls%s   | %s" % [lvl.layout.id, lvl.hero.hero_id, n, what, int(t), taken, hurts, falls, ", %d wards" % casts if casts > 0 else "", ", ".join(parts)])
 	return what == "WON"
 
 
