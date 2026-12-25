@@ -72,6 +72,18 @@
    "text": "Bring me gold and whatever the forest gives you, and I will make your tools stronger."
   }
  ],
+ "skills_hint": [
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "You came back stronger. Every level gives each of you a skill point. Look for the star: Skills."
+  },
+  {
+   "speaker": "Ermitanyo",
+   "portrait": "ermitanyo",
+   "text": "Choose what suits you. If you change your mind, Reset gives back every point, as often as you like."
+  }
+ ],
  "quest_m1_given": [
   {
    "speaker": "Ermitanyo",

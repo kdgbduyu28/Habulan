@@ -305,3 +305,19 @@ func test_pause_menu_opens_settings() -> void:
 	await wait_frames(2)
 	assert_null(p.settings_frame)
 	assert_true(p._resume.has_focus())
+
+
+func test_the_first_skill_point_is_pointed_out_once() -> void:
+	var real := Game.save
+	Game.save = SaveGame.new()
+	Game.save.seen["intro"] = true
+	Game.save.profile.level = 2
+	for i in 2:
+		var l: Node = (load("res://scenes/lobby3d.tscn") as PackedScene).instantiate()
+		add_child_autofree(l)
+		await wait_physics_frames(3)
+		assert_eq(l._dialogues, 1 - i, "only on the first visit")
+		l.queue_free()
+		await wait_physics_frames(2)
+	assert_true(Game.save.seen.has("skills_hint"))
+	Game.save = real

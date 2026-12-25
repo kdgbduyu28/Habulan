@@ -123,6 +123,7 @@ func _fight(n: int) -> bool:
 	var was := ""
 	var next_hit := 0.0
 	var next_dodge := 0.0
+	var next_throw := 0.0
 	var hero = lvl.hero
 	var deaths: int = lvl.result.deaths
 	var tells: PackedStringArray = load("res://scripts/ui/windup_arrows.gd").TELLS
@@ -251,6 +252,9 @@ func _fight(n: int) -> bool:
 		if dodge and t >= next_dodge:
 			pad.tap("dodge")
 			next_dodge = t + 0.6
+		elif hero.hero_id == "totoy" and flee == Vector3.ZERO and dist > 3.0 and dist < 9.0 and t >= next_throw:
+			pad.tap("skill")  # out of the stick's reach: the lid
+			next_throw = t + 1.6
 		elif flee == Vector3.ZERO and soon > 0.4 and dist < reach + 1.2 and t >= next_hit:
 			pad.tap("attack_light")
 			next_hit = t + 0.34
@@ -313,7 +317,7 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		if e != boss and e.is_alive() and str(e.state()) == "windup":
 			var d := _flat(at - e.global_position)
 			var t: float = e._state_time
-			if d.length() < 4.0 and t > REACT:
+			if d.length() < (5.5 if e.elite else 4.0) and t > REACT:
 				dodge = t > float(e._def.get("windup", 0.8)) - 0.08
 				return d.normalized()
 	if st == "pulse" and "_pulse_ball" in boss:  # what the game says to do: a heavy blow from behind

@@ -706,6 +706,9 @@ func _play_once(id: String) -> bool:
 
 func _maybe_intro() -> void:
 	played_intro = _play_once("intro")
+	var s := _save()
+	if not played_intro and s != null and s.skills.is_empty() and Skills.total_points(s) > 0:
+		_play_once("skills_hint")
 
 
 func _dialogue_open() -> bool:

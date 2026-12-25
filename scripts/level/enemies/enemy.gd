@@ -402,16 +402,20 @@ func _fell() -> void:
 
 
 ## Ordinary enemies take turns: two may be attacking at once, but they never start together, so a
-## dodge is always in time. Guardians and bosses wait for nobody, and the
-## others hold back while a guardian strikes.
+## dodge is always in time. A guardian lets an attack that has begun finish
+## (not for long), and the others hold back while it strikes. Bosses wait for nobody.
 const TURN_GAP := 0.6
 const TURN_REACH := 16.0
+## How long a guardian lets the others go first.
+const GUARDIAN_PATIENCE := 2.5
 ## The physics frame its last wind-up began on.
 var _began := -1000
 
 
 func _my_turn() -> bool:
-	if _must_stay() or not is_inside_tree():
+	if not is_inside_tree() or str(_def.get("brain", "")).begins_with("boss"):
+		return true
+	if elite and _state_time > GUARDIAN_PATIENCE:
 		return true
 	var busy := 0
 	for n in get_tree().get_nodes_in_group("enemies"):
@@ -419,6 +423,10 @@ func _my_turn() -> bool:
 		if e == null or e == self or not e.is_alive():
 			continue
 		if _flat_dist(e.global_position) > TURN_REACH:
+			continue
+		if elite:
+			if not e._must_stay() and (e._state == "windup" or e._state == "attack" or e._state == "dive"):
+				return false  # it lets a smaller one finish first
 			continue
 		if e._must_stay():
 			if e.elite and (e._state == "windup" or e._state == "attack"):

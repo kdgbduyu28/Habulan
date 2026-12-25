@@ -1,5 +1,5 @@
 extends GutTest
-## Ordinary enemies in a group start their attacks one after another; a guardian never waits.
+## Ordinary enemies in a group start their attacks one after another; a guardian lets a blow finish.
 
 var level: Level
 
@@ -37,13 +37,18 @@ func test_two_never_start_together() -> void:
 		assert_gt(started[i] - started[i - 1], 30)
 
 
-func test_a_guardian_waits_for_nobody() -> void:
+func test_a_guardian_lets_a_blow_finish_but_not_for_ever() -> void:
 	var a := _near(-0.8)
 	var b := _near(0.8)
 	b.mark_elite()
 	a._enter("windup")
-	assert_true(b._my_turn())
+	assert_false(b._my_turn())
 	assert_false(_near(0.0)._my_turn())
+	b._state_time = Enemy.GUARDIAN_PATIENCE + 0.1
+	assert_true(b._my_turn())
+	b._state_time = 0.0
+	a._enter("recover")
+	assert_true(b._my_turn())
 
 
 func test_the_others_hold_back_while_a_guardian_strikes() -> void:
