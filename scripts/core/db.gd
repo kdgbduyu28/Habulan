@@ -63,6 +63,11 @@ static func upgrade(id: String) -> Dictionary:
 	return {}
 
 
+## The skill tree: hero -> its three branches (see Skills).
+static func skills() -> Dictionary:
+	return _table("skills")
+
+
 ## Charms sold by Tao, equipped per hero: id -> {name, text, cost, world, effect}.
 static func charms() -> Dictionary:
 	return _table("charms")

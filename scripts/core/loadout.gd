@@ -1,6 +1,6 @@
 class_name Loadout
 extends RefCounted
-## What a hero brings into a level: heroes.json plus the shared profile, Tao's upgrades, the
+## What a hero brings into a level: heroes.json plus the shared profile, Tao's upgrades, the hero's skills, the
 ## equipped charms and the difficulty, resolved to the numbers Hero, Vitals and the kit use.
 ## Pure: build() only reads the save.
 
@@ -38,6 +38,8 @@ static func build(save: SaveGame, id: String) -> Loadout:
 	var base: Variant = def.get("kit_stats", {})
 	var ks: Dictionary = (base as Dictionary).duplicate(true) if base is Dictionary else {}
 	var up := Upgrades.effects_for(save, id)
+	var sk := Skills.effects_for(save, id)
+	Upgrades.merge_effect(up, sk)
 	var mul: Dictionary = up.mul
 	for k in mul:
 		var m := float(mul[k])
@@ -53,18 +55,19 @@ static func build(save: SaveGame, id: String) -> Loadout:
 		if ks.has(k):
 			ks[k] = maxf(0.0, float(ks[k]) + float(add[k]))
 	var charms := Charms.effects_for(save, id)
-	lo.max_quarters = save.profile.max_quarters + int((charms.add as Dictionary).get("max_quarters", 0))
-	lo.stamina_max = BASE_STAMINA + save.profile.bonus_stamina()
+	lo.max_quarters = save.profile.max_quarters + int((charms.add as Dictionary).get("max_quarters", 0)) \
+			+ int(add.get("max_quarters", 0))
+	lo.stamina_max = BASE_STAMINA + save.profile.bonus_stamina() + float(add.get("stamina_max", 0.0))
 	if str(def.get("kit", "")) == "teks":
 		lo.focus_max = BASE_FOCUS + save.profile.bonus_focus() + float(add.get("focus_max", 0.0))
 	lo.damage_mult = save.profile.damage_mult()
 	lo.taken_mult = float(def.get("damage_taken_mult", 1.0)) \
-			* float((charms.mul as Dictionary).get("damage_taken", 1.0))
+			* float((charms.mul as Dictionary).get("damage_taken", 1.0)) * float(mul.get("damage_taken", 1.0))
 	if str(save.settings.get("difficulty", "normal")) == "story":
 		lo.taken_mult *= STORY_TAKEN_MULT
 	lo.dodge_cost = maxf(0.0, float(ks.get("dodge_cost", 25.0)) + float((charms.add as Dictionary).get("dodge_cost", 0.0))
 			+ (BURROW_DODGE_COST if save.upgrades.has(BURROW_CHARM) else 0.0))
-	lo.dodge_mult = BURROW_DODGE_MULT if save.upgrades.has(BURROW_CHARM) else 1.0
+	lo.dodge_mult = (BURROW_DODGE_MULT if save.upgrades.has(BURROW_CHARM) else 1.0) * float(mul.get("dodge_mult", 1.0))
 	ks["dodge_cost"] = lo.dodge_cost
 	lo.kit_stats = ks
 	var q: Variant = save.quick.get(id, [])

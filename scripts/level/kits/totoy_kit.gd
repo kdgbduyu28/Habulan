@@ -190,16 +190,16 @@ func light() -> void:
 	if _counter_t > 0.0:
 		_counter_t = 0.0
 		_chain.reset()
-		var base := int(stat("counter_damage", 20.0))
+		var base := roundi(stat("counter_damage", 20.0))
 		_start_move(
-			CombatRules.enemy_damage(base, true), int(stat("counter_stagger", 50.0)),
+			CombatRules.enemy_damage(base, true), roundi(stat("counter_stagger", 50.0)),
 			stat("light_time", 0.32), "counter", true, 2)
 		return
 	if is_guarding():
 		if not hero.vitals.spend(stat("bash_cost", 15.0)):
 			return
 		_chain.reset()
-		_start_move(int(stat("bash_damage", 5.0)), int(stat("bash_stagger", 30.0)), stat("bash_time", 0.35), "bash", false, 1)
+		_start_move(roundi(stat("bash_damage", 5.0)), roundi(stat("bash_stagger", 30.0)), stat("bash_time", 0.35), "bash", false, 1)
 		return
 	match opening():
 		"sprint":
@@ -218,18 +218,18 @@ func light() -> void:
 	if int(hit.step) < ComboBook.MAX:
 		_light(str(hit.move))
 	elif bool(hit.paused):  # the held-back finisher: slower, and it staggers harder
-		_start_move(int(stat("sweep_damage", 15.0)), int(stat("sweep_stagger", 20.0)) * 2,
+		_start_move(roundi(stat("sweep_damage", 15.0)), roundi(stat("sweep_stagger", 20.0)) * 2,
 				stat("sweep_time", 0.45) * 1.25, str(hit.move), false, 2)
 	else:
 		_finisher(str(hit.move))
 
 
 func _light(move: String) -> void:
-	_start_move(int(stat("light_damage", 10.0)), int(stat("light_stagger", 8.0)), stat("light_time", 0.32), move)
+	_start_move(roundi(stat("light_damage", 10.0)), roundi(stat("light_stagger", 8.0)), stat("light_time", 0.32), move)
 
 
 func _finisher(move: String) -> void:
-	_start_move(int(stat("sweep_damage", 15.0)), int(stat("sweep_stagger", 20.0)), stat("sweep_time", 0.45), move, false, 1)
+	_start_move(roundi(stat("sweep_damage", 15.0)), roundi(stat("sweep_stagger", 20.0)), stat("sweep_time", 0.45), move, false, 1)
 
 
 ## The move last started (a MOVES key).
@@ -247,7 +247,7 @@ func heavy() -> void:
 	_chain.reset()
 	face_foe()
 	_heavies += 1
-	_start_move(int(stat("heavy_damage", 25.0)), int(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7),
+	_start_move(roundi(stat("heavy_damage", 25.0)), roundi(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7),
 			"heavy" if _heavies % 2 == 1 else "heavy_spin", true, 2)
 
 
@@ -353,8 +353,8 @@ func skill() -> void:
 	lid.max_range = stat("lid_range", 10.0)
 	lid.out_time = stat("lid_return_time", 0.9)
 	lid.info = HitInfo.new()
-	lid.info.damage = out_damage(int(stat("lid_damage", 12.0)))
-	lid.info.stagger = int(stat("lid_stagger", 10.0))
+	lid.info.damage = out_damage(roundi(stat("lid_damage", 12.0)))
+	lid.info.stagger = roundi(stat("lid_stagger", 10.0))
 	lid.info.team = "hero"
 	lid.info.source = "lid"
 	lid.info.sound = "clang"

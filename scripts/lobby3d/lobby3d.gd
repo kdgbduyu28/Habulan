@@ -325,14 +325,14 @@ func _build_overlay() -> void:
 	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(menu)
 	var entries := [["journal", "Journal", "journal", open_journal], ["upgrades", "Tao's cart", "cart", open_upgrades],
-			["equipment", "Equipment", "shield", open_equipment], ["settings", "Settings", "gear", open_settings],
+			["skills", "Skills", "star", open_skills], ["equipment", "Equipment", "shield", open_equipment], ["settings", "Settings", "gear", open_settings],
 			["exit", "Exit", "exit", open_exit_prompt]]
 	for e in entries:
 		var b := _menu_button(str(e[1]), str(e[2]))
 		b.pressed.connect(e[3])
 		menu.add_child(b)
 		menu_buttons[str(e[0])] = b
-		if str(e[0]) == "journal" or str(e[0]) == "upgrades":
+		if ["journal", "upgrades", "skills"].has(str(e[0])):
 			var dot := PanelContainer.new()
 			dot.add_theme_stylebox_override("panel", UiKit.box(Color("#e2352e"), 12, 3, UiKit.INK, 0))
 			dot.custom_minimum_size = Vector2(24, 24)
@@ -437,6 +437,7 @@ func refresh() -> void:
 	_xp_bar.value = s.profile.xp
 	(dots["journal"] as Control).visible = QuestBook.has_dot(s)
 	(dots["upgrades"] as Control).visible = Upgrades.has_dot(s)
+	(dots["skills"] as Control).visible = Skills.has_dot(s)
 	exit_button.visible = not is_web
 	if hero_card != null and _selected != "":
 		hero_card.show_hero(s, _selected)
@@ -561,6 +562,14 @@ func open_upgrades() -> TaoPanel:
 	open_panel("Misteryosong Tao", t)
 	_play_once("tao_greet")
 	return t
+
+
+func open_skills() -> SkillsPanel:
+	var p := SkillsPanel.new()
+	p.setup(_save(), _selected)
+	p.changed.connect(refresh)
+	open_panel("Skills", p, 1140.0, 660.0)
+	return p
 
 
 func open_equipment() -> EquipmentPanel:

@@ -193,8 +193,8 @@ func _spin_hit() -> void:
 		if not hb.owner_node.has_method("take_hit"):
 			continue
 		var info := HitInfo.new()
-		info.damage = out_damage(int(stat("spin_damage", 10.0)))
-		info.stagger = int(stat("spin_stagger", 30.0))
+		info.damage = out_damage(roundi(stat("spin_damage", 10.0)))
+		info.stagger = roundi(stat("spin_stagger", 30.0))
 		info.team = "hero"
 		info.source = "melee"
 		info.heavy = true
@@ -283,8 +283,8 @@ func _fire(dir: Vector3) -> bool:
 	info.source = "shot"
 	info.element = kind
 	info.sound = "spell_spark" if kind == "spark" else ""
-	info.damage = out_damage(int(stat(kind + "_damage", 8.0 if kind == "pebble" else 2.0)))
-	info.stagger = int(stat(kind + "_stagger", 0.0))
+	info.damage = out_damage(roundi(stat(kind + "_damage", 8.0 if kind == "pebble" else 2.0)))
+	info.stagger = roundi(stat(kind + "_stagger", 0.0))
 	if kind == "resin":
 		info.slow = stat("resin_slow", 0.4)
 		info.slow_time = stat("resin_time", 3.0)

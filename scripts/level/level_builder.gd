@@ -201,7 +201,10 @@ static func _build_geometry(l: LevelLayout, geometry: Node3D, hf: HeightField = 
 	if themed:
 		_add_wilds(l, groups, hf)
 	last_groups = {}
+	var fogged := float(Moods.of(l).get("fog_end", 0.0)) if themed else 0.0
 	for name in groups:
+		if groups[name].has("chunk") and float(groups[name].get("reach", 0.0)) <= 0.0:
+			groups[name]["reach"] = fogged  # past here a plant is nothing but fog colour
 		last_groups[name] = (groups[name].transforms as Array).size()
 		for inst in _instances(str(name), groups[name], size, look):
 			geometry.add_child(inst)

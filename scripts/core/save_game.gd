@@ -19,13 +19,15 @@ const SETTINGS_DEFAULTS := {
 const KNOWN_KEYS: PackedStringArray = [
 	"version", "profile", "wallet", "upgrades", "charms", "consumables", "quick",
 	"selected_hero", "cleared", "extras", "secrets", "quests", "level_stats", "bestiary",
-	"folklore", "seen", "settings", "resume", "opened", "flags",
+	"folklore", "seen", "settings", "resume", "opened", "flags", "skills",
 ]
 
 var profile := Profile.new()
 var wallet := Wallet.new()
 ## Upgrade id -> true once bought.
 var upgrades := {}
+## Hero -> {skill id: true} (Skills).
+var skills := {}
 ## {"owned": {id: true}, "equipped": {hero: [ids]}}.
 var charms := {"owned": {}, "equipped": {}}
 ## Consumable id -> count carried.
@@ -73,7 +75,7 @@ func to_dict() -> Dictionary:
 		"quests": quests.duplicate(true), "level_stats": level_stats.duplicate(true),
 		"bestiary": bestiary.duplicate(true), "folklore": folklore.duplicate(true),
 		"seen": seen.duplicate(true), "settings": settings.duplicate(true),
-		"opened": opened.duplicate(true), "flags": flags.duplicate(true),
+		"opened": opened.duplicate(true), "skills": skills.duplicate(true), "flags": flags.duplicate(true),
 		"resume": resume.duplicate(true),
 	}, true)
 	return d
@@ -88,6 +90,9 @@ static func from_dict(d: Dictionary) -> SaveGame:
 	s.profile = Profile.from_dict(_dict(d, "profile"))
 	s.wallet = Wallet.from_dict(_dict(d, "wallet"))
 	s.upgrades = _flags(_dict(d, "upgrades"))
+	var sk := _dict(d, "skills")
+	for hero in sk:
+		s.skills[str(hero)] = _flags(_dict(sk, str(hero)))
 	var ch := _dict(d, "charms")
 	s.charms = {"owned": _flags(_dict(ch, "owned")), "equipped": {}}
 	var eq := _dict(ch, "equipped")

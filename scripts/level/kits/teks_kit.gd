@@ -185,7 +185,7 @@ func heavy() -> void:
 	if not hero.vitals.spend(stat("heavy_cost", 20.0)):
 		return
 	_chain.reset()
-	_throw(int(stat("fan_count", 5.0)), "fan")
+	_throw(roundi(stat("fan_count", 5.0)), "fan")
 
 
 ## Throws `count` cards spread evenly over `fan_deg` (one card goes straight at the aim).
@@ -208,8 +208,8 @@ func _throw(count: int, pose: String) -> void:
 		info.source = "card"
 		info.sound = "flick"
 		info.weight = 1 if count > 3 else 0
-		info.damage = out_damage(int(stat("card_damage", 7.0)))
-		info.stagger = int(stat("card_stagger", 5.0))
+		info.damage = out_damage(roundi(stat("card_damage", 7.0)))
+		info.stagger = roundi(stat("card_stagger", 5.0))
 		var p := _projectile("Card", info, d, stat("card_speed", 20.0), stat("card_range", 4.0))
 		p.shared_hit = volley_hit
 		var mi := LevelBuilder.box_mesh(Vector3(0.14, 0.02, 0.2), Vector3.ZERO, Color("#f2efe6"))
@@ -438,8 +438,8 @@ func _fire_spark(d: Vector3) -> bool:
 	info.team = "hero"
 	info.source = "spell"
 	info.element = "spark"
-	info.damage = out_damage(int(stat("spark_damage", 14.0)))
-	info.stagger = int(stat("spark_stagger", 10.0))
+	info.damage = out_damage(roundi(stat("spark_damage", 14.0)))
+	info.stagger = roundi(stat("spark_stagger", 10.0))
 	var p := _projectile("Spark", info, d, stat("spark_speed", 16.0), stat("spark_range", 10.0))
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
