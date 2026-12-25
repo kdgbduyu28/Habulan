@@ -44,3 +44,15 @@ func test_a_guardian_waits_for_nobody() -> void:
 	a._enter("windup")
 	assert_true(b._my_turn())
 	assert_false(_near(0.0)._my_turn())
+
+
+func test_the_others_hold_back_while_a_guardian_strikes() -> void:
+	var g := _near(0.8)
+	g.mark_elite()
+	var a := _near(-0.8)
+	assert_true(a._my_turn())
+	g._enter("windup")
+	g._began = -1000
+	assert_false(a._my_turn())
+	g._enter("recover")
+	assert_true(a._my_turn())

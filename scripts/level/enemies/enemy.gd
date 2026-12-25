@@ -402,7 +402,8 @@ func _fell() -> void:
 
 
 ## Ordinary enemies take turns: two may be attacking at once, but they never start together, so a
-## dodge is always in time. Guardians and bosses wait for nobody and nobody waits for them.
+## dodge is always in time. Guardians and bosses wait for nobody, and the
+## others hold back while a guardian strikes.
 const TURN_GAP := 0.6
 const TURN_REACH := 16.0
 ## The physics frame its last wind-up began on.
@@ -415,9 +416,13 @@ func _my_turn() -> bool:
 	var busy := 0
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var e := n as Enemy
-		if e == null or e == self or not e.is_alive() or e._must_stay():
+		if e == null or e == self or not e.is_alive():
 			continue
 		if _flat_dist(e.global_position) > TURN_REACH:
+			continue
+		if e._must_stay():
+			if e.elite and (e._state == "windup" or e._state == "attack"):
+				return false  # all eyes on the guardian while it strikes
 			continue
 		if Engine.get_physics_frames() - e._began < int(TURN_GAP * Engine.physics_ticks_per_second):
 			return false

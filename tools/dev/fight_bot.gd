@@ -289,6 +289,14 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 		var aside: Vector3 = v.normalized().cross(Vector3.UP)
 		dodge = true
 		return aside * (1.0 if off.dot(aside) >= 0.0 else -1.0)
+	for e in get_nodes_in_group("enemies"):  # somebody else is about to charge through here, or is
+		if e != boss and "stunned" in e and e.is_alive() and (str(e.state()) == "windup" and e._state_time > REACT or str(e.state()) == "attack"):
+			var ahead: Vector3 = e._forward()
+			var d := _flat(at - e.global_position)
+			var from: Vector3 = d - ahead * d.dot(ahead)
+			if d.dot(ahead) > 0.0 and d.length() < 16.0 and from.length() < 1.9:
+				dodge = str(e.state()) == "attack" and d.length() < 5.0
+				return from.normalized() if from.length() > 0.1 else ahead.cross(Vector3.UP) * side
 	for e in get_nodes_in_group("enemies"):  # a helper winds up
 		if e != boss and e.is_alive() and str(e.state()) == "windup":
 			var d := _flat(at - e.global_position)
