@@ -252,6 +252,13 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 			if d.length() < 4.0 and t > REACT:
 				dodge = t > float(e._def.get("windup", 0.8)) - 0.08
 				return d.normalized()
+	if st == "pulse" and "_pulse_ball" in boss:  # what the game says to do: a heavy blow from behind
+		var back: Vector3 = boss.global_position - boss._forward() * 1.7
+		var to := _flat(back - at)
+		if to.length() < 0.7:
+			pad.tap("attack_heavy")
+			return -away * 0.3
+		return to.normalized() if off.dot(boss._forward()) < 0.0 else (to.normalized() + away.cross(Vector3.UP) * side * 1.2 + away * 0.4)
 	if tell > REACT or strike or st == "dive":
 		match st:
 			"wind_charge", "turn", "charge", "wind_dash", "dash" when "_lane_dir" in boss:

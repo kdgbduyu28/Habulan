@@ -63,3 +63,16 @@ func test_haris_spikes_reach_the_whole_floor() -> void:
 		h.target = level.hero
 		h._spike()
 		assert_eq(get_tree().get_nodes_in_group("dark_burst").size(), before + 1, str(at))
+
+
+func test_the_kings_slam_knocks_his_soldiers_over() -> void:
+	var level := _open("2-B")
+	level.hero.invulnerable = true
+	var k := _boss(level) as DuwendeKing
+	await wait_physics_frames(3)
+	k._call_soldiers()
+	await wait_physics_frames(3)
+	assert_gt(k.living_soldiers(), 0)
+	k._slam()
+	for s in k.soldiers:
+		assert_eq((s as Enemy).state(), "stagger")

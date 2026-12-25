@@ -230,6 +230,10 @@ func _blow() -> HitInfo:
 func _slam() -> void:
 	Audio.sfx_at("slam", global_position, 0.8, 4.0)
 	_shake()
+	# The floor jumps and his tin soldiers go over: his rest is the hero's turn, not theirs.
+	for s in soldiers:
+		if is_instance_valid(s) and s.is_alive():
+			s._enter("stagger")
 	var parent := get_parent()
 	if parent == null:
 		return
