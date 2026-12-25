@@ -41,6 +41,10 @@ func _ready() -> void:
 	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	handheld = _is_handheld()
+	if handheld and OS.has_feature("web"):
+		# What the engine gives phone apps by itself; in a phone's browser it doesn't know.
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
 	_profile = default_profile()
 	_build_fps()
 	_build_turn()

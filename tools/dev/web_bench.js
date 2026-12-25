@@ -1,16 +1,14 @@
 // Times a web build from inside its page (tools/web_test.sh puts it in the t-*.html pages).
-// In the console: await bench(4000) -> game ms, graphics chip ms and draw calls per frame.
-// Frames per second depend on what else the computer is doing; these mostly don't.
+// In the console: await bench(120) -> what a frame costs, over that many frames.
+//   game: ms of the game's own work; frame: ms with the graphics chip finished too; draws.
+// It runs the frames itself, one straight after another, and waits for the chip each time, so it
+// works in a hidden tab (where browsers all but stop a page) and has no 60-a-second ceiling.
 (() => {
-  const js = [], gpu = [], waiting = [];
-  let gl = null, ext = null, draws = 0;
+  let gl = null, draws = 0, next = null, native = 0, own = false;
   const get = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
     const c = get.call(this, kind, ...rest);
-    if (kind === 'webgl2' && c && !gl) {
-      gl = c;
-      ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
-    }
+    if (kind === 'webgl2' && c && !gl) gl = c;
     return c;
   };
   for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
@@ -18,25 +16,30 @@
     WebGL2RenderingContext.prototype[k] = function (...a) { draws++; return f.apply(this, a); };
   }
   const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (f) => raf((t) => {
-    let q = null;
-    if (ext && waiting.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
-    const a = performance.now();
-    f(t);
-    js.push(performance.now() - a);
-    if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); waiting.push(q); }
-    while (waiting.length && gl.getQueryParameter(waiting[0], gl.QUERY_RESULT_AVAILABLE)) {
-      const p = waiting.shift();
-      gpu.push(gl.getQueryParameter(p, gl.QUERY_RESULT) / 1e6);
-      gl.deleteQuery(p);
+  const run = (t) => { const f = next; next = null; if (f) f(t); };
+  window.requestAnimationFrame = (f) => {
+    next = f;
+    if (!own) raf((t) => { if (!own) run(t); });
+    return ++native;
+  };
+  const breath = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+  const mid = (a, k) => +[...a].sort((x, y) => x - y)[Math.floor(a.length * k)].toFixed(1);
+  const px = new Uint8Array(4);
+  window.bench = async (frames = 120) => {
+    own = true;
+    const game = [], whole = [];
+    for (let i = 0; i < frames + 20; i++) {
+      if (i === 20) { game.length = whole.length = draws = 0; }
+      const a = performance.now();
+      run(a);
+      game.push(performance.now() - a);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      whole.push(performance.now() - a);
+      await breath();
     }
-  });
-  const mid = (a, k) => { const s = [...a].sort((x, y) => x - y); return s.length ? +s[Math.floor(s.length * k)].toFixed(1) : null; };
-  window.bench = async (ms) => {
-    js.length = gpu.length = draws = 0;
-    const t = performance.now();
-    await new Promise((r) => setTimeout(r, ms));
-    const n = js.length;
-    return { fps: Math.round((n * 1000) / (performance.now() - t)), game: mid(js, 0.5), gpu: mid(gpu, 0.5), gpuWorst: mid(gpu, 0.95), draws: Math.round(draws / n) };
+    own = false;
+    const f = next;
+    if (f) window.requestAnimationFrame(f);
+    return { game: mid(game, 0.5), frame: mid(whole, 0.5), worst: mid(whole, 0.95), draws: Math.round(draws / frames) };
   };
 })();

@@ -2,7 +2,7 @@
 # A web build in build/web/<name> with pages that open straight into a level, for trying in a
 # browser (serve build/web). Settings can follow the hero:
 #   tools/web_test.sh fast 2-1:nene 5-3:teks:shadows=off
-#   -> /fast/t-2-1.html and /fast/t-5-3-shadows=off.html; there, `await bench(4000)` times it.
+#   -> /fast/t-2-1.html and /fast/t-5-3-shadows=off.html; there, `await bench()` times it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
