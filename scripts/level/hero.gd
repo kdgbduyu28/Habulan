@@ -43,7 +43,7 @@ const SPRINT_MULT := 1.36
 const SPRINT_ACCEL := 12.0
 const SPRINT_DRAIN := 14.0
 ## An attack this soon after a dodge is a dodge attack.
-const DODGE_ATTACK_TIME := 0.25
+const DODGE_ATTACK_TIME := 0.5  # on touch a heavy is only a heavy after PressClassifier.HOLD
 const LAND_SOFT := 3.0
 const LAND_HARD := 9.0
 const MASK_WORLD := 1

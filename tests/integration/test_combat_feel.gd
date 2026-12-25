@@ -196,3 +196,17 @@ func test_fight_music_follows_awake_foes() -> void:
 	foe.alert()
 	await wait_physics_frames(3)
 	assert_eq(level.fight_near(), "fight")
+
+
+func test_a_heavy_held_on_touch_after_a_dodge_still_counts_as_out_of_it() -> void:
+	assert_gt(Hero.DODGE_ATTACK_TIME, PressClassifier.HOLD + 0.1)
+	var hero := level.hero
+	Input.action_press("dodge")
+	await wait_physics_frames(3)
+	Input.action_release("dodge")
+	while hero.state == Hero.State.DODGE:
+		await wait_physics_frames(1)
+	await wait_seconds(PressClassifier.HOLD)
+	assert_eq(hero.kit.opening(), "dodge")
+	await wait_seconds(0.3)
+	assert_eq(hero.kit.opening(), "", "but not for ever")
