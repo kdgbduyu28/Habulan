@@ -86,6 +86,7 @@ func _land(hero: Hero) -> void:
 	var d := hero.global_position - global_position
 	if absf(d.y) < 1.6 and Vector2(d.x, d.z).length() < RADIUS:
 		var info := HitInfo.new()
+		info.source = "branch"
 		info.damage_q = damage_q
 		info.damage = 0
 		var from := attacker as Node3D if attacker != null and is_instance_valid(attacker) else null

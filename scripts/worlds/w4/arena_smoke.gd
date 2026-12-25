@@ -73,6 +73,7 @@ func _physics_process(delta: float) -> void:
 		_in = GRACE - COUGH
 		Audio.sfx_at("cough", hero.global_position)
 		var info := HitInfo.new()
+		info.source = "smoke"
 		info.damage_q = 1
 		info.damage = 0
 		info.from_pos = hero.global_position

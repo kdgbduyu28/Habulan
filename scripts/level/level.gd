@@ -5,6 +5,8 @@ extends Node3D
 ## directly loads Game.level_id with Game.selected_hero.
 
 const FADE_TIME := 0.6
+## How long the dark screen stays for its tip (any button moves on).
+const TIP_TIME := 3.2
 const FALL_QUARTERS := 4
 ## Quarters a checkpoint heals the first time it is reached (1 heart).
 const CHECKPOINT_HEAL := 4
@@ -64,6 +66,7 @@ var _dying := false
 var _death_t := 0.0
 var _death_fading_in := false
 var _fade: ColorRect = null
+var _tip: Label = null
 var _pause_menu: PauseMenu = null
 var _clear_panel: CanvasLayer = null
 var _pause_cooldown := 0.0
@@ -989,6 +992,14 @@ func _add_ui() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_fade)
+	_tip = UiKit.label("", 34, UiKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tip.offset_left = 180.0
+	_tip.offset_right = -180.0
+	_fade.add_child(_tip)
 	_own(layer)
 
 
@@ -1403,6 +1414,8 @@ func _on_water(body: Node3D) -> void:
 func _fall_out() -> void:
 	var before := hero.vitals.quarters
 	hero.vitals.lose(FALL_QUARTERS)
+	hero.hurt_by = null
+	hero.hurt_by_what = "fall"
 	if result != null:
 		result.damage_taken_q += before - hero.vitals.quarters  # a fall breaks a no-damage trial
 	hero.global_position = hero.last_safe + Vector3.UP * SPAWN_LIFT
@@ -1437,6 +1450,10 @@ func _begin_death() -> void:
 		result.deaths += 1
 	_death_t = 0.0
 	_death_fading_in = false
+	_tip.text = FallTips.tip(hero.hurt_by, hero.hero_id, hero.hurt_by_what)
+	if result != null and result.deaths == FallTips.STORY_AFTER and str(SaveGame.setting("difficulty", "normal")) != "story":
+		_tip.text += "\n\n" + str(FallTips.table().story)
+	_tip.modulate.a = 0.0
 	hero.input = null  # no control during the fade; restored on respawn
 	touch.release_all()
 
@@ -1446,12 +1463,17 @@ func _tick_death(delta: float) -> void:
 	var f := clampf(_death_t / FADE_TIME, 0.0, 1.0)
 	if not _death_fading_in:
 		_fade.color.a = f
-		if _death_t >= FADE_TIME:
+		_tip.modulate.a = f
+		var stay := TIP_TIME if _tip.text != "" else 0.0
+		if _death_t > FADE_TIME and input.pressed.values().has(true):
+			stay = 0.0
+		if _death_t >= FADE_TIME + stay:
 			_respawn_hero()
 			_death_fading_in = true
 			_death_t = 0.0
 	else:
 		_fade.color.a = 1.0 - f
+		_tip.modulate.a = 1.0 - minf(1.0, f * 2.5)
 		if _death_t >= FADE_TIME:
 			_fade.color.a = 0.0
 			_dying = false

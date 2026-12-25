@@ -83,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	if not _hit and hero != null and hero.global_position.distance_to(global_position) < 1.3:
 		_hit = true
 		var info := HitInfo.new()
+		info.source = "silhouette"
 		info.damage_q = STING_Q
 		info.damage = 0
 		info.knock = lane_dir * 3.0

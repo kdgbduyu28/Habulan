@@ -67,6 +67,7 @@ func _go() -> void:
 	if hero == null or not _ring.holds(hero.global_position):
 		return
 	var info := HitInfo.new()
+	info.source = "burst"
 	info.damage_q = damage_q
 	info.damage = 0
 	info.from_pos = global_position

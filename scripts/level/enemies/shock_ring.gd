@@ -38,6 +38,7 @@ func _physics_process(delta: float) -> void:
 	if not _hit and hero != null and touches(hero.global_position):
 		_hit = true
 		var info := HitInfo.new()
+		info.source = "ring"
 		info.damage_q = damage_q
 		info.damage = 0
 		info.from_pos = global_position

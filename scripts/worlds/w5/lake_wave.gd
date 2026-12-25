@@ -84,6 +84,7 @@ func _physics_process(delta: float) -> void:
 	if not _hit and hero != null and catches(hero.global_position):
 		_hit = true
 		var info := HitInfo.new()
+		info.source = "wave"
 		info.damage_q = damage_q
 		info.damage = 0
 		info.knock = -global_basis.z * 5.0

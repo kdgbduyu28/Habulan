@@ -66,6 +66,8 @@ var carrying: Node3D = null
 var lock_target: Node3D = null
 ## The last blow that got through (null for one without a HitInfo).
 var hurt_by: HitInfo = null
+## What it was when no one dealt it ("fall", "corruption"); FallTips reads both.
+var hurt_by_what := ""
 var state: State = State.IDLE
 ## Sprinting now (Dodge held since the last dodge, stamina left, moving).
 var sprinting := false
@@ -325,6 +327,8 @@ func take_damage(quarters: int, from_pos := Vector3.ZERO, info: Variant = null) 
 	drop_carried()
 	var taken := vitals.damage(quarters)
 	hurt_by = info as HitInfo
+	if hurt_by != null:
+		hurt_by_what = ""
 	hurt.emit(taken)
 	if taken > 0 and not vitals.is_dead():
 		Audio.sfx("hurt")  # a death plays Level's death sound instead

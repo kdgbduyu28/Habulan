@@ -73,6 +73,7 @@ func _physics_process(delta: float) -> void:
 	if lady.state() == "sweep" and not _hit and Vector2(to.x, to.z).length() < 2.6:
 		_hit = true
 		var info := HitInfo.new()
+		info.source = "lady_double"
 		info.damage_q = STING_Q
 		info.damage = 0
 		info.from_pos = global_position

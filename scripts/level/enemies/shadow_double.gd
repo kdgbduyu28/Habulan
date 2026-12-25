@@ -97,6 +97,7 @@ func _enter(next: String) -> void:
 			_flash(false)
 			_face_dir(dive_target - global_position)
 			var info := HitInfo.new()
+			info.source = "double"
 			info.damage_q = DOUBLE_DAMAGE_Q
 			info.damage = 0
 			info.knock = (dive_target - global_position).normalized() * 4.0

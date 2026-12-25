@@ -209,6 +209,7 @@ func _physics_process(delta: float) -> void:
 	if _bite <= 0.0:
 		_bite = BITE
 		Audio.sfx_at("heart_hit", hero.global_position, 0.6, -4.0)
+		hero.hurt_by_what = "corruption"
 		hero.take_damage(1, hero.global_position)
 
 

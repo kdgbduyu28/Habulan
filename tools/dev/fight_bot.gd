@@ -133,7 +133,7 @@ func _fight(n: int) -> bool:
 		if lvl.result.deaths > deaths:
 			var left := int(100.0 * boss.hp / boss.max_hp)
 			_say(n, "lost, %d%% left" % left, t, states)
-			for i in 260:
+			for i in 290:
 				paused = false
 				await physics_frame
 			return false
