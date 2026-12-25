@@ -1,3 +1,5 @@
+> Out of date: notes from building the 3D foundation (v0.2.0), kept for history.
+
 # Plan 1 (3D foundation): follow-ups
 
 Status 2026-11-26: Tasks 1–14 are written and reviewed on branch `habulan-3d`. **Nothing has been run yet.** Task 15 (import → GUT → smoke → desktop play-through) is the next step, and it runs when the owner asks.

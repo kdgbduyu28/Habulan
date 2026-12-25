@@ -1,3 +1,5 @@
+> Out of date: this is about the old 2D game, replaced by the 3D one in v0.2.0.
+
 # World 1 — follow-ups after the build (2026-11-23)
 
 Everything below was written but **never run**: no Godot, no tests, no smoke. Task 15 of

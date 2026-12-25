@@ -54,5 +54,9 @@ Level seeds N101..N606. `make_worldN.py` also holds `PLANS` (shape_level.py), `O
 - `Godot --headless --path . -s tools/dev/check_levels.gd -- N-1 N-2 ...`: what the validator says, and minutes (a second or two).
 - `tools/test.sh [files]`: all tests, or just those; `TEST_JOBS=3` when others are running theirs.
 - `SMOKE_ONLY="level=N-" tools/smoke.sh`: this world's scenes, headless.
+- `tools/walk.sh [hero] [levels]`: a bot walks every level with real collision and prints where it gets stuck (a minute and a half for all 36).
+- `tools/dev/economy_table.py`: enemy health, player level against recommended level, and gold, level by level. `tests/integration/test_campaign_run.gd` plays a save through the whole story.
+- `tools/dev/shot_foe.gd` (an enemy or boss in forced states: does it stand out in its arena?) and `shot_ui.gd` (camp, menus, `--ending`).
+- `tools/dev/add_ledge.py`: a come-back treasure ledge in a finished level (`hook`, `sigil_root`, `echo_door`).
 - `tools/dev/shot_tour.gd` (pictures of a level), then `tools/dev/montage.gd` to see several at once.
 - `tools/dev/playtime_table.gd` (minutes for every hero).
