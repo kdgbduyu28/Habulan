@@ -91,7 +91,7 @@ func _rebuild() -> void:
 		row.add_child(UiKit.icon_rect("shield", 40))
 		var col := MenuKit.text_col(row)
 		col.add_child(UiKit.label(str(c.get("name", cid)), 22, UiKit.ACCENT if on else UiKit.TEXT))
-		col.add_child(UiKit.body(str(c.get("text", "")), 17, UiKit.MUTED))
+		col.add_child(UiKit.body(str(c.get("text", "")), 20, UiKit.MUTED))
 		var b := UiKit.button("Take off" if on else "Equip", UiKit.PANEL if on else UiKit.ACCENT, 20, 150)
 		b.focus_mode = Control.FOCUS_ALL
 		b.pressed.connect(toggle_charm.bind(str(cid)))
@@ -109,7 +109,7 @@ func _rebuild() -> void:
 		row.add_child(UiKit.icon_rect("check", 32))
 		var col := MenuKit.text_col(row)
 		col.add_child(UiKit.label(str(d.get("name", "")), 22))
-		col.add_child(UiKit.body(str(d.get("text", "")), 17, UiKit.MUTED))
+		col.add_child(UiKit.body(str(d.get("text", "")), 20, UiKit.MUTED))
 	if not any:
 		_body.add_child(UiKit.body("None yet: visit Tao.", 18, UiKit.MUTED))
 	UiKit.restore_focus(_body, idx)
@@ -128,7 +128,7 @@ func _quick_row(slot: int) -> void:
 	elif not _carried().is_empty():
 		text = "Press Change to put one of your supplies here."
 	col.add_child(UiKit.label(what, 22))
-	var note := UiKit.body(text, 17, UiKit.MUTED)
+	var note := UiKit.body(text, 20, UiKit.MUTED)
 	note.name = "What"
 	col.add_child(note)
 	var b := UiKit.button("Change", UiKit.PANEL, 20, 150)

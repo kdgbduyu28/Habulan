@@ -95,7 +95,7 @@ func _rebuild() -> void:
 		col.size_flags_stretch_ratio = 1.0
 		row.add_child(col)
 		col.add_child(UiKit.label(str(b.name), 26, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
-		col.add_child(_centred(UiKit.body(str(b.text), 16, UiKit.MUTED)))
+		col.add_child(_centred(UiKit.body(str(b.text), 19, UiKit.MUTED)))
 		var gap := Control.new()
 		gap.custom_minimum_size = Vector2(0, 8)
 		col.add_child(gap)
@@ -136,14 +136,14 @@ func _card(s: Dictionary, why: String) -> Control:
 	p.add_child(v)
 	v.add_child(UiKit.label(str(s.name), 21, UiKit.MUTED if why.begins_with("Learn ") else UiKit.TEXT))
 	if bool(s.get("new_move", false)):
-		v.add_child(MenuKit.chip("star", "New move", 16, UiKit.ACCENT))
-	v.add_child(UiKit.body(str(s.text), 16, UiKit.MUTED))
+		v.add_child(MenuKit.chip("star", "New move", 19, UiKit.ACCENT))
+	v.add_child(UiKit.body(str(s.text), 19, UiKit.MUTED))
 	if had:
 		v.add_child(MenuKit.chip("check", "Learned", 18, UiKit.OK))
 		return p
 	var cost := int(s.cost)
 	if why != "":
-		v.add_child(UiKit.label("%d point%s  ·  %s" % [cost, "" if cost == 1 else "s", why], 15, UiKit.MUTED))
+		v.add_child(UiKit.label("%d point%s  ·  %s" % [cost, "" if cost == 1 else "s", why], 18, UiKit.MUTED))
 		return p
 	var b := UiKit.button("Learn  (%d)" % cost, UiKit.ACCENT, 18, 100)
 	b.focus_mode = Control.FOCUS_ALL

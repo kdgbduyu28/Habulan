@@ -150,7 +150,7 @@ func _add_row(who: String, title: String, text: String, cost: Variant, owned: bo
 	var col := MenuKit.text_col(row)
 	col.add_child(UiKit.label(title + ("  (every hero)" if who == "shared" else ""), 22,
 			UiKit.MUTED if owned else UiKit.TEXT))
-	col.add_child(UiKit.body(text, 17, UiKit.MUTED))
+	col.add_child(UiKit.body(text, 20, UiKit.MUTED))
 	if owned:
 		row.add_child(MenuKit.chip("check", "Owned", 20, UiKit.OK))
 		return
@@ -162,7 +162,7 @@ func _add_row(who: String, title: String, text: String, cost: Variant, owned: bo
 	price.add_child(parts)
 	var why := full if full != "" else MenuKit.shortfall(cost, save.wallet)
 	if not can and why != "":
-		var l := UiKit.label(why, 15, UiKit.DANGER.lightened(0.2), HORIZONTAL_ALIGNMENT_RIGHT)
+		var l := UiKit.label(why, 18, UiKit.DANGER.lightened(0.2), HORIZONTAL_ALIGNMENT_RIGHT)
 		l.name = "Why"
 		price.add_child(l)
 	var b := UiKit.button("Buy", UiKit.ACCENT if can else UiKit.PANEL, 20, 100)

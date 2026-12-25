@@ -12,6 +12,8 @@ signal level_requested(panel: LevelPanel)
 signal nights_requested(panel: NightsPanel)
 
 const CARD_SIZE := Vector2(236, 226)
+## With the dawn trials switch under the map there is less room, and both rows must still fit.
+const CARD_SHORT := 192.0
 const DEV_CARD_HEIGHT := 80.0
 const SLOT := 26
 ## Each world whose boss has a drawing (UiKit.portrait_texture). The White Lady is the multo.
@@ -270,7 +272,9 @@ static func _rim() -> Panel:
 	return rim
 
 
-func _card(id: String, height := CARD_SIZE.y) -> Button:
+func _card(id: String, height := 0.0) -> Button:
+	if height <= 0.0:
+		height = CARD_SHORT if DawnTrials.is_known(save) else CARD_SIZE.y
 	var info := card_info(id)
 	var status := str(info.status)
 	var open := status == "open"
@@ -320,7 +324,7 @@ func _card(id: String, height := CARD_SIZE.y) -> Button:
 	var row := UiKit.hbox(4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(row)
-	var note := UiKit.label(line, 16, UiKit.MUTED)
+	var note := UiKit.label(line, 19, UiKit.MUTED)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(note)
 	var list: Array = []

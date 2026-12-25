@@ -70,10 +70,10 @@ func _ready() -> void:
 	var foot := UiKit.hbox(12)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
-	_count = UiKit.label("", 17, UiKit.MUTED)
+	_count = UiKit.label("", 20, UiKit.MUTED)
 	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_count)
-	foot.add_child(UiKit.label("Tap to continue", 17, UiKit.MUTED))
+	foot.add_child(UiKit.label("Tap to continue", 20, UiKit.MUTED))
 	# Drawn, not typed: the font has no arrow, and browsers have no fallback font.
 	_arrow = Polygon2D.new()
 	_arrow.polygon = PackedVector2Array([Vector2(0, 7), Vector2(18, 7), Vector2(9, 21)])
