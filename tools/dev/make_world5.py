@@ -171,7 +171,7 @@ def level_5_1():
     m.goal("Cross the rooftops", (43, 9)); m.foe("mist_shade", (50, 8), (60, 10)); m.foe("bell_wraith", (53, 10))
     m.sluice((62, 7), "sluice_b", (60, 7)); m.goal("Turn the rooftop sluice", (62, 8))
     m.add("chest", (31, 7), "sec_roof", secret=True, contents={"gold": 70, "echo_fragments": 3})
-    m.room(47, 12, 64, 13, F); m.room(61, 14, 63, 15, F); m.add("folklore", (62, 15), "sec_page", page="page_plate", secret=True); m.foe("drowned_husk", (55, 13))
+    m.room(47, 12, 64, 13, F); m.room(61, 14, 63, 15, F); m.room(64, 12, 64, 12, "="); m.add("folklore", (62, 15), "sec_page", page="page_plate", secret=True); m.foe("drowned_husk", (55, 13))
     m.goal("Drop into the back lane", (50, 12)); m.way.append((46, 13))
     # The canal court.
     m.room(34, 35, 62, 45, "~"); m.room(36, 35, 44, 39, F); m.room(35, 42, 43, 45, F); m.room(47, 40, 56, 45, F); m.room(59, 40, 62, 45, F); m.room(56, 35, 62, 37, F)

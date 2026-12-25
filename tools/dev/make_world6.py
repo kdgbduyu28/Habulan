@@ -145,7 +145,7 @@ def level_6_2():
     m.add("bounce", (15, 39), "draft_a", to=[22, 39], look="updraft"); m.room(21, 36, 27, 42)
     m.add("bounce", (26, 39), "draft_b", to=[33, 39], look="updraft"); m.room(32, 36, 38, 42); m.foe("void_archer", (37, 37)); m.foe("corrupted_imp", (24, 37), (35, 41))
     m.add("bounce", (22, 41), "draft_back", to=[15, 41], look="updraft"); m.add("bounce", (33, 41), "draft_back2", to=[26, 41], look="updraft")
-    m.room(24, 32, 28, 33, "%"); m.add("bounce", (24, 36), "draft_islet", to=[26, 33], look="updraft"); m.add("chest", (28, 32), "sec_islet", secret=True, contents={"gold": 95, "echo_fragments": 4})
+    m.room(24, 32, 28, 33, "%"); m.add("bounce", (24, 36), "draft_islet", to=[26, 33], look="updraft"); m.add("bounce", (24, 32), "draft_islet_back", to=[21, 38], look="updraft"); m.add("chest", (28, 32), "sec_islet", secret=True, contents={"gold": 95, "echo_fragments": 4})
     m.room(39, 39, 47, 39, "O"); m.room(48, 34, 66, 44); m.room(47, 38, 47, 40, "#"); m.room(47, 39, 47, 39); m.goal("Win the far bank", (50, 39))
     g = m.foe("shadow_guard", (57, 37), (57, 41)) + m.foe("corrupted_husk", (61, 39)) + m.foe("void_archer", (64, 35), (64, 43)) + m.foe("corrupted_imp", (54, 36), (54, 42))
     m.add("gate", (47, 39), "far_in"); m.room(67, 38, 67, 40, "#"); m.room(67, 39, 67, 39); m.add("gate", (67, 39), "far_out"); m.add("encounter", (49, 39), "far_fight", enemies=g, gates=["far_in", "far_out"])

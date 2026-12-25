@@ -357,3 +357,12 @@ func test_unknown_hint_kind_fails_even_when_not_required() -> void:
 func test_hints_not_required_by_default() -> void:
 	var errs := LayoutValidator.validate(_hint_level([{"id": "sw", "type": "switch", "at": [4, 1]}], false))
 	assert_false(_has_error(errs, "has no hint"), ", ".join(errs))
+
+
+func test_a_pit_with_no_way_out_is_an_error() -> void:
+	# A step up, a second one, then a drop of two into a walled yard.
+	var grid := ["########", "#.^T..##", "#.######", "########"]
+	var errs := LayoutValidator.validate(_level(grid, [_start(), _exit(1, 2)]))
+	assert_true(_has_error(errs, "but not from there to the exit"), str(errs))
+	var stairs := ["########", "#.^T^.##", "#.######", "########"]
+	assert_eq(LayoutValidator.validate(_level(stairs, [_start(), _exit(1, 2)])), PackedStringArray())

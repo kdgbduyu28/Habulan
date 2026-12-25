@@ -76,6 +76,7 @@ static func validate(l: LevelLayout) -> PackedStringArray:
 				_check_heroes(l, exits, out)
 				_check_lantern_routes(l, exits, out)
 				_check_main_path(l, exits, out)
+				_check_stranded(l, exits, out)
 				_check_tunnels(l, out)
 				_check_item_routes(l, exits, out)
 	for p in WorldPacks.all():
@@ -181,6 +182,53 @@ static func _solves(l: LevelLayout, opts: Dictionary = {}) -> Dictionary:
 		if p is Dictionary and not (p as Dictionary).is_empty():
 			out[str(id)] = {"puzzle": p, "solved": PuzzleSolver.solve(l, p, opts)}
 	return out
+
+
+## Nobody may be stranded: with the puzzles they can solve done, the exit can be reached from every
+## cell a hero can get to (a drop into a walled yard, a one-way updraft to an islet).
+static func _check_stranded(l: LevelLayout, exits: Array, out: PackedStringArray) -> void:
+	if exits.is_empty():
+		return
+	for opts: Dictionary in [{}, {"has_charm": true, "items": WorldPacks.every_item()}]:
+		var heroes := _solves(l, opts)
+		for id in heroes:
+			var solved: Dictionary = (heroes[id] as Dictionary).solved
+			var over := PuzzleSolver.overrides_for(l, (heroes[id] as Dictionary).puzzle, solved.active, opts)
+			var hops := PuzzleSolver.hops(l, solved.active, opts)
+			var reached: Dictionary = solved.reached
+			# Every step backwards, from the exits out.
+			var into: Dictionary = {}
+			for c: Vector2i in reached:
+				var a := _cell(l, over, c)
+				var next: Array = (hops.get(c, []) as Array).duplicate()
+				for d in NEIGHBOURS:
+					var n: Vector2i = c + d
+					if reached.has(n) and _can_step(a, _cell(l, over, n)):
+						next.append(n)
+				for n in next:
+					if not into.has(n):
+						into[n] = []
+					(into[n] as Array).append(c)
+			var safe: Dictionary = {}
+			var queue: Array = []
+			for e in exits:
+				if reached.has(_cell_of(e)):
+					safe[_cell_of(e)] = true
+					queue.append(_cell_of(e))
+			if queue.is_empty():
+				continue
+			var head := 0
+			while head < queue.size():
+				for p in into.get(queue[head], []):
+					if not safe.has(p):
+						safe[p] = true
+						queue.append(p)
+				head += 1
+			for c: Vector2i in reached:
+				if not safe.has(c):
+					out.append("%s can get to [%d, %d] but not from there to the exit (%d cells like it)"
+							% [str(id), c.x, c.y, reached.size() - safe.size()])
+					break
 
 
 ## Rules that need every hero's reach:

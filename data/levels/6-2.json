@@ -142,6 +142,7 @@
 		{"id": "imp_15", "type": "enemy", "kind": "corrupted_imp", "at": [35, 41]},
 		{"id": "draft_back", "type": "bounce", "to": [15, 41], "look": "updraft", "at": [22, 41]},
 		{"id": "draft_back2", "type": "bounce", "to": [26, 41], "look": "updraft", "at": [33, 41]},
+		{"id": "draft_islet_back", "type": "bounce", "to": [21, 38], "look": "updraft", "at": [24, 32]},
 		{"id": "draft_islet", "type": "bounce", "to": [26, 33], "look": "updraft", "at": [24, 36]},
 		{"id": "sec_islet", "type": "chest", "secret": true, "contents": {"gold": 95, "echo_fragments": 4}, "at": [28, 32]},
 		{"id": "obj_8", "type": "objective", "order": 8, "text": "Win the far bank", "at": [50, 39]},
