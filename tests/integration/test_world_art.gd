@@ -47,11 +47,14 @@ func test_hut_visual_has_roof() -> void:
 	var root := _build("1-4")
 	var hut := root.get_node_or_null("Decor/hut_lola")
 	assert_not_null(hut)
-	var roof := hut.get_node_or_null("Roof") as MeshInstance3D
-	assert_not_null(roof, "a nipa roof")
+	var whole := hut.get_node_or_null("Joined") as MeshInstance3D
+	assert_not_null(whole, "walls, stilts, door and roof are one mesh")
+	assert_gt(whole.mesh.get_aabb().end.y, 3.5, "with the nipa roof on top")
+	var roof := LevelBuilder.make_hut_roof(1.0)
 	assert_eq((roof.mesh as CylinderMesh).radial_segments, 4, "four-sided")
+	roof.free()
+	assert_eq(hut.find_children("*", "MeshInstance3D", true, false).size(), 2, "only the lit window apart")
 	assert_not_null(hut.get_node_or_null("HutBody"), "collision unchanged")
-	assert_not_null(hut.get_node_or_null("Door"))
 
 
 func test_checkpoint_shrine_mesh() -> void:

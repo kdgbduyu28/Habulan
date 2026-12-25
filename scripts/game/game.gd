@@ -8,7 +8,7 @@ const LEVEL := "res://scenes/level.tscn"
 const MAIN := "res://scenes/main.tscn"
 const LOBBY := "res://scenes/lobby3d.tscn"
 ## The in-game version label (Settings).
-const VERSION := "1.3.0"
+const VERSION := "1.4.0"
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").

@@ -93,14 +93,18 @@ func _add_bars(size: float) -> void:
 		return
 	var ab := panel.get_aabb()
 	var scale_v := Vector3(size * 0.98 / maxf(ab.size.x, 0.01), HEIGHT / maxf(ab.size.y, 0.01), 0.4 / maxf(ab.size.z, 0.01))
+	var mm := MultiMesh.new()  # one draw for all four
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = panel
+	mm.instance_count = 4
 	for i in 4:
 		var yaw := PI * 0.5 * float(i)
 		var out := Vector3(sin(yaw), 0.0, cos(yaw))
-		var mi := MeshInstance3D.new()
-		mi.name = "Bars%d" % i
-		mi.mesh = panel
-		mi.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale_v), out * (size * 0.5 - 0.2))
-		add_child(mi)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale_v), out * (size * 0.5 - 0.2)))
+	var bars := MultiMeshInstance3D.new()
+	bars.name = "Bars"
+	bars.multimesh = mm
+	add_child(bars)
 
 
 ## The builder sets `position` (the cell's floor top) before the gate enters the tree.

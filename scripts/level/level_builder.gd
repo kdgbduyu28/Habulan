@@ -916,11 +916,7 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			if model != null:
 				# The KayKit standing lantern, 1.2 m, with the flame glowing inside it.
 				var k := 1.2 / maxf(Kit.model_height(model), 0.01)
-				var mi := MeshInstance3D.new()
-				mi.name = "Model"
-				mi.mesh = model
-				mi.scale = Vector3.ONE * k
-				n.add_child(mi)
+				_group_add_mesh(groups, "lantern_standing", model, Transform3D(Basis.from_scale(Vector3.ONE * k), pos))
 				glow_y = 0.62
 			else:
 				n.add_child(_box_mesh(Vector3(0.1, 1.4, 0.1), Vector3(0, 0.7, 0), Color("#3e2f22")))
@@ -955,6 +951,7 @@ static func _make_decor(l: LevelLayout, m: Dictionary, pos: Vector3, decor: Node
 			n.rotation.y = deg_to_rad(float(m.get("facing", 0.0)))
 			_add_kubo(n, fp)
 			n.add_child(make_hut_roof(fp))
+			Toon.join(n)
 			n.add_child(make_hut_body(fp))
 			decor.add_child(n)
 		"fence":
@@ -1096,7 +1093,8 @@ static func _add_kubo(n: Node3D, fp: float) -> void:
 		bamboo.box(Vector3(-fp * 0.16, 0.14 + 0.17 * k, front + 0.42 - 0.13 * k), Vector3(0.6, 0.06, 0.14), Color.WHITE)
 	var frame := MeshInstance3D.new()
 	frame.name = "Bamboo"
-	frame.mesh = bamboo.commit(Toon.material(Color("#9a8a52")))
+	frame.mesh = bamboo.commit(null)
+	frame.material_override = Toon.material(Color("#9a8a52"))
 	n.add_child(frame)
 
 

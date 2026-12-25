@@ -23,6 +23,7 @@ func _go() -> void:
 		var kinds := {"world": 0, "shadows": 1, "screen": 2}
 		for k in kinds:
 			print("  passes: %s %d draws" % [k, RenderingServer.viewport_get_render_info(root.get_viewport_rid(), kinds[k], RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+		print("  passes: %d thousand triangles" % (RenderingServer.viewport_get_render_info(root.get_viewport_rid(), 0, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000))
 		for h in [lvl.hud, lvl.touch]:
 			h.visible = false
 		for i in 5:
@@ -96,5 +97,11 @@ func _go() -> void:
 	gk.sort_custom(func(a, b): return groups[a][1] > groups[b][1])
 	for g in gk.slice(0, 16):
 		print("    tiles %s: %d batches, %d draws, %d pieces" % [g, groups[g][0], groups[g][1], groups[g][2]])
+	for d in lvl.find_children("Decor", "Node3D", true, false):
+		var kinds := {}
+		for m in d.find_children("*", "MeshInstance3D", true, false):
+			var k := str(d.get_path_to(m)).get_slice("/", 0).rstrip("0123456789@")
+			kinds[k] = int(kinds.get(k, 0)) + 1
+		print("  decor meshes: ", kinds)
 	print("  metres away -> tile draws: ", bands)
 	quit()

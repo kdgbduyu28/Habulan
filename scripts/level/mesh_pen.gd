@@ -152,3 +152,23 @@ func leaf(at: Vector3, yaw: float, length: float, width: float, rise: float, dro
 			tri(prev[1], prev[2], row[2], nr, nr, nr, da, ca, cb)
 			tri(prev[1], row[2], row[1], nr, nr, nr, da, cb, db)
 		prev = row
+
+
+## Every triangle of another mesh, moved by `t` and painted `col`.
+func add_mesh(mesh: Mesh, t: Transform3D, col: Color) -> void:
+	var turn := t.basis.inverse().transposed()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var order := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			order = arrays[Mesh.ARRAY_INDEX]
+		else:
+			order = PackedInt32Array(range(at.size()))
+		for i in range(0, order.size() - 2, 3):
+			var a := order[i]
+			var b := order[i + 1]
+			var c := order[i + 2]
+			tri(t * at[a], t * at[b], t * at[c], (turn * ns[a]).normalized(), (turn * ns[b]).normalized(),
+					(turn * ns[c]).normalized(), col, col, col)
