@@ -271,6 +271,13 @@ func _draw_specks(at: Vector3) -> void:
 		if not before.has(c) and c is Node3D and c != trail:
 			(c as Node3D).scale = tiny
 			(c as Node3D).global_position = at
+			if c is CPUParticles3D:
+				# Its bits don't shrink with it, and would hang about the hero in an opening talk.
+				var p := c as CPUParticles3D
+				p.scale_amount_min = tiny.x
+				p.scale_amount_max = tiny.x * 2.0
+				p.initial_velocity_min = 0.0
+				p.initial_velocity_max = 0.0
 	for n: Node in [trail, white] + extra:
 		get_tree().create_timer(0.3, true).timeout.connect(n.queue_free)
 

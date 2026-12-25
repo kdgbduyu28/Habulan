@@ -623,7 +623,9 @@ func _draw_stamina(v: Vitals) -> void:
 
 ## Teks's focus: a purple bar just under where the stamina ring sits, always shown for him.
 func _draw_focus(v: Vitals) -> void:
-	if v.focus == null or _camera == null:
+	# An opening talk pauses the first frame, before the camera settles: drawn then, the bar would
+	# hang in the wrong place till the talk ends.
+	if v.focus == null or _camera == null or get_tree().paused:
 		return
 	var wp := _hero.get_global_transform_interpolated().origin + CHEST
 	if _camera.is_position_behind(wp):

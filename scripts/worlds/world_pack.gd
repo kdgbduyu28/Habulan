@@ -102,6 +102,22 @@ func warm_effects() -> Array[Node3D]:
 	return []
 
 
+## A speck of the see-through plain material seen from both sides, for warm_effects():
+## `tinted` when the mesh brings its own colours.
+static func glass_speck(tinted: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = tinted
+	m.albedo_color = Color(1, 1, 1, 0.3)
+	mi.material_override = m
+	return mi
+
+
 ## Enemy kind -> [sound, pitch], like Enemy.VOICES.
 func voices() -> Dictionary:
 	return {}

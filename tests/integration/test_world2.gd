@@ -117,14 +117,20 @@ func test_all_build() -> void:
 ## An opening dialogue pauses the level before physics runs: the camera must still be outside
 ## the walls behind the hero.
 func test_opening_camera_is_clear_of_walls() -> void:
-	for id in ["1-D", "1-B", "2-D", "2-B"]:
+	var ids: Array[String] = []
+	for w in range(1, 7):
+		for n in ["1", "2", "3", "4", "D", "B"]:
+			ids.append("%d-%s" % [w, n])
+	for id in ids:
 		var l := _layout(id)
 		var start := l.markers_of("start")[0] as Dictionary
 		var at := start.at as Vector2i if start.at is Vector2i else Vector2i(int(start.at[0]), int(start.at[1]))
 		var from := l.world_pos(at.x, at.y) + Vector3(0, 1.3, 0)
-		var back := Vector3(0, 0.26, 0.97)
+		var back := Vector3(0, 0.26, 0.97).rotated(Vector3.UP, deg_to_rad(float(start.get("facing", 0.0))))
 		var d := FollowCamera.clear_distance(l, from, back, 5.5)
 		var end := from + back * d
 		var cell := l.cell_at(floori(end.x / l.cell), floori(end.z / l.cell))
-		assert_ne(str(cell.get("piece", "")), "wall", "%s opens with a clear view" % id)
+		var solid := str(cell.get("piece", "")) == "wall" and (l.heightmap == ""
+				or LevelBuilder.is_rock_wall(l, floori(end.x / l.cell), floori(end.z / l.cell)))
+		assert_false(solid, "%s opens with a clear view" % id)
 		assert_gt(d, 1.0, "%s: the camera is not inside the hero" % id)

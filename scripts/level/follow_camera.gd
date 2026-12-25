@@ -122,16 +122,19 @@ func place(layout: LevelLayout = null) -> void:
 
 
 ## How far from `from` along `dir` the camera can go, up to `far`, before it enters a wall cell.
-## Outdoor levels (a heightmap) have trees there instead, which the camera sees through.
+## Outdoor levels (a heightmap) mostly have trees there instead, which the camera sees through:
+## only their bare rocks count.
 static func clear_distance(layout: LevelLayout, from: Vector3, dir: Vector3, far: float) -> float:
-	if layout == null or layout.heightmap != "":
+	if layout == null:
 		return far
 	var d := 0.0
 	while d < far:
 		d = minf(far, d + 0.1)
 		var at := from + dir * d
-		var cell := layout.cell_at(floori(at.x / layout.cell), floori(at.z / layout.cell))
-		if str(cell.get("piece", "")) == "wall":
+		var col := floori(at.x / layout.cell)
+		var row := floori(at.z / layout.cell)
+		if str(layout.cell_at(col, row).get("piece", "")) == "wall" \
+				and (layout.heightmap == "" or LevelBuilder.is_rock_wall(layout, col, row)):
 			return maxf(0.3, d - 0.3)
 	return far
 

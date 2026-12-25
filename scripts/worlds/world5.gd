@@ -353,3 +353,8 @@ func on_level_ready(level: Level) -> void:
 		for p in level.get_tree().get_nodes_in_group("pickup"):
 			if p is Pickup and (p as Pickup).after_dialogue == "after_multo":
 				(p as Pickup).after_dialogue = "after_multo_named"
+
+
+## Flood water: a level can start dry.
+func warm_effects() -> Array[Node3D]:
+	return [WorldPack.glass_speck(false)]

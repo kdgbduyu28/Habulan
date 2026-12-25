@@ -359,9 +359,7 @@ static func _add_themed_wall(l: LevelLayout, groups: Dictionary, col: int, row: 
 				groups["timber"]["chunk"] = float(CHUNK) * l.cell
 				groups["timber"]["shadow"] = false
 		return
-	var bare_rock := float(Moods.of(l).get("cliffs", 0.0))
-	if is_cliff(l, col, row) or (bare_rock > 0.0 and near_walkable(l, col, row, NEAR_TREES)
-			and scatter_rng(l, col, row, 21).randf() < bare_rock):
+	if is_rock_wall(l, col, row):
 		var rng := scatter_rng(l, col, row, 20)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
 		var tall := rng.randf_range(0.85, 1.25) * l.wall_top(col, row) / Kit.WALL_HEIGHT
@@ -573,6 +571,16 @@ static func near_walkable(l: LevelLayout, col: int, row: int, reach: int) -> boo
 ## same rule (their neighbours are h0 floors, so they stay at 3 m).
 static func wall_collision_height(l: LevelLayout, col: int, row: int) -> float:
 	return l.wall_top(col, row)
+
+
+static func is_rock_wall(l: LevelLayout, col: int, row: int) -> bool:
+	if l.base_theme() == "shrine":
+		return false
+	if is_cliff(l, col, row):
+		return true
+	var bare_rock := float(Moods.of(l).get("cliffs", 0.0))
+	return bare_rock > 0.0 and near_walkable(l, col, row, NEAR_TREES) \
+			and scatter_rng(l, col, row, 21).randf() < bare_rock
 
 
 static func is_cliff(l: LevelLayout, col: int, row: int) -> bool:

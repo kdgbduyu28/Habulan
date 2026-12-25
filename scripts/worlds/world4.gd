@@ -288,3 +288,8 @@ static func thin_out(look: Node3D) -> void:
 	for m: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
 		var box := m.get_aabb().size * m.global_transform.basis.get_scale()  # as big as it is drawn
 		m.visibility_range_end = FAR_FOE if box[box.max_axis_index()] > 0.34 else NEAR_BITS
+
+
+## The Kapre's sweep on the ground.
+func warm_effects() -> Array[Node3D]:
+	return [WorldPack.glass_speck(true)]
