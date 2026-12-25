@@ -64,16 +64,11 @@ func _go() -> void:
 				game.save.skills.get_or_add(game.selected_hero, {})[sk.id] = true
 	for id in Db.dialogue():
 		game.save.seen[id] = true
-	lvl = load("res://scenes/level.tscn").instantiate()
-	root.add_child(lvl)
-	if lvl.layout == null or lvl.layout.id != game.level_id:
-		lvl.load_level(game.level_id, game.selected_hero)
-	pad = load("res://tools/dev/bot_pad.gd").new()
-	lvl.touch.queue_free()
-	lvl.touch = pad
-	pad.visible = false
-	lvl.add_child(pad)
-	lvl.hero.hurt.connect(_on_hurt)
+	if OS.get_cmdline_user_args().has("--nights"):
+		await _nights(game)
+		quit()
+		return
+	_open(game)
 	brawl = OS.get_cmdline_user_args().has("--brawl")
 	for i in 10:
 		await physics_frame
@@ -102,6 +97,64 @@ func _on_hurt(quarters: int) -> void:
 					"his target" if a == boss else "a helper", "second" if a._fast_windup else "first"]
 		print("   hit by ", who, ": %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time if boss != null and is_instance_valid(boss) else 0.0,
 				_flat(hero.global_position - boss.global_position).length() if boss != null and is_instance_valid(boss) else 0.0, load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
+
+
+## Opens Game's level with the bot's hands on it.
+func _open(game) -> void:
+	lvl = load("res://scenes/level.tscn").instantiate()
+	root.add_child(lvl)
+	if lvl.layout == null or lvl.layout.id != game.level_id:
+		lvl.load_level(game.level_id, game.selected_hero)
+	pad = load("res://tools/dev/bot_pad.gd").new()
+	lvl.touch.queue_free()
+	lvl.touch = pad
+	pad.visible = false
+	lvl.add_child(pad)
+	lvl.hero.hurt.connect(_on_hurt)
+
+
+## The six nights from the first boss on, each shrine used. With --geared, every upgrade and charm slot too.
+func _nights(game) -> void:
+	var args := OS.get_cmdline_user_args()
+	var who := "geared" if args.has("--geared") else ("skilled" if args.has("--skills") else "plain")
+	game.save.profile.level = 26
+	if args.has("--geared"):
+		var Db = load("res://scripts/core/db.gd")
+		for u in Db.upgrades():
+			game.save.upgrades[str(u.id)] = true
+		for c in ["true_name_charm", "ember_charm"]:
+			load("res://scripts/core/charms.gd").give(game.save, c)
+			load("res://scripts/core/charms.gd").equip(game.save, game.selected_hero, c)
+	var run = load("res://scripts/core/six_nights.gd").make(game.selected_hero)
+	game.nights = run
+	var told := PackedStringArray()
+	while not run.is_won():
+		var id: String = run.level_id()
+		game.level_id = id
+		_open(game)
+		for i in 10:
+			await physics_frame
+		for cp in lvl.find_children("*", "Area3D", true, false):
+			if cp.has_method("activate") and "marker_id" in cp:
+				lvl._on_checkpoint(lvl.hero, cp)
+		var had: int = lvl.hero.vitals.quarters
+		var most: int = lvl.hero.vitals.max_quarters
+		var won: bool = await _fight(1)
+		for i in 90:  # the kill is told a moment after the last blow
+			if not won or run.night > told.size():
+				break
+			await physics_frame
+		told.append("%s %d>%d/%d" % [id, had, lvl.hero.vitals.quarters if won else 0, most])
+		if won and run.night < told.size():  # the blow landed but the run was not told
+			told.append("NOT COUNTED")
+			won = false
+		boss = null
+		lvl.queue_free()
+		for i in 5:
+			await process_frame
+		if not won:
+			break
+	print("NIGHTS %s %s: %d of 6, %d s   | %s" % [run.hero_id, who, run.night, int(run.time), ", ".join(told)])
 
 
 ## The boss, or an ordinary level's toughest enemy (its guardian first).
