@@ -345,6 +345,8 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 			pad.tap("attack_heavy")
 			return -away * 0.3
 		return to.normalized() if off.dot(boss._forward()) < 0.0 else (to.normalized() + away.cross(Vector3.UP) * side * 1.2 + away * 0.4)
+	if st == "rise" and "_rise_left" in boss:  # they come up where the hero stands: never stand
+		return (away.cross(Vector3.UP) * side + away * (0.4 if off.length() < 6.0 else -0.2)).normalized()
 	if tell > REACT or strike or st == "dive":
 		match st:
 			"wind_charge", "turn", "charge", "wind_dash", "dash" when "_lane_dir" in boss:
