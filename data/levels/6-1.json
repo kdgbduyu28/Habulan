@@ -13,7 +13,8 @@
 	"objective": "Break the hearts that keep the ground sick",
 	"notes": "Ashen Border, 88x48, recommended level 21. A ring road round a black chasm, with the king's fallen statue on the isle in the middle. Three hearts of corruption, west, north (up the ridge, gated fight, then a drop) and east (elite husk); each broken one frees a chain, and all three swing the bridge to the isle for the last fight. The ring can be walked either way as far as the drop. Extras: Totoy's cracked wall in the west field, Nene's switch out in the chasm, Teks's hidden slabs off the east hollow. A caged spirit guide in the west, a journal page in the east, the folklore page on the ridge.",
 	"heightmap": "6-1_height.png",
-	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1}, "=": {"piece": "floor", "h": 2}, " ": null},
+	"legend": {
+		"%": {"piece": "floor", "h": 3},"#": {"piece": "wall"}, ".": {"piece": "floor"}, "^": {"piece": "floor", "h": 1}, "=": {"piece": "floor", "h": 2}, " ": null},
 	"grid": [
 		"########################################################################################",
 		"########################################################################################",
@@ -48,9 +49,9 @@
 		"############...................##                           ##.........##...############",
 		"############...................##                           ##...............###########",
 		"########..##..##...............##                           ##.................#########",
-		"######.....#..##...............#...............................................#########",
-		"######...........###.....##...##.............................................#..########",
-		"######.....#......#......##...##...................................##.......############",
+		"###%%%.....#..##...............#...............................................#########",
+		"###%%%...........###.....##...##.............................................#..########",
+		"###%%%.....#......#......##...##...................................##.......############",
 		"#######..###.......................................................###.....#############",
 		"############.......................................................####.################",
 		"#############..........................................##........#####..################",
@@ -146,7 +147,9 @@
 		{"id": "lm_ruin_b", "type": "ruin", "size": 2, "facing": -141, "at": [71, 29]},
 		{"id": "lm_kalesa", "type": "kalesa", "size": 2, "facing": 157, "at": [55, 38]},
 		{"id": "lm_post_a", "type": "chain_post", "facing": 18, "at": [33, 37]},
-		{"id": "lm_post_b", "type": "chain_post", "facing": 72, "at": [56, 35]}
+		{"id": "lm_post_b", "type": "chain_post", "facing": 72, "at": [56, 35]},
+		{"id": "sigil_root_ledge", "type": "sigil_root", "at": [9, 34], "to": [5, 34]},
+		{"id": "sec_sigil_root", "type": "chest", "at": [3, 34], "secret": true, "contents": {"gold": 110, "sacred_sap": 3}}
 	],
 	"links": [["heart_west", "guide_west"], ["heart_west", "isle_bridge"], ["heart_north", "isle_bridge"], ["heart_east", "isle_bridge"], ["sw_nene", "gate_nene"]]
 }

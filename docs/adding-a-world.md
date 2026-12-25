@@ -16,6 +16,8 @@ edits. If one does, keep it to a few lines and say so.
 | Boss examples | `scripts/worlds/w3/tikbalang.gd`, `scripts/level/enemies/duwende_king.gd` + pure `*Brain` in core |
 | Code-built bodies | `EnemyLook` (`_box`, `_sphere`, `_cone`, `_capsule`, `_cylinder`, `_eye`, `_pivot`) and `MeshPen` (`tube`, `box`, `blob`, `quad`, `flat_tri`) |
 | Colours, sky, fog, sound beds, plants of a place | a mood (`WorldPack.moods()`) |
+| What fills the distance behind the walls | the mood's `"far"`: a plant name, or `"none"` for bare hills |
+| Effects a boss or hazard draws in a new kind of material | `WorldPack.warm_effects()`, so the first one doesn't freeze a browser |
 | Drawing levels as text | `tools/dev/world_map_kit.py`; `make_world2.py`, `make_world3.py` are examples |
 
 ## Pack hooks (WorldPack; World 3 uses nearly all of them)
@@ -58,5 +60,6 @@ Level seeds N101..N606. `make_worldN.py` also holds `PLANS` (shape_level.py), `O
 - `tools/dev/economy_table.py`: enemy health, player level against recommended level, and gold, level by level. `tests/integration/test_campaign_run.gd` plays a save through the whole story.
 - `tools/dev/shot_foe.gd` (an enemy or boss in forced states: does it stand out in its arena?) and `shot_ui.gd` (camp, menus, `--ending`).
 - `tools/dev/add_ledge.py`: a come-back treasure ledge in a finished level (`hook`, `sigil_root`, `echo_door`).
+- `tools/dev/shot_open.gd`: what a player sees first in each level, opening talk included.
 - `tools/dev/shot_tour.gd` (pictures of a level), then `tools/dev/montage.gd` to see several at once.
 - `tools/dev/playtime_table.gd` (minutes for every hero).

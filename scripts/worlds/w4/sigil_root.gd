@@ -13,6 +13,7 @@ var dest := Vector3.ZERO
 
 var _here := Vector3.ZERO
 var _root: MeshInstance3D = null
+static var _mote: QuadMesh = null
 
 
 ## The carved stone at either end.
@@ -84,7 +85,34 @@ func _stone(at: Vector3, way: Vector3, far: bool) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = pen.commit(Flora.material(Color.WHITE, 0.3))
 	s.add_child(mi)
+	s.add_child(_motes())
 	add_child(s)
+
+
+## Slow green sparks over the stone, so it shows above long grass and in the dark.
+static func _motes() -> CPUParticles3D:
+	if _mote == null:
+		_mote = Ambience._mote_mesh(0.6)
+	var p := CPUParticles3D.new()
+	p.name = "Motes"
+	p.amount = 6
+	p.lifetime = 2.6
+	p.preprocess = 2.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.6
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.35
+	p.initial_velocity_max = 0.7
+	p.scale_amount_min = 0.18
+	p.scale_amount_max = 0.32
+	p.color_ramp = Ambience._fade(GLOW, 0.9)
+	p.mesh = _mote
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_range_end = 40.0
+	p.position.y = 0.3
+	return p
 
 
 static func _arc(a: Vector3, b: Vector3, t: float) -> Vector3:

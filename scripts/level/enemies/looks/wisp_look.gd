@@ -6,9 +6,13 @@ extends EnemyLook
 const CORE := Color("#fff3c4")
 
 var embers: CPUParticles3D = null
+## Ribbons of air round a wind wisp (null on the others).
+var gusts: Array[MeshInstance3D] = []
 
 
-func _build(_def: Dictionary) -> void:
+func _build(def: Dictionary) -> void:
+	if str(def.get("brain", "")) == "wind":
+		_wrap_in_wind()
 	_part(_sphere_mesh(0.17), CORE, Vector3(0.0, 0.48, 0.0), Vector3.ZERO, null, false, CORE)
 	var shell := _part(_sphere_mesh(0.32), color, Vector3(0.0, 0.48, 0.0), Vector3.ZERO, null, false, color * 0.35)
 	shell.name = "Shell"
@@ -41,6 +45,26 @@ func _build(_def: Dictionary) -> void:
 	_sway.add_child(embers)
 
 
+## Three open rings, tilted different ways, that wheel round the core.
+func _wrap_in_wind() -> void:
+	for i in 3:
+		var pts := []
+		for k in 13:
+			var a := TAU * 0.78 * float(k) / 12.0
+			var r := 0.42 + 0.05 * float(i) + 0.05 * float(k) / 12.0
+			pts.append(Vector3(cos(a) * r, 0.1 * float(k) / 12.0, sin(a) * r))
+		var pen := MeshPen.new()
+		pen.tube(pts, 0.05, 0.008, 4, color.darkened(0.12 * float(i)))
+		var mi := MeshInstance3D.new()
+		mi.name = "Gust%d" % i
+		mi.mesh = pen.commit(Flora.material(Color.WHITE, 0.3))
+		mi.position = Vector3(0.0, 0.34 + 0.14 * float(i), 0.0)
+		mi.rotation = Vector3(0.35 - 0.35 * float(i), TAU * float(i) / 3.0, 0.3 * float(i) - 0.3)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_sway.add_child(mi)
+		gusts.append(mi)
+
+
 func _sphere_mesh(r: float) -> SphereMesh:
 	var sm := SphereMesh.new()
 	sm.radius = r
@@ -51,5 +75,7 @@ func _sphere_mesh(r: float) -> SphereMesh:
 
 
 func _idle(t: float) -> void:
+	for i in gusts.size():
+		gusts[i].rotation.y = TAU * float(i) / 3.0 + t * (2.6 + 0.7 * float(i))
 	_sway.position.y = 0.06 * sin(t * 2.2)
 	_sway.rotation.y = 0.3 * sin(t * 0.9)

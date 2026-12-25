@@ -5,8 +5,10 @@ barrio follow the old stories into the places they come from: a haunted forest, 
 Tikbalang's mountain, the Kapre's trees, a drowned village and the dark behind it all.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Habulan on a desktop browser" width="72%">
-  <img src="docs/screenshot-mobile.png" alt="Habulan on a phone" width="22%">
+  <img src="docs/screenshot.png" alt="The camp, where each level starts" width="80%">
+</p>
+<p align="center">
+  <img src="docs/worlds.jpg" alt="One level from each of the six worlds" width="100%">
 </p>
 
 - **Play in the browser:** https://habulan.pages.dev
@@ -25,6 +27,7 @@ There are no ads, timers or purchases, and the game needs no account. Progress i
 - **Back at camp**: Ermitanyo's journal (quests, bestiary, folklore pages), Misteryosong Tao's cart (upgrades, charms,
   supplies) and the world map.
 - **Rewards open old places.** Come back to earlier levels with the Wind Hook and the rest.
+- **It has an ending**, and harder dawn trials after it.
 
 ## Controls
 
@@ -49,6 +52,7 @@ Built with **Godot 4.7.2** (Compatibility renderer), GDScript only.
 ./tools/install_godot.sh    # Godot 4.7.2 and the export templates (about 1 GB)
 ./tools/test.sh             # every test, split over 8 processes (or name some test files)
 ./tools/smoke.sh            # runs every scene headless and fails on any script error
+./tools/walk.sh             # a bot walks all 36 levels and says where it gets stuck
 ```
 
 | Folder | What is in it |

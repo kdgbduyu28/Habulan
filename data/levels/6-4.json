@@ -13,7 +13,8 @@
 	"objective": "Get the citadel key",
 	"notes": "Corrupted Barracks, 88x48, recommended level 23. A fort entered from the east gate. Lanes between rows of empty tents, a parade ground where the whole company wakes (gated fight), the armoury with its iron rollers (off the south side, a lever at the end opens the keep), then the keep itself: up by lift, along the wall in the wind, and the key at the top, with the captain in front of it. A quiet shrine to rest at before the citadel. Three stolen banners for Kapitan Dario, a caged guide. Extras: Totoy's heavy lever in the armoury, Nene's vine on the parade ground, Teks's hidden slabs on the wall.",
 	"heightmap": "6-4_height.png",
-	"legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}, "@": {"piece": "floor", "h": 4}, "W": {"piece": "bridge", "dir": "e", "h": 4}, " ": null},
+	"legend": {
+		"%": {"piece": "floor", "h": 3},"#": {"piece": "wall"}, ".": {"piece": "floor"}, "@": {"piece": "floor", "h": 4}, "W": {"piece": "bridge", "dir": "e", "h": 4}, " ": null},
 	"grid": [
 		"########################################################################################",
 		"########################################################################################",
@@ -52,9 +53,9 @@
 		"###################...................###..........##............#######################",
 		"###################....##...##...##...################.#################################",
 		"###################....##...##...##...################.#################################",
-		"###################...................####.....................##...####################",
-		"###################...................###...........................####################",
-		"###################...................###...............####........####################",
+		"###################...................####.....................##...%%%#################",
+		"###################...................###...........................%%%#################",
+		"###################...................###...............####........%%%#################",
 		"###################...................###........#######################################",
 		"#######################################..........#######################################",
 		"#######################################.#........#######################################",
@@ -156,7 +157,9 @@
 		{"id": "obj_6", "type": "objective", "order": 6, "text": "Leave by the wall road", "at": [38, 5]},
 		{"id": "exit", "type": "exit", "at": [31, 4]},
 		{"id": "lm_ruin", "type": "ruin", "size": 2, "facing": -122, "at": [76, 27]},
-		{"id": "lm_king", "type": "fallen_king", "size": 2, "facing": -90, "at": [9, 23]}
+		{"id": "lm_king", "type": "fallen_king", "size": 2, "facing": -90, "at": [9, 23]},
+		{"id": "echo_door_ledge", "type": "echo_door", "at": [67, 38], "to": [68, 38], "facing": 270, "to_facing": 90},
+		{"id": "sec_echo_door", "type": "chest", "at": [70, 38], "secret": true, "contents": {"gold": 115, "spirit_dust": 5}}
 	],
 	"links": [["tent_heart", "guide_tents"], ["rope_nene", "gate_nene"], ["lev_totoy", "gate_totoy"], ["lev_keep", "keep_gate"], ["lev_keep", "lift"]]
 }
