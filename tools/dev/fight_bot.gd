@@ -6,6 +6,7 @@ extends SceneTree
 ## rest of the time. It has the recommended level, no upgrades, charms or potions, and knows none of
 ## the heroes' special answers, so a careful person should do better.
 ##   tools/fight.sh                 every boss with every hero, or: tools/fight.sh 3-B:nene
+##   FIGHT_ARGS=--camp tools/fight.sh 3-B:nene   only stands in the way in and shoots (must not win)
 ##   tools/fight.sh --levels        every ordinary enemy of the other 30 levels, one after the other
 ## Prints a line per try: won or lost, seconds, hits taken and what landed them.
 
@@ -231,6 +232,13 @@ func _fight(n: int) -> bool:
 		var flee := _danger(hero, st, tell, strike)
 		if flee != Vector3.ZERO:
 			go = flee
+		if OS.get_cmdline_user_args().has("--camp"):  # only stands in the way in and shoots: that must not work
+			var spot := _flat(Vector3(25.0, 0.0, 35.6) - hero.global_position)
+			flee = Vector3.ZERO
+			dodge = false
+			go = spot.normalized() if spot.length() > 0.4 else Vector3.ZERO
+			soon = 9.0
+			reach = 30.0
 		var out := _flat(hero.global_position - home)
 		if out.length() > (limit - 3.0 if dodge else limit) and go.dot(out) > 0.0:  # along the rim, not over it
 			go -= out.normalized() * go.dot(out.normalized())
