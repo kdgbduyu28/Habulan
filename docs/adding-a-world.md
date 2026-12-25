@@ -57,6 +57,9 @@ Level seeds N101..N606. `make_worldN.py` also holds `PLANS` (shape_level.py), `O
 - `tools/test.sh [files]`: all tests, or just those; `TEST_JOBS=3` when others are running theirs.
 - `SMOKE_ONLY="level=N-" tools/smoke.sh`: this world's scenes, headless.
 - `tools/walk.sh [hero] [levels]`: a bot walks every level with real collision and prints where it gets stuck (a minute and a half for all 36).
+- `tools/fight.sh N-B:totoy N-B:nene N-B:teks`: a bot fights the boss with a player's buttons, no upgrades and a 0.27 s reaction (half a minute for all 18 fights). Each hero should win within three tries; "nobody won" means a stalemate. `FIGHT_ARGS=--trace` prints every hit it took, `--watch` what it was doing. A hazard it can't know about needs a line in `_danger()`.
+- A boss that doesn't start in the middle of its arena needs `"middle": [col, row]` on its marker; everything it does is measured from there.
+- Every way to be hurt needs a line in `data/tips.json` (`FallTips`): it is what the dark screen says after a fall.
 - `tools/dev/economy_table.py`: enemy health, player level against recommended level, and gold, level by level. `tests/integration/test_campaign_run.gd` plays a save through the whole story.
 - `tools/dev/shot_foe.gd` (an enemy or boss in forced states: does it stand out in its arena?) and `shot_ui.gd` (camp, menus, `--ending`).
 - `tools/dev/add_ledge.py`: a come-back treasure ledge in a finished level (`hook`, `sigil_root`, `echo_door`).

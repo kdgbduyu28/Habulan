@@ -5,6 +5,8 @@ extends Enemy
 ## fill and go off. Under half its health it does both at once.
 
 const CIRCLES := 3
+## Under half its health they come with the ring: fewer of them, or a close fighter never gets a turn.
+const CIRCLES_HURT := 2
 const CIRCLE_R := 1.9
 const CIRCLE_TIME := 1.05
 const CIRCLE_GAP := 0.55
@@ -41,7 +43,7 @@ func _enter(next: String) -> void:
 		get_parent().add_child(last_ring)
 		last_ring.global_position = global_position + _forward() * 1.0
 	if a != "ring":
-		_left = CIRCLES
+		_left = CIRCLES_HURT if a == "both" else CIRCLES
 		_next = 0.0
 
 

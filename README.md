@@ -53,6 +53,7 @@ Built with **Godot 4.7.2** (Compatibility renderer), GDScript only.
 ./tools/test.sh             # every test, split over 8 processes (or name some test files)
 ./tools/smoke.sh            # runs every scene headless and fails on any script error
 ./tools/walk.sh             # a bot walks all 36 levels and says where it gets stuck
+./tools/fight.sh            # a bot fights all 6 bosses with each hero, using the touch buttons
 ```
 
 | Folder | What is in it |

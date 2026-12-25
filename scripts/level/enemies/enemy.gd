@@ -51,6 +51,9 @@ var _def: Dictionary = {}
 var _def_fast: Dictionary = {}
 var _state := "idle"
 var _state_time := 0.0
+## Where it first stood, and how far under that counts as having gone over an edge.
+const FALL := 7.0
+var _post := Vector3.INF
 var _facing := 0.0
 var _knock_vel := Vector3.ZERO
 var _alive := true
@@ -360,6 +363,11 @@ func _physics_process(delta: float) -> void:
 	if _elook != null:
 		_elook.idle(delta)
 	_state_time += delta
+	if _post == Vector3.INF:
+		_post = global_position
+	elif global_position.y < _post.y - FALL:
+		_fell()
+		return
 	_slow_t = maxf(0.0, _slow_t - delta)
 	_reveal_t = maxf(0.0, _reveal_t - delta)
 	var dist := 999.0
@@ -372,6 +380,28 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 	_update_flash()
 	_update_state_label()
+
+
+## Over an edge (a rush, or a good shove): that is the end of an ordinary one. A guardian or a boss
+## climbs back to its post, worse for the trip, so it can always still be beaten.
+func _fell() -> void:
+	velocity = Vector3.ZERO
+	_knock_vel = Vector3.ZERO
+	global_position = _post
+	reset_physics_interpolation()
+	if not _must_stay():
+		_die()
+		return
+	var lv := get_tree().get_first_node_in_group("level") as Level
+	if lv != null:
+		lv.dust(_post, 14, 1.8)
+	hp = maxi(1, hp - maxi(1, roundi(max_hp * 0.1)))
+	_enter("stagger" if _can_stagger() else _alert_state())
+
+
+## Whether a level may depend on beating this one face to face.
+func _must_stay() -> bool:
+	return elite or str(_def.get("brain", "")).begins_with("boss")
 
 
 ## The brain's next state. Bat and Wisp override this with their own brains.

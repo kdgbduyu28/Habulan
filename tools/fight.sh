@@ -2,6 +2,7 @@
 # Every boss against every hero, played by tools/dev/fight_bot.gd (about a minute).
 #   tools/fight.sh                      all 18 fights
 #   tools/fight.sh 3-B:nene 6-B:totoy   these
+#   tools/fight.sh --guardians          the toughest enemy of each of the 30 other levels
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -12,6 +13,10 @@ if [[ "${1:-}" == "--one" ]]; then
   exit 0
 fi
 fights=("$@")
+if [[ "${1:-}" == "--guardians" ]]; then
+  fights=()
+  for w in 1 2 3 4 5 6; do for i in 1 2 3 4 D; do for h in totoy nene teks; do fights+=("$w-$i:$h"); done; done; done
+fi
 if (( ${#fights[@]} == 0 )); then
   for w in 1 2 3 4 5 6; do for h in totoy nene teks; do fights+=("$w-B:$h"); done; done
 fi

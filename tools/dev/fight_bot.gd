@@ -23,6 +23,9 @@ var hurts := {}
 var taken := 0
 var falls := 0
 var home := Vector3.ZERO
+var phased := false
+var mark := 0.0
+var mark_hp := 0
 var side := 1.0
 var dodge := false
 var soon := 9.0
@@ -77,9 +80,10 @@ func _on_hurt(quarters: int) -> void:
 				_flat(hero.global_position - boss.global_position).length(), load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
 
 
+## The boss, or an ordinary level's toughest enemy (its guardian first).
 func _find_boss():
 	var best = null
-	for e in get_nodes_in_group("enemies"):
+	for e in lvl._elites if not lvl.layout.id.ends_with("B") and not lvl._elites.is_empty() else get_nodes_in_group("enemies"):
 		if best == null or e.max_hp > best.max_hp:
 			best = e
 	return best
@@ -90,6 +94,7 @@ func _fight(n: int) -> bool:
 	taken = 0
 	falls = 0
 	boss = null
+	mark = 0.0
 	var t := 0.0
 	var tell := 0.0
 	var was := ""
@@ -105,7 +110,7 @@ func _fight(n: int) -> bool:
 	var states := {}
 	side = 1.0
 	home = Vector3.ZERO
-	while t < LONGEST:
+	while t < (LONGEST if lvl.layout.id.ends_with("B") else 90.0):
 		await physics_frame
 		t += STEP
 		paused = false
@@ -121,8 +126,12 @@ func _fight(n: int) -> bool:
 			boss = _find_boss()
 			if boss == null:
 				continue
-			home = boss.home
+			phased = "phase" in boss
+			home = boss.home if "home" in boss else boss.global_position
 			var from := _flat(hero.global_position - home)
+			if not phased:
+				_meet(hero)
+				continue
 			if n > 1:
 				continue
 			hero.global_position = home + from.normalized() * minf(from.length(), minf(limit, 8.0)) + Vector3.UP * 0.2
@@ -142,7 +151,7 @@ func _fight(n: int) -> bool:
 		var warned: bool = tells.has(st) or more.has(st)
 		var strike := st != was and tell > 0.0 and not warned
 		if st != was and tell > 0.0:
-			known[was + str(boss.phase)] = tell  # it learns how long each warning lasts, phase by phase
+			known[was + _phase()] = tell  # it learns how long each warning lasts, phase by phase
 		if st != was and warned:
 			side = -side
 			tell = 0.0
@@ -161,13 +170,18 @@ func _fight(n: int) -> bool:
 		elif goal != boss and lvl.lock_on.target != null:
 			lvl.lock_on.release()
 		var reach: float = REACH[hero.hero_id] if goal == boss else minf(1.5, REACH[hero.hero_id])
+		if boss.hp != mark_hp or goal != boss:
+			mark = t
+			mark_hp = boss.hp
+		if t - mark > 5.0:  # nothing lands from here: close in
+			reach = 1.6
 		var go := Vector3.ZERO
 		if dist > reach + 0.3:
 			go = way
 		elif dist < reach - 1.5:
 			go = -way
 		dodge = false
-		soon = float(known.get(st + str(boss.phase), 0.95 - 0.1 * boss.phase)) - tell if warned else 9.0
+		soon = float(known.get(st + _phase(), 0.95 - 0.1 * int(_phase()) if phased else float(boss._def.get("windup", 0.8)))) - tell if warned else 9.0
 		var flee := _danger(hero, st, tell, strike)
 		if flee != Vector3.ZERO:
 			go = flee
@@ -179,7 +193,7 @@ func _fight(n: int) -> bool:
 		go = _on_ground(hero, go.normalized()) if go.length() > 0.1 else Vector3.ZERO
 		pad.move = _stick(go, hero.cam_yaw)
 		if OS.get_cmdline_user_args().has("--watch") and int(t * 60.0) % 120 == 0:
-			print("   hit watch: %d s %s %d%%, goal %s %.1f m, hero %s %.1f m out, %d q, left %s" % [t, st, 100 * boss.hp / boss.max_hp, goal.name, dist, hero.state, out.length(), hearts, goal.get("left")])
+			print("   hit watch: %d s %s %d%%, goal %s %.1f m, hero %s %.1f m out, %d q, left %s, at %s, he at %s" % [t, st, 100 * boss.hp / boss.max_hp, goal.name, dist, hero.state, out.length(), hearts, goal.get("left"), hero.global_position.round(), boss.global_position.round()])
 		if dodge and t >= next_dodge:
 			pad.tap("dodge")
 			next_dodge = t + 0.6
@@ -240,14 +254,14 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 				return d.normalized()
 	if tell > REACT or strike or st == "dive":
 		match st:
-			"wind_charge", "turn", "charge", "wind_dash", "dash":
+			"wind_charge", "turn", "charge", "wind_dash", "dash" when "_lane_dir" in boss:
 				var lane: Vector3 = boss._lane_dir
 				var from: Vector3 = off - lane * off.dot(lane)
 				dodge = (strike or soon < 0.05) and from.length() < 1.6
 				if from.length() < 1.75:
 					return from.normalized() if from.length() > 0.1 else lane.cross(Vector3.UP) * side
 				return Vector3.ZERO
-			"screech", "dive":  # he and his doubles all go for where the hero stood when he screeched
+			"screech", "dive" when "dive_target" in boss:  # he and his doubles all go for where the hero stood when he screeched
 				var d := _flat(at - boss.dive_target)
 				dodge = st == "dive" and off.length() < 3.0
 				return d.normalized() if d.length() > 0.3 else away.cross(Vector3.UP) * side
@@ -288,6 +302,28 @@ func _on_ground(hero, go: Vector3) -> Vector3:
 				return way
 		dodge = false
 	return Vector3.ZERO
+
+
+func _phase() -> String:
+	return str(boss.phase) if phased else "0"
+
+
+## Puts the hero on open floor some steps from an ordinary level's guardian, with nothing else about.
+func _meet(hero) -> void:
+	for e in get_nodes_in_group("enemies"):
+		if e != boss:
+			e.queue_free()
+	for far in [6.0, 5.0, 4.0, 3.0]:
+		for i in 16:
+			var p: Vector3 = home + Vector3(cos(i * TAU / 16.0), 0.0, sin(i * TAU / 16.0)) * far
+			var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 0.6, 1)
+			var sight := PhysicsRayQueryParameters3D.create(home + Vector3.UP * 0.8, p + Vector3.UP * 0.8, 1)
+			var space: PhysicsDirectSpaceState3D = hero.get_world_3d().direct_space_state
+			if not space.intersect_ray(ray).is_empty() and space.intersect_ray(sight).is_empty():
+				hero.global_position = p + Vector3.UP * 0.2
+				hero.last_safe = hero.global_position
+				lvl.respawn = Transform3D(Basis(), hero.global_position)
+				return
 
 
 func _flat(v: Vector3) -> Vector3:

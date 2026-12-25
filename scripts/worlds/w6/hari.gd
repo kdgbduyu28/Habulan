@@ -444,6 +444,18 @@ func _move(delta: float) -> void:
 	var flat := Vector3.ZERO
 	match _state:
 		"stalk":
+			var out := target.global_position - home if target != null and is_instance_valid(target) else Vector3.ZERO
+			out.y = 0.0
+			var back := home - global_position
+			back.y = 0.0
+			if out.length() > arena_radius + 2.0:  # the hero has left the court: he waits in the middle
+				_face_dir(back if back.length() > 1.0 else out)
+				if back.length() > 1.0:
+					flat = _forward() * float(_def.get("speed", 3.4))
+				velocity.x = flat.x
+				velocity.z = flat.z
+				move_and_slide()
+				return
 			_face_dir(_chase_dir())
 			if target != null and is_instance_valid(target) and _flat_dist(target.global_position) > 2.2:
 				flat = _forward() * float(_def.get("speed", 3.4)) * speed_mult() * (1.35 if phase == 3 else 1.0)
