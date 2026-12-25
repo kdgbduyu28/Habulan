@@ -44,6 +44,10 @@ func test_a_guardian_climbs_back_hurt() -> void:
 
 
 func test_the_charger_of_3_2_stays_in_the_fight() -> void:
+	var real := Game.save
+	Game.save = SaveGame.new()
+	for id: String in Db.dialogue():
+		Game.save.seen[id] = true  # an opening scene would pause the level
 	var lv := (load("res://scenes/level.tscn") as PackedScene).instantiate() as Level
 	add_child_autofree(lv)
 	lv.load_level("3-2", "nene")
@@ -54,3 +58,4 @@ func test_the_charger_of_3_2_stays_in_the_fight() -> void:
 	c.global_position.y -= 60.0
 	await wait_physics_frames(3)
 	assert_gt(c.global_position.y, -2.0)
+	Game.save = real
