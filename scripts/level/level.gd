@@ -1450,7 +1450,7 @@ func _on_checkpoint(body: Node3D, cp: Checkpoint) -> void:
 	if body != hero:
 		return
 	respawn = Transform3D(Basis(Vector3.UP, respawn.basis.get_euler().y), cp.global_position)
-	if cp.activate():
+	if cp.activate() and (night == null or not night.run.long):
 		hero.vitals.heal(CHECKPOINT_HEAL)  # the first touch only (respawn heals to full)
 	if hero.vitals.focus != null:
 		hero.vitals.focus.refill()  # Teks's focus refills at every checkpoint touch

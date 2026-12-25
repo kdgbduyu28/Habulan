@@ -8,7 +8,7 @@ const LEVEL := "res://scenes/level.tscn"
 const MAIN := "res://scenes/main.tscn"
 const LOBBY := "res://scenes/lobby3d.tscn"
 ## The in-game version label (Settings).
-const VERSION := "1.6.0"
+const VERSION := "1.7.0"
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").
@@ -104,9 +104,9 @@ func play(id: String, hero_id: String) -> void:
 
 
 ## Starts the six nights with `hero_id`: the first boss, full hearts, the clock at zero.
-func play_nights(hero_id: String) -> void:
+func play_nights(hero_id: String, long := false) -> void:
 	select_hero(hero_id)
-	nights = SixNights.make(hero_id)
+	nights = SixNights.make(hero_id, long)
 	start_level(nights.level_id())
 
 

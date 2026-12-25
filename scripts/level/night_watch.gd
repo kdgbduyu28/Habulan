@@ -22,6 +22,13 @@ func setup(p_level: Level, p_run: SixNights) -> void:
 	run = p_run
 	if run.quarters > 0:
 		level.hero.vitals.quarters = clampi(run.quarters, 1, level.hero.vitals.max_quarters)
+	if run.long:
+		level.hero.vitals.taken_mult *= SixNights.LONG_HURT
+		for n in level.get_tree().get_nodes_in_group("enemies"):
+			if n is Enemy and level.is_ancestor_of(n) and LayoutValidator.is_boss((n as Enemy).kind):
+				var e := n as Enemy
+				e.max_hp = roundi(e.max_hp * SixNights.LONG_HP)
+				e.hp = e.max_hp
 	_clock = UiKit.label("", 22, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	_clock.name = "Clock"
 	_clock.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -39,7 +46,11 @@ func _process(_delta: float) -> void:
 
 
 func _tick() -> void:
-	_clock.text = "Night %d of %d   %s" % [run.night + 1, SixNights.LEVELS.size(), Level.format_time(run.time + level.elapsed)]
+	_clock.text = _title() + " %d of %d   %s" % [run.night + 1, SixNights.LEVELS.size(), Level.format_time(run.time + level.elapsed)]
+
+
+func _title() -> String:
+	return "Long night" if run.long else "Night"
 
 
 func boss_down() -> void:
@@ -49,7 +60,7 @@ func boss_down() -> void:
 	run.beat(level.elapsed, level.hero.vitals.quarters)
 	level.end_night()
 	level.hud.hide_boss()
-	_clock.text = "Night %d of %d   %s" % [run.night, SixNights.LEVELS.size(), Level.format_time(run.time)]
+	_clock.text = _title() + " %d of %d   %s" % [run.night, SixNights.LEVELS.size(), Level.format_time(run.time)]
 	if run.is_won():
 		_later(PANEL_DELAY, _finish)
 		return
@@ -107,7 +118,7 @@ func _show(out: Dictionary) -> void:
 	var v := UiKit.vbox(16)
 	v.custom_minimum_size = Vector2(760, 0)
 	center.add_child(v)
-	v.add_child(UiKit.brush_label("ALL SIX NIGHTS" if out.won else "THE NIGHT WINS", 46, "gold" if out.won else "red"))
+	v.add_child(UiKit.brush_label(("ALL SIX LONG NIGHTS" if out.long else "ALL SIX NIGHTS") if out.won else "THE NIGHT WINS", 46, "gold" if out.won else "red"))
 	var box := UiKit.panel(UiKit.PANEL, 20, 24)
 	v.add_child(box)
 	var col := UiKit.vbox(14)
@@ -123,13 +134,14 @@ func _show(out: Dictionary) -> void:
 		col.add_child(UiKit.label("Best  %s" % Level.format_time(float(out.best)), 22, UiKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	if out.prize:
 		_add_chip(col, "You won the %s. Wear it from Equipment." % str(Db.charms()[SixNights.PRIZE].name), UiKit.ACCENT)
+		_add_chip(col, "The long nights are open.", UiKit.ACCENT)
 	var buttons := UiKit.hbox(16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(buttons)
 	again_button = UiKit.button("Try again", UiKit.PANEL_LIGHT, 24, 200)
 	again_button.focus_mode = Control.FOCUS_ALL
 	again_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	again_button.pressed.connect(func() -> void: Game.play_nights(run.hero_id))
+	again_button.pressed.connect(func() -> void: Game.play_nights(run.hero_id, run.long))
 	buttons.add_child(again_button)
 	var home := UiKit.brush_button("BACK TO CAMP", 32, Vector2(340, 88))
 	home.focus_mode = Control.FOCUS_ALL

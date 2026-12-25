@@ -127,7 +127,7 @@ func _nights(game) -> void:
 		for c in ["true_name_charm", "ember_charm"]:
 			load("res://scripts/core/charms.gd").give(game.save, c)
 			load("res://scripts/core/charms.gd").equip(game.save, game.selected_hero, c)
-	var run = load("res://scripts/core/six_nights.gd").make(game.selected_hero)
+	var run = load("res://scripts/core/six_nights.gd").make(game.selected_hero, args.has("--long"))
 	game.nights = run
 	var told := PackedStringArray()
 	while not run.is_won():
@@ -156,7 +156,7 @@ func _nights(game) -> void:
 			await process_frame
 		if not won:
 			break
-	print("NIGHTS %s %s: %d of 6, %d s   | %s" % [run.hero_id, who, run.night, int(run.time), ", ".join(told)])
+	print("NIGHTS %s %s%s: %d of 6, %d s   | %s" % [run.hero_id, who, " long" if run.long else "", run.night, int(run.time), ", ".join(told)])
 
 
 ## The boss, or an ordinary level's toughest enemy (its guardian first).

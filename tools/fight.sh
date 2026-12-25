@@ -3,7 +3,7 @@
 #   tools/fight.sh                      all 18 fights
 #   tools/fight.sh 3-B:nene 6-B:totoy   these
 #   tools/fight.sh --guardians          the toughest enemy of each of the 30 other levels
-#   tools/fight.sh --nights [times]     whole Six Nights runs: each hero plain, skilled and geared
+#   tools/fight.sh --nights [times]     whole Six Nights runs: each hero plain, skilled, geared, and geared for the long nights
 #   tools/fight.sh --levels [hero]      every ordinary enemy of those 30 levels, one after the other
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,7 +15,7 @@ if [[ "${1:-}" == "--one" ]]; then
   exit 0
 fi
 if [[ "${1:-}" == "--nights" ]]; then
-  for n in $(seq "${2:-3}"); do for h in totoy nene teks; do for k in "" "--skills" "--skills --geared"; do
+  for n in $(seq "${2:-3}"); do for h in totoy nene teks; do for k in "" "--skills" "--skills --geared" "--skills --geared --long"; do
     printf '%s\0' "--nights $k" "1-B:$h"
   done; done; done | xargs -0 -P "${FIGHT_JOBS:-7}" -n 2 sh -c 'FIGHT_ARGS="$1" "$0" --one "$2"' "$ROOT/tools/fight.sh" | grep -E "^NIGHTS|ERROR" | sort
   exit 0

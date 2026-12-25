@@ -64,9 +64,15 @@ func _initialize() -> void:
 			await _shot("level_card")
 			lobby.close_top()
 			if through >= 6:
-				panel.open_nights()
+				var six = panel.open_nights()
 				await _wait(12)
 				await _shot("nights")
+				load("res://scripts/core/charms.gd").give(game.save, "six_nights_charm")
+				game.save.level_stats["long_nights:nene"] = {"best_time": 214.3}
+				six.pick(true)
+				await _wait(12)
+				await _shot("nights_long")
+				game.save.level_stats.erase("long_nights:nene")
 		while lobby.panel_count() > 0:
 			lobby.close_top()
 			await _wait(2)

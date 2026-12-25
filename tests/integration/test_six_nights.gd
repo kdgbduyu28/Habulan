@@ -151,3 +151,51 @@ func test_the_prize_is_not_for_sale() -> void:
 	add_child_autofree(t)
 	t.setup(Game.save)
 	assert_false(t.listed_charms().any(func(c: Dictionary) -> bool: return str(c.id) == SixNights.PRIZE))
+
+
+func test_the_long_nights_open_after_a_win() -> void:
+	var p := NightsPanel.new()
+	add_child_autofree(p)
+	p.setup(Game.save)
+	assert_eq(p.tabs.size(), 0, "nobody has won yet")
+	p.pick(true)
+	assert_false(p.long)
+	Charms.give(Game.save, SixNights.PRIZE)
+	p.pick(true)
+	assert_true(p.long)
+	assert_eq(p.tabs.size(), 2)
+	p.start_button.pressed.emit()
+	assert_true(Game.nights.long)
+
+
+func test_long_nights_are_harder_and_the_shrines_stay_dark() -> void:
+	Game.play_nights("totoy")
+	var easy := _night()
+	var hp := _boss(easy).max_hp
+	var mult := easy.hero.vitals.taken_mult
+	easy.free()
+	Game.play_nights("totoy", true)
+	var level := _night()
+	await wait_physics_frames(2)
+	var b := _boss(level)
+	assert_eq(b.max_hp, roundi(hp * SixNights.LONG_HP))
+	assert_eq(b.hp, b.max_hp)
+	assert_almost_eq(level.hero.vitals.taken_mult, mult * SixNights.LONG_HURT, 0.001)
+	level.hero.vitals.quarters = 5
+	for cp in level.find_children("*", "Area3D", true, false):
+		if cp is Checkpoint:
+			level._on_checkpoint(level.hero, cp)
+	assert_eq(level.hero.vitals.quarters, 5)
+
+
+func test_long_nights_keep_their_own_times() -> void:
+	var run := SixNights.make("nene", true)
+	run.night = 6
+	run.time = 500.0
+	assert_eq(run.settle(Game.save).gold, SixNights.LONG_GOLD_FIRST)
+	assert_almost_eq(SixNights.best(Game.save, "nene", true), 500.0, 0.1)
+	assert_eq(SixNights.best(Game.save, "nene"), -1.0)
+	var p := NightsPanel.new()
+	add_child_autofree(p)
+	p.setup(Game.save)
+	assert_not_null(p.find_child("Star", true, false))

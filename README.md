@@ -30,7 +30,7 @@ There are no ads, timers or purchases, and the game needs no account. Progress i
   supplies) and the world map.
 - **Rewards open old places.** Come back to earlier levels with the Wind Hook and the rest.
 - **It has an ending**, and after it harder dawn trials and the six nights: all six bosses in a row on one set of
-  hearts, with a best time for each hero and a charm for the first win.
+  hearts, with a best time for each hero and a charm for the first win. Then come the long nights, the same six far tougher.
 
 ## Controls
 
