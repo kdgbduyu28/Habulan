@@ -44,7 +44,7 @@ static func bonus_for(def: Dictionary) -> int:
 
 ## Makes this visit a trial, when it is one: also for foes that appear later.
 static func apply(level: Level) -> void:
-	if level == null or level.layout == null or not applies(Game.save, level.layout.id):
+	if level == null or level.layout == null or Game.nights != null or not applies(Game.save, level.layout.id):
 		return
 	var toughen := func(n: Node) -> void:
 		if n is Enemy:

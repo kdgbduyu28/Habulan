@@ -538,6 +538,7 @@ func start_adventure() -> WorldMap:
 	var map := WorldMap.new()
 	map.setup(_save())
 	map.level_requested.connect(_on_level_requested)
+	map.nights_requested.connect(func(panel: NightsPanel) -> void: open_panel("The six nights", panel, 900.0, 560.0))
 	open_panel("World map", map, 1200.0, 660.0)
 	return map
 

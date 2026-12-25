@@ -32,6 +32,8 @@ var under_test := false
 var memory_save := false
 ## How many times persist() was asked to write (tests read it; counted under GUT too).
 var persist_count := 0
+## The six bosses in a row, while such a run lasts (SixNights); null otherwise.
+var nights: SixNights = null
 ## A resume record handed to the next Level (Resume in the lobby); the Level takes it on load.
 var pending_resume: Dictionary = {}
 ## Under GUT scene changes are recorded here instead of happening (the runner must survive).
@@ -96,8 +98,16 @@ func profile_loadout(hero_id: String) -> Loadout:
 ## The level panel's PLAY: `hero_id` becomes the selection (persisted), then the level starts;
 ## Level spawns the hero with profile_loadout(hero_id).
 func play(id: String, hero_id: String) -> void:
+	nights = null
 	select_hero(hero_id)
 	start_level(id)
+
+
+## Starts the six nights with `hero_id`: the first boss, full hearts, the clock at zero.
+func play_nights(hero_id: String) -> void:
+	select_hero(hero_id)
+	nights = SixNights.make(hero_id)
+	start_level(nights.level_id())
 
 
 ## Opens a 3D level by id (data/levels/<id>.json) with `selected_hero`.
@@ -163,6 +173,7 @@ func summary_text(summary: Dictionary) -> String:
 
 ## Back to the campfire lobby (scenes/lobby3d.tscn).
 func go_lobby() -> void:
+	nights = null
 	_change_scene(LOBBY)
 
 
@@ -208,6 +219,7 @@ func resume_level_name() -> String:
 func resume_level() -> void:
 	if not has_resume():
 		return
+	nights = null
 	pending_resume = save.resume.duplicate(true)
 	select_hero(str(pending_resume.get("hero_id", "totoy")))
 	start_level(str(pending_resume.get("level_id", "")))

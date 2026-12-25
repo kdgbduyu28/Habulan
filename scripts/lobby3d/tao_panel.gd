@@ -63,7 +63,7 @@ func listed_upgrades() -> Array:
 func listed_charms() -> Array:
 	var world := Upgrades.open_world(save)
 	var list := Db.charms().values().filter(func(d: Dictionary) -> bool:
-		return int(d.get("world", 1)) <= world or Charms.owned(save, str(d.id)))
+		return int(d.get("world", 1)) <= world and not bool(d.get("prize", false)) or Charms.owned(save, str(d.id)))
 	return _sorted(list, func(id: String) -> bool: return Charms.owned(save, id), func(id: String) -> bool: return Charms.can_buy(save, id))
 
 

@@ -9,6 +9,7 @@ extends VBoxContainer
 ## LevelPanel and emits `level_requested` (the lobby shows it in a panel).
 
 signal level_requested(panel: LevelPanel)
+signal nights_requested(panel: NightsPanel)
 
 const CARD_SIZE := Vector2(236, 226)
 const DEV_CARD_HEIGHT := 80.0
@@ -43,7 +44,14 @@ func setup(p_save: SaveGame) -> void:
 		bar.add_child(b)
 		tabs[w] = b
 	_name = UiKit.label("", 24, UiKit.ACCENT)
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(_name)
+	if SixNights.is_known(save):
+		var nights := UiKit.button("Six nights", UiKit.ACCENT, 22, 190)
+		nights.name = "Nights"
+		nights.focus_mode = Control.FOCUS_ALL
+		nights.pressed.connect(open_nights)
+		bar.add_child(nights)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
 	scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _mark_world())
@@ -152,6 +160,16 @@ func open_level(id: String) -> LevelPanel:
 	var panel := LevelPanel.new()
 	panel.setup(save, id)
 	level_requested.emit(panel)
+	return panel
+
+
+## The six bosses in a row (emits nights_requested); null before the ending.
+func open_nights() -> NightsPanel:
+	if not SixNights.is_known(save):
+		return null
+	var panel := NightsPanel.new()
+	panel.setup(save)
+	nights_requested.emit(panel)
 	return panel
 
 

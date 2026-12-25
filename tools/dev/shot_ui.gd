@@ -30,6 +30,8 @@ func _initialize() -> void:
 		await _ending()
 		return
 	game.save.seen["ending"] = true
+	if through >= 6:
+		game.save.upgrades["dawn_seal"] = true
 	change_scene_to_file("res://scenes/lobby3d.tscn")
 	await _wait(50)
 	var lobby = current_scene
@@ -61,6 +63,10 @@ func _initialize() -> void:
 			await _wait(12)
 			await _shot("level_card")
 			lobby.close_top()
+			if through >= 6:
+				panel.open_nights()
+				await _wait(12)
+				await _shot("nights")
 		while lobby.panel_count() > 0:
 			lobby.close_top()
 			await _wait(2)
@@ -68,6 +74,25 @@ func _initialize() -> void:
 	change_scene_to_file("res://scenes/level.tscn")
 	await _wait(60)
 	await _shot("hud")
+	if through >= 6:
+		game.play_nights("nene")
+		await _wait(60)
+		await _shot("nights_clock")
+		current_scene.pause()
+		await _wait(8)
+		await _shot("nights_pause")
+		current_scene.resume()
+		current_scene.night.boss_down()
+		await _wait(20)
+		await _shot("nights_next")
+		game.nights.night = 5
+		change_scene_to_file("res://scenes/level.tscn")
+		game.level_id = "6-B"
+		await _wait(60)
+		current_scene.night.boss_down()
+		current_scene.night._finish()
+		await _wait(12)
+		await _shot("nights_won")
 	quit()
 
 

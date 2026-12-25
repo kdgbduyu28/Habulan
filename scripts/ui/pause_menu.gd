@@ -11,6 +11,8 @@ signal checkpoint_pressed
 signal restart_pressed
 signal quit_pressed
 
+## One of the six nights: no second tries.
+var one_try := false
 var settings_frame: PanelFrame = null
 var stats_frame: PanelFrame = null
 var _root: Control
@@ -41,10 +43,11 @@ func _ready() -> void:
 	_resume.focus_mode = Control.FOCUS_ALL
 	_resume.pressed.connect(func(): resume_pressed.emit())
 	v.add_child(_resume)
-	_add_button(v, "Restart from checkpoint", "restart", func(): checkpoint_pressed.emit())
-	_add_button(v, "Restart level", "restart", func(): restart_pressed.emit())
+	if not one_try:
+		_add_button(v, "Restart from checkpoint", "restart", func(): checkpoint_pressed.emit())
+		_add_button(v, "Restart level", "restart", func(): restart_pressed.emit())
 	_add_button(v, "Settings", "gear", open_settings)
-	_add_button(v, "Quit to lobby", "exit", func(): quit_pressed.emit())
+	_add_button(v, "Give up the run" if one_try else "Quit to lobby", "exit", func(): quit_pressed.emit())
 	_resume.grab_focus.call_deferred()
 
 

@@ -35,6 +35,8 @@ var feedback: Feedback = null
 var input := HeroInput.new()
 var respawn := Transform3D.IDENTITY
 var elapsed := 0.0
+## This level as one of the six nights, else null.
+var night: NightWatch = null
 var cleared := false
 ## Marker ids of the hero-only extras collected this run.
 var found_extras: PackedStringArray = PackedStringArray()
@@ -149,10 +151,21 @@ func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> v
 		_apply_resume(resume)
 	_start_tutorial(resume)
 	_loaded = true
+	_start_night()
 	_play_intro()
 	if feedback != null and follow_cam != null:
 		feedback.world_pack = WorldPacks.of_level(layout.id)
 		feedback.warm_up(follow_cam.camera)
+
+
+## One of the six nights (Game.nights): the hearts left from the night before, and the clock.
+func _start_night() -> void:
+	night = null
+	if Game.nights == null or layout == null or Game.nights.level_id() != layout.id:
+		return
+	night = NightWatch.new()
+	night.setup(self, Game.nights)
+	_own(night)
 
 
 ## A first-time player's first 1-1 teaches the controls (Tutorial decides; it can be skipped).
@@ -170,7 +183,7 @@ func _play_intro() -> void:
 		hero.figure.pose_now()
 	var id := str(layout.data.get("intro_dialogue", "")) if layout != null else ""
 	var s := _save()
-	if id == "" or s == null or s.seen.has(id) or not Db.dialogue().has(id):
+	if id == "" or night != null or s == null or s.seen.has(id) or not Db.dialogue().has(id):
 		return
 	if play_dialogue(id) == null:
 		return  # not shown (not in the tree yet, or another dialogue is open): try next load
@@ -264,7 +277,7 @@ func resume_record() -> Dictionary:
 
 ## Autosave: writes the resume record (Game.write_resume persists it). Not after a clear.
 func _write_resume() -> void:
-	if cleared or result == null:
+	if cleared or result == null or night != null:
 		return
 	var rec := resume_record()
 	var g := get_node_or_null("/root/Game")
@@ -876,7 +889,10 @@ func _on_enemy_died(e: Enemy) -> void:
 		hero.kit.on_kill(e)
 	_spill(LevelResult.roll_drops(def, Game.rng), _ground_below(e.global_position))
 	if LayoutValidator.is_boss(e.kind):
-		release_boss_rewards()
+		if night != null:
+			night.boss_down()
+		else:
+			release_boss_rewards()
 
 
 ## Switches off the objects whose marker has `hidden_until_boss` (heart, key item, exit), so
@@ -1469,7 +1485,9 @@ func _tick_death(delta: float) -> void:
 		var stay := TIP_TIME if _tip.text != "" else 0.0
 		if _death_t > FADE_TIME and input.pressed.values().has(true):
 			stay = 0.0
-		if _death_t >= FADE_TIME + stay:
+		if _death_t >= FADE_TIME + stay and night != null:
+			night.hero_down()
+		elif _death_t >= FADE_TIME + stay:
 			_respawn_hero()
 			_death_fading_in = true
 			_death_t = 0.0
@@ -1557,6 +1575,18 @@ static func format_time(seconds: float) -> String:
 	return "%d:%02d.%d" % [floori(whole / 60.0), whole % 60, int((seconds - float(whole)) * 10.0)]
 
 
+## A night is over: nothing moves the hero any more, and what was found is kept.
+func end_night() -> void:
+	cleared = true
+	bank_spills()
+	hero.invulnerable = true
+	hero.input = null
+	touch.release_all()
+	touch.visible = false
+	touch.process_mode = Node.PROCESS_MODE_DISABLED
+	_bank_run("quit")
+
+
 ## Pause "Restart level": what was found so far is kept (applied as a quit), then a fresh run.
 func _restart_level() -> void:
 	_bank_run("quit")
@@ -1600,6 +1630,7 @@ func pause() -> void:
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_pause_menu = PauseMenu.new()
+	_pause_menu.one_try = night != null
 	_pause_menu.resume_pressed.connect(resume)
 	_pause_menu.checkpoint_pressed.connect(_restart_from_checkpoint)
 	_pause_menu.restart_pressed.connect(_restart_level)

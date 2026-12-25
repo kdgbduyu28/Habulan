@@ -18,7 +18,7 @@ static func owned(save: SaveGame, id: String) -> bool:
 
 static func can_buy(save: SaveGame, id: String) -> bool:
 	var c: Variant = Db.charms().get(id)
-	if not c is Dictionary or owned(save, id):
+	if not c is Dictionary or owned(save, id) or bool((c as Dictionary).get("prize", false)):
 		return false
 	if not Upgrades.world_unlocked(save, int((c as Dictionary).get("world", 1))):
 		return false
@@ -34,6 +34,11 @@ static func buy(save: SaveGame, id: String) -> bool:
 		return false
 	_owned_map(save)[id] = true
 	return true
+
+
+## A charm that is won, not bought (`prize` in the data: Tao doesn't list it).
+static func give(save: SaveGame, id: String) -> void:
+	_owned_map(save)[id] = true
 
 
 ## The hero's equipped charms (owned ones only, at most slots()).
