@@ -23,7 +23,7 @@ def table(name):
 
 def level_for(xp):
     lv = 1
-    while lv < 24 and xp >= 60 + 40 * (lv - 1):
+    while lv < 30 and xp >= 60 + 40 * (lv - 1):
         xp -= 60 + 40 * (lv - 1)
         lv += 1
     return lv

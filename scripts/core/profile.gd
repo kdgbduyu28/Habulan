@@ -3,7 +3,7 @@ extends RefCounted
 ## The one player level shared by all three heroes, its XP, and the heart maximum (in
 ## quarters). Pure logic. Hearts grow only from heart containers and pieces, never from levels.
 
-const LEVEL_CAP := 24
+const LEVEL_CAP := 30
 const START_QUARTERS := 12
 const CONTAINER_QUARTERS := 4
 const PIECES_PER_CONTAINER := 4

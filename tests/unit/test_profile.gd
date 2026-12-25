@@ -27,10 +27,10 @@ func test_cap_discards_xp() -> void:
 	assert_eq(p.level, Profile.LEVEL_CAP)
 	assert_eq(p.xp, 0, "XP past the cap is discarded")
 	assert_eq(p.add_xp(500), 0)
-	assert_eq(p.level, 24)
+	assert_eq(p.level, 30)
 	assert_eq(p.xp, 0)
 	var r := Profile.from_dict({"level": 99, "xp": 77})
-	assert_eq(r.level, 24, "a saved level above the cap is clamped")
+	assert_eq(r.level, 30, "a saved level above the cap is clamped")
 	assert_eq(r.xp, 0)
 
 

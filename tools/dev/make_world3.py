@@ -24,9 +24,9 @@ PLANS = {
         ("lm_statue", "horse_statue", 2, 58, 13), ("lm_menhir_b", "menhir", 1, 78, 26), ("lm_ruin", "ruin", 2, 80, 38),
         ("lm_cairn_a", "cairn", 0, 14, 23), ("lm_cairn_b", "cairn", 0, 38, 23), ("lm_cairn_c", "cairn", 0, 58, 25)]},
     "3-3": {"mood": "high_camp", "carve": 0.45, "grow": 0.35, "islands": 4, "landmarks": [
-        ("lm_menhir_a", "menhir", 1, 24, 8), ("lm_statue", "horse_statue", 2, 72, 40), ("lm_menhir_b", "menhir", 1, 60, 17),
-        ("lm_kalesa", "kalesa", 2, 64, 30), ("lm_ruin", "ruin", 2, 80, 32), ("lm_cairn_a", "cairn", 0, 20, 41),
-        ("lm_cairn_b", "cairn", 0, 25, 43), ("lm_cairn_c", "cairn", 0, 15, 42)]},
+        ("lm_menhir_a", "menhir", 1, 63, 8), ("lm_statue", "horse_statue", 2, 14, 40), ("lm_menhir_b", "menhir", 1, 27, 17),
+        ("lm_kalesa", "kalesa", 2, 22, 30), ("lm_ruin", "ruin", 2, 6, 32), ("lm_cairn_a", "cairn", 0, 67, 41),
+        ("lm_cairn_b", "cairn", 0, 62, 43), ("lm_cairn_c", "cairn", 0, 72, 42)]},
     "3-4": {"mood": "gale", "carve": 0.55, "grow": 0.4, "islands": 5, "landmarks": [
         ("lm_statue_a", "horse_statue", 2, 66, 28), ("lm_menhir_a", "menhir", 1, 80, 22), ("lm_menhir_b", "menhir", 1, 58, 22),
         ("lm_ruin", "ruin", 2, 62, 42), ("lm_menhir_c", "menhir", 1, 40, 18), ("lm_statue_b", "horse_statue", 2, 38, 40),
@@ -149,9 +149,9 @@ def level_3_3():
     m = Map("3-3", "Rope Bridge Camp", 88, 48, 3303, "high_camp", "Mend the long bridge", "intro_3_3", 10,
             "A camp of climbers cut off when the long bridge was turned aside. Three wings in any order: the coil of rope on the north "
             "shelf (updraft), the planks in the fog hollow (cairns mark the way; gated fight), the pulley over crumbling "
-            "slabs to the east. All three swing the bridge; an elite charger holds the road. Three mountain bells for Lola "
+            "slabs to the west. All three swing the bridge; an elite charger holds the road. Three mountain bells for Lola "
             "Bising, a lost compass on the shelf, Tao's stall. Extras: Totoy's cracked wall by the huts, Nene's vine in the fog, "
-            "Teks's hidden slabs off the east ledge. A ledge on the road waits for the Wind Hook.", theme="mountain", heightmap="3-3_height.png")
+            "Teks's hidden slabs off the west ledge. A ledge on the road waits for the Wind Hook.", theme="mountain", heightmap="3-3_height.png")
     m.room(3, 19, 10, 26); m.room(11, 22, 13, 23); m.room(14, 13, 44, 34)
     m.add("start", (5, 23), "start", facing=-90)
     m.goal("Speak with Kapitana Sabel", (27, 21)); m.add("checkpoint", (15, 23), "cp1")
@@ -202,7 +202,7 @@ def level_3_3():
     m.room(79, 41, 84, 45, "%"); m.add("hook", (75, 43), "hook_road", to=[80, 43]); m.add("chest", (83, 44), "sec_hook", secret=True, contents={"gold": 100, "crystal_shards": 5})
     m.add("chest", (61, 44), "sec_corner", secret=True, contents={"gold": 60, "wood": 6})
     m.goal("Go up to the Wind Shrine", (80, 24)); m.room(80, 20, 80, 23); m.room(74, 12, 85, 19); m.add("exit", (80, 14), "exit")
-    m.write()
+    m.mirror(); m.write()
 
 
 def level_3_4():
