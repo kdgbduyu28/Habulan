@@ -54,14 +54,12 @@ func _wrap_in_wind() -> void:
 			var r := 0.42 + 0.05 * float(i) + 0.05 * float(k) / 12.0
 			pts.append(Vector3(cos(a) * r, 0.1 * float(k) / 12.0, sin(a) * r))
 		var pen := MeshPen.new()
-		pen.tube(pts, 0.05, 0.008, 4, color.darkened(0.12 * float(i)))
-		var mi := MeshInstance3D.new()
+		pen.tube(pts, 0.05, 0.008, 4, Color.WHITE)
+		var tint := color.darkened(0.12 * float(i))
+		var mi := _part(pen.commit(null), tint, Vector3(0.0, 0.34 + 0.14 * float(i), 0.0), Vector3.ZERO, null, false, tint * 0.35)
 		mi.name = "Gust%d" % i
-		mi.mesh = pen.commit(Flora.material(Color.WHITE, 0.3))
-		mi.position = Vector3(0.0, 0.34 + 0.14 * float(i), 0.0)
 		mi.rotation = Vector3(0.35 - 0.35 * float(i), TAU * float(i) / 3.0, 0.3 * float(i) - 0.3)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_sway.add_child(mi)
 		gusts.append(mi)
 
 
