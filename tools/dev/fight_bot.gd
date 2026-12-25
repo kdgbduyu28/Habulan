@@ -491,11 +491,22 @@ func _on_ground(hero, go: Vector3) -> Vector3:
 			for k in [0.5, 1.0]:
 				var p: Vector3 = hero.global_position + way * reach * k
 				var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.2, 1)
-				ok = ok and not hero.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+				ok = ok and not hero.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() and not _water(hero, p)
 			if ok:
 				return way
 		dodge = false
 	return Vector3.ZERO
+
+
+## Deep water: solid to a ray, but nobody can stand in it.
+func _water(hero, p: Vector3) -> bool:
+	var l = hero.layout
+	if l == null or str(l.cell_at(floori(p.x / l.cell), floori(p.z / l.cell)).get("piece", "")) != "water":
+		return false
+	for f in get_nodes_in_group("flood"):
+		if f._drained and f._cells.has(Vector2i(floori(p.x / l.cell), floori(p.z / l.cell))):
+			return false
+	return true
 
 
 ## How long this wind-up lasts: the second swing of a pair comes sooner.

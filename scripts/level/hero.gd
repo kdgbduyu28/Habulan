@@ -18,6 +18,7 @@ const JUMP_BUFFER := 0.1
 ## A dodge pressed this long before the hero is free (hurt, landing, still rolling) still comes.
 const BLOWN_TIME := 1.5
 const SLIDE_OFF := 5.0
+const SLIP_REACH := 5.0
 const DODGE_BUFFER := 0.15
 const TURN_RATE := 12.0
 const GROUND_ACCEL := 40.0
@@ -85,6 +86,8 @@ var drift := Vector3.ZERO
 var wind := Vector3.ZERO
 ## Above 0 for a while after the wind had hold of the hero: a fall now is the wind's.
 var blown_t := 0.0
+## Enemies the last roll went through and the hero is not yet clear of.
+var _passing: Array = []
 var invulnerable := false
 ## Ward salt (a quick item): hits it still absorbs, while ward_time lasts.
 var ward_hits := 0
@@ -630,7 +633,7 @@ func _free_move(delta: float, inp: HeroInput) -> void:
 	if not is_on_floor():
 		_airborne = true
 		_fall_v = -velocity.y
-	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + _blown(wish) + _off_heads()
+	var extra := _tick_step_in(delta) + (drift if is_on_floor() else Vector3.ZERO) + _blown(wish) + _off_heads() + _clear_bodies()
 	velocity += extra
 	move_and_slide()
 	velocity -= extra
@@ -728,6 +731,7 @@ func begin_dodge(dir: Vector3) -> void:
 		_dodge_clip = HeroAnim.dodge_for(dir, facing)
 	else:
 		turn_to(atan2(-dir.x, -dir.z))
+	_slip_past()
 	_enter(State.DODGE)
 	_sprint_armed = true
 	_dust(6)
@@ -773,6 +777,39 @@ func _safe_ahead(dir: Vector3) -> bool:
 		if n is Node3D and (n as Node3D).global_position.distance_to(at) < 0.7:
 			return false
 	return true
+
+
+## A roll slips past ordinary enemies, so a hero in a corner can always get out. Bosses still block.
+func _slip_past() -> void:
+	for n: Node in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or _passing.has(e) or LayoutValidator.is_boss(e.kind) \
+				or e.global_position.distance_to(global_position) > SLIP_REACH:
+			continue
+		add_collision_exception_with(e)
+		_passing.append(e)
+
+
+## After the roll the bodies turn solid again one by one, each once it is clear of the hero. One
+## still inside is what this pushes the hero out of (never over a deadly edge).
+func _clear_bodies() -> Vector3:
+	var out := Vector3.ZERO
+	for i in range(_passing.size() - 1, -1, -1):
+		var e: Variant = _passing[i]
+		if not is_instance_valid(e):
+			_passing.remove_at(i)
+			continue
+		var foe := e as Enemy
+		var off := global_position - foe.global_position
+		off.y = 0.0
+		if off.length() > RADIUS + 0.25 * foe.size_mult + 0.05 or not foe.is_alive():
+			remove_collision_exception_with(foe)
+			_passing.remove_at(i)
+		else:
+			out += off.normalized() if off.length() > 0.05 else _dodge_dir
+	if out.length() < 0.05 or _deadly_drop(out.normalized()):
+		return Vector3.ZERO
+	return out.normalized() * SLIDE_OFF
 
 
 ## Nobody stands on an enemy's head: small ones can't reach up there, so it would be a safe seat.

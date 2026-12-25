@@ -236,3 +236,40 @@ func test_a_hero_slides_off_an_enemys_head() -> void:
 		assert_almost_eq(room.hero.global_position.y, foe.global_position.y, 0.15, "%s: back on the ground" % kind)
 		room.queue_free()
 		await wait_physics_frames(2)
+
+
+func _room_with(kind: String) -> Array:
+	var grid := ["#############"]
+	for i in 9:
+		grid.append("#...........#")
+	grid.append("#############")
+	var room := LEVEL.instantiate() as Level
+	add_child_autofree(room)
+	room.load_data({"id": "roll", "name": "t", "cell": 2.0, "kill_y": -10.0, "theme": "forest", "seed": 1,
+			"extras_required": false, "legend": {"#": {"piece": "wall"}, ".": {"piece": "floor"}}, "grid": grid, "links": [],
+			"markers": [{"id": "s", "type": "start", "at": [2, 5]}, {"id": "e", "type": "exit", "at": [11, 1]},
+			{"id": "m", "type": "enemy", "kind": kind, "at": [6, 5]}]}, "nene")
+	await wait_physics_frames(6)
+	for e: Node in get_tree().get_nodes_in_group("enemies"):
+		if room.is_ancestor_of(e):
+			e.set_physics_process(false)
+			return [room, e]
+	return [room, null]
+
+
+func test_a_roll_slips_past_an_enemy_and_a_walk_does_not() -> void:
+	for kind: String in ["forest_imp", "crystal_beetle", "horned_charger"]:
+		var r: Array = await _room_with(kind)
+		var h: Hero = r[0].hero
+		var foe: Enemy = r[1]
+		var reach := Hero.RADIUS + 0.25 * foe.size_mult
+		h.global_position = foe.global_position + Vector3(-reach - 0.1, 0.05, 0)
+		await wait_physics_frames(2)
+		h.begin_dodge(Vector3.RIGHT)
+		await wait_seconds(0.9)
+		assert_gt(absf(h.global_position.x - foe.global_position.x), reach - 0.05, "%s: not left inside it" % kind)
+		assert_true(h._passing.is_empty(), "%s: solid again" % kind)
+		if kind != "horned_charger":
+			assert_gt(h.global_position.x, foe.global_position.x, "%s: out the other side" % kind)
+		r[0].queue_free()
+		await wait_physics_frames(2)
