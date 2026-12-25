@@ -2,7 +2,7 @@ extends GutTest
 ## Vitals: hearts in quarters, per-hero damage multipliers, stamina spend and regen.
 
 
-func test_totoy_mult_rounds_up() -> void:
+func test_totoy_mult() -> void:
 	var v := Vitals.new()
 	v.taken_mult = 0.75
 	assert_eq(v.damage(4), 3)
@@ -129,3 +129,19 @@ func test_negative_spend_refused() -> void:
 	v.stamina = 50.0
 	assert_false(v.spend(-10.0))
 	assert_almost_eq(v.stamina, 50.0, 0.001)
+
+
+func test_small_protections_add_up() -> void:
+	var v := Vitals.new()
+	v.max_quarters = 400
+	v.quarters = 400
+	v.taken_mult = 1.25
+	assert_eq(v.damage(5), 6, "6.25: not a whole quarter more")
+	for i in 7:
+		v.damage(5)
+	assert_eq(400 - v.quarters, 50, "8 hits of 6.25")
+	v.taken_mult = 0.92
+	v.quarters = 400
+	for i in 25:
+		v.damage(3)
+	assert_almost_eq(400 - v.quarters, 69, 1)

@@ -10,6 +10,9 @@ const REGEN_DELAY := 0.8
 var max_quarters := 12
 var quarters := 12
 var taken_mult := 1.0
+## The part of a quarter the last hits rounded away (-0.5 to 0.5): the next one settles it, so
+## "8% less" is 8% less over a fight.
+var _owed := 0.0
 var stamina_max := STAMINA_MAX
 var stamina := STAMINA_MAX
 ## Boy Teks only: Hero.setup creates it for the "teks" kit; null for the other heroes.
@@ -22,12 +25,14 @@ var _since_spend := REGEN_DELAY
 var _boost_t := 0.0
 
 
-## Hero damage: scaled by taken_mult, rounded up, at least 1 quarter (0 or less deals 0). Returns the quarters
+## Hero damage: scaled by taken_mult, to the nearest quarter with the rest carried over, at least 1 (0 or less deals 0). Returns the quarters
 ## actually taken (fewer if health was lower than the hit).
 func damage(q: int) -> int:
 	if q <= 0:
 		return 0
-	var amount := maxi(1, ceili(q * taken_mult))
+	var exact := q * taken_mult + _owed
+	var amount := maxi(1, roundi(exact))
+	_owed = clampf(exact - amount, -0.5, 0.5)
 	var taken := mini(amount, quarters)
 	quarters = maxi(0, quarters - taken)
 	return taken

@@ -375,6 +375,8 @@ func _physics_process(delta: float) -> void:
 		dist = _flat_dist(target.global_position)
 	var seen := _needs_sight() and _can_see()
 	var next := _decide(dist, seen)
+	if next == "windup" and _state != "attack" and not _my_turn():
+		next = _state
 	if next != _state:
 		_enter(next)
 	_move(delta)
@@ -397,6 +399,30 @@ func _fell() -> void:
 		lv.dust(_post, 14, 1.8)
 	hp = maxi(1, hp - maxi(1, roundi(max_hp * 0.1)))
 	_enter("stagger" if _can_stagger() else _alert_state())
+
+
+## Ordinary enemies take turns: two may be attacking at once, but they never start together, so a
+## dodge is always in time. Guardians and bosses wait for nobody and nobody waits for them.
+const TURN_GAP := 0.6
+const TURN_REACH := 16.0
+## The physics frame its last wind-up began on.
+var _began := -1000
+
+
+func _my_turn() -> bool:
+	if _must_stay() or not is_inside_tree():
+		return true
+	var busy := 0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or e == self or not e.is_alive() or e._must_stay():
+			continue
+		if _flat_dist(e.global_position) > TURN_REACH:
+			continue
+		if Engine.get_physics_frames() - e._began < int(TURN_GAP * Engine.physics_ticks_per_second):
+			return false
+		busy += 1 if e._state == "windup" else 0
+	return busy < 2
 
 
 ## Whether a level may depend on beating this one face to face.
@@ -465,6 +491,7 @@ func _enter(next: String) -> void:
 		_hitbox.cancel()
 	match next:
 		"windup":
+			_began = Engine.get_physics_frames()
 			if prev == "attack" and _combo_left > 0:
 				_combo_left -= 1
 				_fast_windup = true

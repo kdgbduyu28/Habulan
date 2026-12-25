@@ -24,6 +24,8 @@ There are no ads, timers or purchases, and the game needs no account. Progress i
 - **Six worlds of six levels**: four outdoor levels, a dungeon and a boss. Each world has its own way of moving: bounce
   caps, wind, roots, water.
 - **Bosses are people from the stories.** They are fought, then listened to.
+- **Skills**: every level gives each hero a point for their own tree (three branches of four skills); a reset is free and gives
+  every point back.
 - **Back at camp**: Ermitanyo's journal (quests, bestiary, folklore pages), Misteryosong Tao's cart (upgrades, charms,
   supplies) and the world map.
 - **Rewards open old places.** Come back to earlier levels with the Wind Hook and the rest.
@@ -54,6 +56,7 @@ Built with **Godot 4.7.2** (Compatibility renderer), GDScript only.
 ./tools/smoke.sh            # runs every scene headless and fails on any script error
 ./tools/walk.sh             # a bot walks all 36 levels and says where it gets stuck
 ./tools/fight.sh            # a bot fights all 6 bosses with each hero, using the touch buttons
+./tools/fight.sh --guardians   # ...and the toughest enemy of the other 30 levels; --levels nene: every enemy in them
 ```
 
 | Folder | What is in it |
