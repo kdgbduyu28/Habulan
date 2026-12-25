@@ -8,7 +8,7 @@ GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 if [[ "${1:-}" == "--one" ]]; then
   "$GODOT" --headless --fixed-fps 60 --quit-after 200000 --path "$ROOT" -s res://tools/dev/walk_bot.gd \
     -- --test-save "--level=$3" "--hero=$2" 2>&1 |
-    grep -E "snag|WALK|one-way|not reached|SCRIPT ERROR|walk_bot.gd:" | sed "s/^   /$3  /"
+    grep -E "snag|free from|TRAP from|put back|WALK|one-way|not reached|SCRIPT ERROR|walk_bot.gd:" | sed "s/^   /$3  /"
   exit 0
 fi
 hero="${1:-totoy}"

@@ -160,6 +160,10 @@ func _step(hero, a: Vector2i, b: Vector2i, is_goal: bool, leaving: bool) -> void
 					hit.append("%s<%s>" % [o.name, o.get_parent().name])
 			print("   snag %s -> %s (%s -> %s) hero at %s state %s against %s" % [a, b, str(l.cell_at(a.x, a.y).get("piece", "?")),
 					str(l.cell_at(b.x, b.y).get("piece", "?")), str(hero.global_position.snapped(Vector3.ONE * 0.1)), str(hero.get("state")), ", ".join(hit)])
+			if hero.global_position.distance_to(to) > 9.0:
+				print("      it fell there and was put back: nothing holds a player")
+			else:
+				await _escape(hero, a, b)
 			_put(hero, to)
 			await physics_frame
 			break
@@ -174,6 +178,42 @@ func _step(hero, a: Vector2i, b: Vector2i, is_goal: bool, leaving: bool) -> void
 				Input.action_release("jump")
 		await physics_frame
 	Input.action_release("jump")
+
+
+## Is it only a slow spot, or a trap? Lets go, then runs and jumps eight ways from where it hangs.
+func _escape(hero, a: Vector2i, b: Vector2i) -> void:
+	var here: Vector3 = hero.global_position
+	for s in ["move_left", "move_right", "move_forward", "move_back", "jump"]:
+		Input.action_release(s)
+	for i in 60:
+		_calm()
+		await physics_frame
+	var rests: bool = hero.is_on_floor()
+	var from: Vector3 = hero.global_position
+	var ways := 0
+	for k in 8:
+		hero.global_position = from
+		hero.velocity = Vector3.ZERO
+		var v := Vector2.RIGHT.rotated(TAU * k / 8.0)
+		_axis("move_left", "move_right", v.x)
+		_axis("move_forward", "move_back", v.y)
+		for i in 55:
+			_calm()
+			if i == 12:
+				Input.action_press("jump")
+			elif i == 20:
+				Input.action_release("jump")
+			await physics_frame
+		if _flat(hero.global_position - from).length() > 1.5:
+			ways += 1
+	_axis("move_left", "move_right", 0.0)
+	_axis("move_forward", "move_back", 0.0)
+	print("      %s from %s: lands %s, %s, gets away %d of 8 ways%s" % ["free" if ways > 0 else "TRAP", here.snapped(Vector3.ONE * 0.1),
+			from.snapped(Vector3.ONE * 0.1), "on its feet" if rests else "hanging", ways, "" if ways > 0 else " (%s -> %s)" % [a, b]])
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
 
 
 ## Waits while a lift, bounce or root carries the hero.

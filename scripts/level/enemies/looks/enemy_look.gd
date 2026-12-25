@@ -16,6 +16,9 @@ const HIT_SQUASH := Vector3(1.15, 0.8, 1.15)
 const HIT_TIME := 0.12
 const EYE_GLOW := Color("#ffcc55")
 
+## Off only to picture the loose pieces (tools/dev/shot_join.gd).
+static var joining := true
+
 var color := Color("#4f7a3a")
 var accent := Color("#1e2a18")
 var height := UNIT
@@ -45,6 +48,37 @@ func build(def: Dictionary, p_height: float) -> void:
 	_sway.name = "Sway"
 	_body.add_child(_sway)
 	_build(def)
+	if joining:
+		_join_still_parts()
+
+
+## One mesh per moving part instead of one per piece. Pieces with a name, and those this look's own
+## variables hold, move or change by themselves and stay as they are.
+func _join_still_parts() -> void:
+	var held: Array = []
+	for p in get_property_list():
+		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			_gather(get(p.name), held)
+	var parts: Array = [_sway]
+	for part in _sway.find_children("*", "Node3D", true, false):
+		if part.get_child_count() > 0:
+			parts.append(part)
+	for part: Node3D in parts:
+		for c in part.get_children():
+			if not str(c.name).begins_with("@"):
+				held.append(c)
+		Toon.join(part, held)
+
+
+func _gather(v: Variant, into: Array) -> void:
+	if v is Array:
+		for x in v:
+			_gather(x, into)
+	elif v is Dictionary:
+		for x in v.values():
+			_gather(x, into)
+	elif v is MeshInstance3D:
+		into.append(v)
 
 
 ## Subclasses add their parts under _sway (or pivots under it).

@@ -65,7 +65,7 @@ func test_each_enemy_builds_look() -> void:
 		if lk == null:
 			continue
 		var meshes := lk.body().find_children("*", "MeshInstance3D", true, false)
-		assert_true(meshes.size() >= 4, "%s: %d meshes" % [id, meshes.size()])
+		assert_true(meshes.size() >= 3, "%s: %d meshes" % [id, meshes.size()])
 		for m in meshes:
 			var mi := m as MeshInstance3D
 			var mat: Material = mi.material_override
@@ -157,3 +157,16 @@ func test_aswang_wings_spread_on_dive_tell() -> void:
 	await wait_seconds(AswangLook.WING_TIME + 0.1)
 	for i in wings.size():
 		assert_almost_eq(wings[i].rotation.distance_to(rest[i]), 0.0, 0.02, "wing %d folds after" % i)
+
+
+func test_still_parts_are_one_mesh_and_moving_ones_stay_their_own() -> void:
+	var imp := _look_of(_spawn("forest_imp"))
+	assert_eq(imp.body().find_children("*", "MeshInstance3D", true, false).size(), 3, "body, head, eyes")
+	var nest := _look_of(_spawn("spirit_nest")) as NestLook
+	assert_true(is_instance_valid(nest.heart()), "the heart still pulses by itself")
+	assert_eq(nest.eyes().size(), 3)
+	for e in nest.eyes():
+		assert_true(is_instance_valid(e))
+	var a := imp.body().find_child("Joined*", true, false) as MeshInstance3D
+	var b := _look_of(_spawn("forest_imp")).body().find_child("Joined*", true, false) as MeshInstance3D
+	assert_same(a.mesh, b.mesh, "two imps share one mesh")

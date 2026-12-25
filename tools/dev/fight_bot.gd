@@ -93,6 +93,10 @@ func _on_hurt(quarters: int) -> void:
 		var hero = lvl.hero
 		var by = hero.hurt_by
 		var who: String = "?" if by == null else "%s of %s" % [by.source, by.attacker.get_script().get_global_name() if by.attacker != null and is_instance_valid(by.attacker) else "?"]
+		if by != null and by.attacker != null and is_instance_valid(by.attacker) and "_state_time" in by.attacker:
+			var a = by.attacker
+			who = "%s (%s %.2f s, %.1f m, %s, %s swing)" % [_kind(a), a.state(), a._state_time, _flat(hero.global_position - a.global_position).length(),
+					"his target" if a == boss else "a helper", "second" if a._fast_windup else "first"]
 		print("   hit by ", who, ": %d q, %s at %.2f s, %.1f m from him, hero %s, tell %.2f, %d stamina, %s" % [quarters, what, boss._state_time,
 				_flat(hero.global_position - boss.global_position).length(), load("res://scripts/level/hero.gd").State.keys()[was_doing], last_tell, hero.vitals.stamina, trail])
 
@@ -230,6 +234,8 @@ func _fight(n: int) -> bool:
 			go = -way
 		dodge = false
 		soon = float(known.get(st + _phase(), 0.95 - 0.1 * int(_phase()) if phased else float(boss._def.get("windup", 0.8)))) - tell if warned else 9.0
+		if st == "windup" and "_fast_windup" in boss:
+			soon = _windup(boss) - boss._state_time
 		var flee := _danger(hero, st, tell, strike)
 		if flee != Vector3.ZERO:
 			go = flee
@@ -314,11 +320,15 @@ func _danger(hero, st: String, tell: float, strike: bool) -> Vector3:
 				dodge = str(e.state()) == "attack" and d.length() < 5.0
 				return from.normalized() if from.length() > 0.1 else ahead.cross(Vector3.UP) * side
 	for e in get_nodes_in_group("enemies"):  # a helper winds up
-		if e != boss and e.is_alive() and str(e.state()) == "windup":
-			var d := _flat(at - e.global_position)
+		if e == boss or not e.is_alive():
+			continue
+		var d := _flat(at - e.global_position)
+		if str(e.state()) == "attack" and d.length() < (5.5 if e.elite else 4.5):  # still swinging: stay out of it
+			return d.normalized()
+		if str(e.state()) == "windup":
 			var t: float = e._state_time
 			if d.length() < (5.5 if e.elite else 4.0) and t > REACT:
-				dodge = t > float(e._def.get("windup", 0.8)) - 0.08
+				dodge = t > _windup(e) - 0.08
 				return d.normalized()
 	if st == "pulse" and "_pulse_ball" in boss:  # what the game says to do: a heavy blow from behind
 		var back: Vector3 = boss.global_position - boss._forward() * 1.7
@@ -377,6 +387,12 @@ func _on_ground(hero, go: Vector3) -> Vector3:
 				return way
 		dodge = false
 	return Vector3.ZERO
+
+
+## How long this wind-up lasts: the second swing of a pair comes sooner.
+func _windup(e) -> float:
+	var def: Dictionary = e._def_fast if "_fast_windup" in e and e._fast_windup else e._def
+	return float(def.get("windup", 0.8))
 
 
 func _phase() -> String:
