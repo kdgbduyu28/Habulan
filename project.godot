@@ -198,6 +198,9 @@ common/physics_jitter_fix=0.0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+driver/depth_prepass/enable=false
+lights_and_shadows/directional_shadow/size.web=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.web=0
 
 [navigation]
 

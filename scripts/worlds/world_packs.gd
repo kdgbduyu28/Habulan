@@ -39,12 +39,14 @@ static func list(method: String, base := PackedStringArray()) -> PackedStringArr
 
 ## Every pack's `method` dictionary merged over `base` (cached per method).
 static func dict(method: String, base := {}) -> Dictionary:
-	if not _dicts.has(method):
+	# Kept apart: with and without a base are two different tables.
+	var key := method if base.is_empty() else method + "+base"
+	if not _dicts.has(key):
 		var out := base.duplicate()
 		for p in all():
 			out.merge(p.call(method) as Dictionary, true)
-		_dicts[method] = out
-	return _dicts[method]
+		_dicts[key] = out
+	return _dicts[key]
 
 
 static func make_object(l: LevelLayout, m: Dictionary, pos: Vector3, fh: int) -> Node3D:

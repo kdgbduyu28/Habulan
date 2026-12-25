@@ -61,6 +61,12 @@ func _parse_cli() -> void:
 			level_from_cli = true
 		elif arg.begins_with("--hero="):
 			selected_hero = arg.trim_prefix("--hero=")
+		elif arg.begins_with("--set=") and memory_save:
+			# Trying a setting out: --set=shadows:"off"
+			var pair := arg.trim_prefix("--set=").split(":", true, 1)
+			save.settings[pair[0]] = str_to_var(pair[1]) if pair.size() > 1 else true
+	if memory_save and OS.get_cmdline_user_args().has("--no-talk"):
+		save.seen[str(Db.level(level_id).get("intro_dialogue", ""))] = true
 
 
 func apply_settings() -> void:
