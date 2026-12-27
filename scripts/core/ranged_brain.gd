@@ -44,7 +44,7 @@ static func windup_visible() -> bool:
 	return true
 
 
-## Lit (fully drawn, lockable) near a light source, for a while after a spark hit, or while
+## Lit (fully drawn) near a light source, for a while after a spark hit, or while
 ## revealed.
 static func is_lit(near_light: bool, spark_t: float, reveal_t: float) -> bool:
 	return near_light or spark_t > 0.0 or reveal_t > 0.0

@@ -2,8 +2,8 @@ class_name Wisp
 extends Enemy
 ## Lantern wisp (brain "ranged"). Floats FLOAT_Y m above the floor and drifts to keep
 ## `keep_dist` (±1) from the target, then casts a slow orb (a Projectile on team "enemy", so a
-## guarding Totoy's lid blocks it). With `hides` it is hidden by default: drawn at HIDDEN_ALPHA,
-## out of group "lockable", though hits still land. It is lit (fully drawn, lockable) within
+## guarding Totoy's lid blocks it). With `hides` it is a see-through ghost by default (drawn at
+## HIDDEN_ALPHA), but it can always be seen, locked and hit. It is lit (fully drawn) within
 ## LIGHT_RADIUS of a "light_source" node, for SPARK_TIME after a spark hit, or while revealed.
 ## Its wind-up always glows bright and swells to WINDUP_SCALE, hidden or not (Review Focus 5).
 
@@ -11,7 +11,7 @@ const FLOAT_Y := 1.6
 ## While recovering it sinks to RECOVER_Y (over SINK_TIME) so melee and lids can reach it.
 const RECOVER_Y := 0.9
 const SINK_TIME := 0.3
-const HIDDEN_ALPHA := 0.12
+const HIDDEN_ALPHA := 0.6
 const LIGHT_RADIUS := 4.0
 const SPARK_TIME := 5.0
 const WINDUP_SCALE := 1.4
@@ -49,11 +49,6 @@ func lock_point() -> Vector3:
 
 func is_lit() -> bool:
 	return _lit
-
-
-## Hidden: drawn faint and not lockable (only when the kind `hides` and nothing lights it).
-func is_hidden() -> bool:
-	return not _lit
 
 
 func _uses_nav() -> bool:
@@ -203,32 +198,18 @@ func _near_light() -> bool:
 	return false
 
 
-## Lit state, group "lockable" and the look. Losing light drops any lock on it.
+## Lit state and the look.
 func _update_lit() -> void:
 	var lit := not _hides or RangedBrain.is_lit(_near_light(), _spark_t, _reveal_t)
 	if not _alive:
 		return
 	if lit != _lit or _look == "":
 		_lit = lit
-		if lit and not is_in_group("lockable"):
-			add_to_group("lockable")
-		elif not lit and is_in_group("lockable"):
-			remove_from_group("lockable")
-			_drop_lock()
 		_look = ""
 	_apply_look()
 
 
-func _drop_lock() -> void:
-	var lv := get_tree().get_first_node_in_group("level") if is_inside_tree() else null
-	if lv == null:
-		return
-	var lo: Variant = lv.get("lock_on")
-	if lo is LockOn and (lo as LockOn).target == self:
-		(lo as LockOn).release()
-
-
-## "glow" while winding up (always, hidden or not), else "ghost" when hidden, else "lit".
+## "glow" while winding up (always, hidden or not), else "ghost" when unlit, else "lit".
 func _apply_look() -> void:
 	var want := "lit"
 	if _state == "windup" and RangedBrain.windup_visible():

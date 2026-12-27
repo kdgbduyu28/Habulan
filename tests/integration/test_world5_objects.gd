@@ -187,7 +187,9 @@ func test_shade_thins_out_and_light_holds_it() -> void:
 	e.force_state("fade")
 	var hp := e.hp
 	e.take_hit(_hit("melee"))
-	assert_eq(e.hp, hp, "nothing to hit")
+	assert_eq(hp - e.hp, 5, "thin mist takes half")
+	assert_true(e._figure.visible, "and stays in sight")
+	assert_true(e.is_in_group("lockable"))
 	e.take_hit(_hit("shot", 10, "spark"))
 	assert_eq(e.state(), "form")
 	assert_true(e.held_by_light())

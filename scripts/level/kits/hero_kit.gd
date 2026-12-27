@@ -105,6 +105,15 @@ func forward_assist(from: Vector3, max_range: float) -> Vector3:
 	return ((best.call("lock_point") as Vector3) - from).normalized()
 
 
+## True when an aimed shot would go to something: the lock target or what aim assist snaps to.
+func aim_on_target() -> bool:
+	if hero.lock_target != null and is_instance_valid(hero.lock_target):
+		return true
+	var cam := hero.get_viewport().get_camera_3d() if hero.is_inside_tree() else null
+	return cam != null and bool(SaveGame.setting("aim_assist", true)) \
+			and _snap_target(cam.global_position, -cam.global_transform.basis.z) != null
+
+
 func _snap_target(eye: Vector3, fwd: Vector3) -> Node3D:
 	var best: Node3D = null
 	var best_angle := SNAP_DEG

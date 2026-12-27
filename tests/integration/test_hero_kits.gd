@@ -184,7 +184,7 @@ func test_card_chain_and_fan() -> void:
 	kit.light()
 	assert_eq(kit.last_cards.size(), 1, "first card")
 	assert_eq(kit.last_cards[0].info.source, "card")
-	assert_eq(kit.last_cards[0].info.damage, 7)
+	assert_eq(kit.last_cards[0].info.damage, 9)
 	assert_eq(kit.last_cards[0].get_parent(), level)
 	await wait_seconds(0.35)
 	kit.light()
@@ -230,7 +230,7 @@ func test_spark_spends_15_and_spawns_spark_projectile() -> void:
 	assert_true(is_instance_valid(kit.last_spark), "a tap fires the spark at once")
 	assert_eq(kit.last_spark.info.source, "spell")
 	assert_eq(kit.last_spark.info.element, "spark")
-	assert_eq(kit.last_spark.info.damage, 14)
+	assert_eq(kit.last_spark.info.damage, 18)
 	assert_almost_eq(kit.last_spark.max_range, 10.0, 0.001)
 	assert_almost_eq(level.hero.vitals.focus.value, 85.0, 0.001)
 
@@ -537,3 +537,27 @@ func test_holding_the_spell_button_casts_the_ward() -> void:
 	await wait_seconds(0.5)
 	assert_eq(kit.current_spell(), "gust", "a tap still goes to the next spell")
 	assert_false(kit.ward_active())
+
+
+func test_letting_go_of_an_aim_fires_once() -> void:
+	await _load("nene")
+	var kit := level.hero.kit as NeneKit
+	kit.aim(true)
+	await wait_seconds(0.3)
+	assert_true(kit.is_aiming())
+	kit.aim(false)
+	assert_true(is_instance_valid(kit.last_shot), "letting go shoots, as the tutorial says")
+	await wait_seconds(0.5)
+	kit.last_shot = null
+	kit.aim(true)
+	await wait_seconds(0.3)
+	kit.light()
+	assert_not_null(kit.last_shot, "attack shoots while aiming")
+	kit.last_shot = null
+	await wait_seconds(0.5)
+	kit.aim(false)
+	assert_null(kit.last_shot, "and then letting go does not shoot again")
+	kit.aim(true)
+	await wait_seconds(0.3)
+	kit.cancel_aim()
+	assert_null(kit.last_shot, "a dodge drops the aim without a shot")

@@ -2,7 +2,8 @@ class_name NeneKit
 extends HeroKit
 ## Nene: Light fires the slingshot at the lock target or straight ahead, Heavy is a spin kick that
 ## hits all around. Guard/Aim tapped (< TAP_TIME) fires the same quick shot; held, it enters aim
-## mode (the Hero walks at half speed and faces the camera) and Light fires along the camera.
+## mode (the Hero walks at half speed and faces the camera): Light fires along the camera, and so
+## does letting go if nothing was fired during the hold. A dodge drops the aim without a shot.
 ## Skill cycles the ammo. Nene can't block.
 ## The slingshot and pouch are HeroProps; each move plays its Figure clip (HeroAnim shows the
 ## aim pose while aiming).
@@ -11,7 +12,7 @@ signal ammo_changed(ammo: String)
 
 const HIT_START := 0.35  ## fraction of a move's time before its hit lands
 const BUFFER_WINDOW := 0.12
-const TAP_TIME := 0.2
+const TAP_TIME := 0.12
 const SPIN_RADIUS := 1.6
 const SHOT_HAND := Vector3(0.0, 0.9, 0.0)
 const AMMO_COLORS := {"pebble": "#9aa3ab", "seed": "#6fbf4a", "resin": "#d9a441", "spark": "#ff9a3c"}
@@ -28,6 +29,8 @@ var _aim_t := 0.0
 var _aiming := false
 var _rearmed := false  # a hold re-asserted after a forced release: never a tap shot
 var _shot_cd := 0.0
+var _aim_fired := false  # a shot left during this hold: letting go fires no more
+var _queued_aimed := false
 var _shot_queued := false  # Light pressed just before the cooldown ended
 
 var _spin_in := -1.0
@@ -75,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	if _shot_queued and _shot_cd <= 0.0:
 		_shot_queued = false
 		if not _interrupted() and _busy_t <= 0.0:
-			light()
+			_shoot(_queued_aimed)
 	if _aim_down:
 		_aim_t += delta
 		if not _aiming and _aim_t >= TAP_TIME:
@@ -142,11 +145,18 @@ func light() -> void:
 		return
 	if _defer("light"):
 		return
+	if _aiming:
+		_aim_fired = true
 	if _shot_cd > 0.0:
 		_shot_queued = _shot_cd <= BUFFER_WINDOW
+		_queued_aimed = _aiming
 		return
-	if _fire(_shot_dir(_shot_origin(), _aiming)):
-		did("aimed" if _aiming else "quick")
+	_shoot(_aiming)
+
+
+func _shoot(aimed: bool) -> void:
+	if _fire(_shot_dir(_shot_origin(), aimed)):
+		did("aimed" if aimed else "quick")
 
 
 ## Spin kick: hits every enemy-side Hurtbox within SPIN_RADIUS, knocked outward.
@@ -221,8 +231,8 @@ func guard(on: bool, fresh_press := true) -> void:
 	aim(on, fresh_press)
 
 
-## Press starts the hold timer; past TAP_TIME it is aim mode. A release before then is a tap,
-## which fires a quick shot. `fresh_press` false is the Hero re-asserting a button still held
+## Press starts the hold timer; past TAP_TIME it is aim mode, and letting go fires along the camera.
+## A release before then is a tap, which fires a quick shot. `fresh_press` false is the Hero re-asserting a button still held
 ## after a forced release (dodge, hurt, climb): that hold never quick-fires on release.
 func aim(on: bool, fresh_press := true) -> void:
 	if on:
@@ -230,6 +240,7 @@ func aim(on: bool, fresh_press := true) -> void:
 			return
 		_aim_down = true
 		_aim_t = 0.0
+		_aim_fired = false
 		_rearmed = not fresh_press
 		return
 	if not _aim_down:
@@ -237,11 +248,18 @@ func aim(on: bool, fresh_press := true) -> void:
 	var rearmed := _rearmed
 	_rearmed = false
 	var tap := not rearmed and not _aiming and PressClassifier.classify(_aim_t, TAP_TIME) == "light"
+	var loose := _aiming and not _aim_fired and _busy_t <= 0.0
 	_aim_down = false
 	_aiming = false
 	_aim_t = 0.0
 	if tap:
 		quick_shot()
+	elif loose:
+		if _shot_cd > 0.0:
+			_shot_queued = true
+			_queued_aimed = true
+		else:
+			_shoot(true)
 
 
 ## Drops the aim hold without firing (the Hero calls this on hurt, dodge, climb and pick-up).

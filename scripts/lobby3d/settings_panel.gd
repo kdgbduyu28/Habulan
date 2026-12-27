@@ -140,6 +140,7 @@ func _rebuild() -> void:
 	_choice("quality", "Quality")
 	_choice("shadows", "Shadows")
 	_slider("render_scale", "Resolution")
+	_toggle("auto_scale", "Lower it when the game slows down")
 	_choice("antialias", "Smooth edges (anti-aliasing)")
 	_choice("fps_limit", "FPS limit")
 	_toggle("show_fps", "Show FPS")

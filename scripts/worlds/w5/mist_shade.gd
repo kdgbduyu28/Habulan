@@ -1,16 +1,20 @@
 class_name MistShade
 extends Enemy
 ## Mist shade (brain "shade"): after every swing it thins into mist, slips round the hero and
-## gathers again in a swirl of light. Blows pass through the mist, but light (a spark, a reveal)
-## holds it in one piece.
+## gathers again in a swirl of light. It stays in sight and can be locked and hit all the while, but
+## thin mist takes only part of a blow. Light (a spark, a reveal) holds it in one piece.
 
 const FADE_TIME := 1.1
 const FORM_TIME := 0.55
 const LIGHT_TIME := 4.0
+## Part of a blow that lands while it is thin, and how solid it looks then.
+const THIN_DAMAGE := 0.5
+const THIN_ALPHA := 0.5
 
 var _side := 1.0
 var _lit_t := 0.0
 var _swirl: MeshInstance3D = null
+var _ghost: StandardMaterial3D = null
 var _mist: Node3D = null  ## what is left of it while it is thin
 
 
@@ -37,10 +41,6 @@ func _ready() -> void:
 		_mist.add_child(b)
 
 
-func is_hidden() -> bool:
-	return _state == "fade"
-
-
 ## Light on it: it can't thin out.
 func held_by_light() -> bool:
 	return _lit_t > 0.0 or is_revealed()
@@ -60,7 +60,9 @@ func take_hit(info: HitInfo) -> void:
 		if _state == "fade":
 			_enter("form")
 	elif _state == "fade":
-		return
+		info = info.duplicate_info()
+		if info.damage > 0:
+			info.damage = maxi(1, roundi(info.damage * THIN_DAMAGE))
 	super.take_hit(info)
 
 
@@ -79,16 +81,28 @@ func _decide(dist: float, seen: bool) -> String:
 func _enter(next: String) -> void:
 	super._enter(next)
 	var thin := next == "fade"
-	_figure.visible = not thin
 	_mist.visible = thin
+	_restore_materials()
 	if thin:
 		_side = -_side
-		remove_from_group("lockable")
 		voice(1.4, -4.0)
-	elif _alive:
-		add_to_group("lockable")
 	if _swirl != null:
 		_swirl.visible = next == "form"
+
+
+## See-through while thin, itself otherwise.
+func _restore_materials() -> void:
+	super._restore_materials()
+	if _state != "fade":
+		return
+	if _ghost == null:
+		_ghost = StandardMaterial3D.new()
+		_ghost.albedo_color = Color(Color("#bcd6ff"), THIN_ALPHA)
+		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for m in _meshes:
+		if is_instance_valid(m):
+			(m as MeshInstance3D).material_override = _ghost
 
 
 func _physics_process(delta: float) -> void:

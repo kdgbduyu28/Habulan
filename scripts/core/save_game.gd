@@ -9,7 +9,7 @@ const SETTINGS_DEFAULTS := {
 	"music": true, "sfx": true, "cam_sens": 1.0, "cam_invert_y": false, "shake": true,
 	"cam_distance": 1.0, "cam_recenter": true,
 	"vibration": true, "damage_numbers": true, "subtitle_size": "normal",
-	"touch_auto_lock": true, "aim_assist": true, "difficulty": "normal", "quality": "",
+	"touch_auto_lock": true, "aim_assist": true, "auto_scale": true, "difficulty": "normal", "quality": "",
 	"enemy_bars": "combat", "low_health_pulse": true, "control_tips": true,
 	"music_vol": 1.0, "sfx_vol": 1.0,
 	"shadows": "auto", "render_scale": 1.0, "antialias": "auto", "fps_limit": "off",

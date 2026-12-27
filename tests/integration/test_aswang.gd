@@ -244,8 +244,8 @@ func test_nene_survives_three_dives() -> void:
 		hero._invuln_t = 0.0
 		hero.take_hit(a.dive_hit())
 	assert_false(hero.vitals.is_dead(), "three dives from full leave Nene standing")
-	assert_eq(hero.vitals.quarters, Profile.START_QUARTERS - 8, "2.5 quarters a dive (2 x 1.25): 3, 2, 3")
-	for i in 2:
+	assert_eq(hero.vitals.quarters, Profile.START_QUARTERS - 7, "2.2 quarters a dive (2 x 1.1): 2, 2, 3")
+	for i in 3:
 		hero._invuln_t = 0.0
 		hero.take_hit(a.dive_hit())
-	assert_true(hero.vitals.is_dead(), "the fifth one kills")
+	assert_true(hero.vitals.is_dead(), "the sixth one kills")

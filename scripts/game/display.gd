@@ -2,7 +2,7 @@ extends Node
 ## Quality profiles and the Graphics settings (save.settings), applied live.
 ##
 ## "high": desktop and APK, full particle counts.
-## "low":  web default, reduced particles.
+## "low":  web and phone default, reduced particles.
 ##
 ## Also owns two always-on layers: the FPS counter and "Turn your phone" (a phone or tablet
 ## held upright in a browser, where the landscape game would be tiny).
@@ -29,6 +29,10 @@ var _shadows := "auto"
 ## The fullscreen choice last applied. The window only changes when the setting does, so a
 ## window the player made full screen by other means is left alone.
 var _fullscreen := false
+## The player's resolution, and what is taken off it while frames fall behind.
+var _render_scale := 1.0
+var _auto_on := true
+var _auto := AutoScale.new()
 var _fps_layer: CanvasLayer
 var _fps_label: Label
 var _fps_t := 0.0
@@ -52,7 +56,7 @@ func _ready() -> void:
 
 
 func default_profile() -> String:
-	return "low" if OS.has_feature("web") else "high"
+	return "low" if OS.has_feature("web") or handheld else "high"
 
 
 func profile() -> String:
@@ -77,7 +81,10 @@ func apply_settings(s: Dictionary) -> void:
 	_shadows = str(s.get("shadows", "auto"))
 	apply_profile(str(s.get("quality", "")))
 	var root := get_tree().root
-	root.scaling_3d_scale = clampf(float(s.get("render_scale", 1.0)), SCALE_MIN, 1.0)
+	_render_scale = clampf(float(s.get("render_scale", 1.0)), SCALE_MIN, 1.0)
+	_auto_on = bool(s.get("auto_scale", true))
+	_auto.reset()
+	_apply_scale()
 	root.msaa_3d = msaa_for(str(s.get("antialias", "auto")), _profile == "high" and can_fullscreen())
 	Engine.max_fps = int(FPS_LIMITS.get(str(s.get("fps_limit", "off")), 0))
 	_fps_layer.visible = bool(s.get("show_fps", false))
@@ -86,6 +93,18 @@ func apply_settings(s: Dictionary) -> void:
 		_fullscreen = full
 		if DisplayServer.get_name() != "headless":
 			root.mode = Window.MODE_FULLSCREEN if full else Window.MODE_WINDOWED
+
+
+func _apply_scale() -> void:
+	get_tree().root.scaling_3d_scale = clampf(_render_scale * (_auto.scale() if _auto_on else 1.0), SCALE_MIN, 1.0)
+
+
+## What the frame rate should reach: 60, or less on a slower screen or a lower limit.
+static func target_fps(refresh: float, limit: int) -> float:
+	var t := 60.0
+	if refresh > 1.0:
+		t = minf(t, refresh)
+	return minf(t, float(limit)) if limit > 0 else t
 
 
 ## "off" | "low" | "high": the setting, or the quality profile's own for "auto".
@@ -139,6 +158,10 @@ func update_turn(window: Vector2i) -> void:
 
 
 func _process(delta: float) -> void:
+	if _auto_on and not get_tree().paused and DisplayServer.get_name() != "headless" \
+			and get_tree().get_first_node_in_group("level") != null \
+			and _auto.feed(delta / maxf(Engine.time_scale, 0.01), target_fps(DisplayServer.screen_get_refresh_rate(), Engine.max_fps)):
+		_apply_scale()
 	_fps_t -= delta
 	if _fps_t > 0.0:
 		return

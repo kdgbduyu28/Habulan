@@ -19,7 +19,7 @@ signal spell_changed(spell: String)
 signal spell_cast(spell: String)
 
 const BUFFER_WINDOW := 0.12
-const TAP_TIME := 0.2
+const TAP_TIME := 0.12
 const QUICK_WARD := 0.28
 const CARD_HAND := Vector3(0.0, 0.9, 0.0)
 const PURPLE := Color("#6b3fa0")

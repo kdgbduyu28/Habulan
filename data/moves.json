@@ -12,7 +12,7 @@
   ],
   "nene": [
     {"id": "quick", "name": "Quick shot", "keys": "{attack}", "text": "Fires at the locked enemy, or straight ahead."},
-    {"id": "aimed", "name": "Aimed shot", "keys": "Hold {guard}, {attack}", "text": "Look where you want to hit. Best for weak points, ropes and far switches."},
+    {"id": "aimed", "name": "Aimed shot", "keys": "Hold {guard}, let go", "text": "Look where you want to hit, then let go. Attacking fires too and keeps the aim. Best for weak points, ropes and far switches."},
     {"id": "kick", "name": "Spin kick", "keys": "{heavy}", "text": "Knocks back everyone close by. Nene can't block, so this is how she makes room."},
     {"id": "flying", "name": "Flying kick", "keys": "{dodge}, {heavy}", "text": "A kick out of a dodge or a sprint carries her farther in."},
     {"id": "ammo", "name": "Change ammo", "keys": "{skill}", "text": "Pebble, seed, resin, spark, and round again."},

@@ -180,20 +180,21 @@ func test_gust_cancels_bat_dive() -> void:
 	assert_eq(e.state(), "recover")
 
 
-func test_wisp_hidden_until_spark() -> void:
+func test_an_unlit_wisp_can_be_seen_and_locked() -> void:
 	await _load("totoy", ["wisp"])
 	var e := _enemy("wisp") as Wisp
 	assert_not_null(e)
 	await wait_physics_frames(2)
-	assert_true(e.is_hidden(), "hidden in the dark")
-	assert_false(e.is_in_group("lockable"))
+	assert_false(e.is_lit(), "a ghost in the dark")
+	assert_gt(Wisp.HIDDEN_ALPHA, 0.5, "and still easy to see")
+	assert_true(e.is_in_group("lockable"))
 	var info := HitInfo.new()
 	info.team = "hero"
 	info.source = "shot"
 	info.element = "spark"
 	info.damage = 1
 	e.take_hit(info)
-	assert_true(e.is_alive(), "hits land on a hidden wisp")
+	assert_true(e.is_alive(), "hits land on an unlit wisp")
 	assert_eq(e.hp, 19)
 	assert_true(e.is_lit(), "lit by the spark")
 	assert_true(e.is_in_group("lockable"))
@@ -204,7 +205,7 @@ func test_carried_lit_torch_lights_wisp() -> void:
 	var e := _enemy("wisp") as Wisp
 	e.target = null
 	await wait_physics_frames(2)
-	assert_true(e.is_hidden(), "hidden in the dark")
+	assert_false(e.is_lit(), "a ghost in the dark")
 	var torch := Torch.new()
 	torch.setup({"id": "carried", "lit": true})
 	level.world.get_node("Objects").add_child(torch)
@@ -221,7 +222,7 @@ func test_carried_lit_torch_lights_wisp() -> void:
 	torch.global_position = e.global_position + Vector3(9.0, 0.05 - Wisp.FLOAT_Y, 0)
 	level.hero.global_position = e.global_position + Vector3(9.0, 0.05 - Wisp.FLOAT_Y, 1.0)
 	await wait_physics_frames(3)
-	assert_true(e.is_hidden(), "the dropped torch is 9 m away: dark again")
+	assert_false(e.is_lit(), "the dropped torch is 9 m away: dark again")
 
 
 func test_wisp_sinks_during_recover() -> void:

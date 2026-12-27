@@ -40,7 +40,7 @@ func test_totoy_grip_multiplies_light() -> void:
 	assert_almost_eq(float(lo.kit_stats.heavy_cost), 16.0, 0.0001, "20 - 4")
 	assert_almost_eq(float(lo.kit_stats.sweep_damage), 15.0, 0.0001, "untouched")
 	var nene := Loadout.build(s, "nene")
-	assert_almost_eq(float(nene.kit_stats.pebble_damage), 10.0, 0.0001, "8 x 1.25")
+	assert_almost_eq(float(nene.kit_stats.pebble_damage), 12.5, 0.0001, "10 x 1.25")
 	assert_almost_eq(float(Db.hero_def("totoy").kit_stats.light_damage), 10.0, 0.0001, "the table is not mutated")
 
 
@@ -74,9 +74,9 @@ func test_heart_charm_adds_quarters() -> void:
 
 func test_story_difficulty_halves_taken() -> void:
 	var s := _rich()
-	assert_almost_eq(Loadout.build(s, "nene").taken_mult, 1.25, 0.0001)
+	assert_almost_eq(Loadout.build(s, "nene").taken_mult, 1.1, 0.0001)
 	s.settings["difficulty"] = "story"
-	assert_almost_eq(Loadout.build(s, "nene").taken_mult, 0.625, 0.0001)
+	assert_almost_eq(Loadout.build(s, "nene").taken_mult, 0.55, 0.0001)
 	Charms.buy(s, "iron_charm")
 	Charms.equip(s, "totoy", "iron_charm")
 	assert_almost_eq(Loadout.build(s, "totoy").taken_mult, 0.75 * 0.85 * 0.5, 0.0001)

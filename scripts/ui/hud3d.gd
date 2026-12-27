@@ -681,7 +681,8 @@ func _draw_tool_chip(v: Vitals) -> void:
 
 ## Aim / cast reticle: a centre cross while aiming.
 func _draw_cross(c: Vector2) -> void:
-	var col := Color(1, 1, 1, 0.85)
+	var kit := _hero.kit as HeroKit
+	var col := Color("#ffd23f") if kit != null and kit.aim_on_target() else Color(1, 1, 1, 0.85)
 	_canvas.draw_line(c - Vector2(12, 0), c - Vector2(4, 0), col, 2.0)
 	_canvas.draw_line(c + Vector2(4, 0), c + Vector2(12, 0), col, 2.0)
 	_canvas.draw_line(c - Vector2(0, 12), c - Vector2(0, 4), col, 2.0)

@@ -83,3 +83,17 @@ func test_turn_your_phone() -> void:
 	assert_true(Display.turn_visible(), "an upright phone")
 	Display.update_turn(Vector2i(844, 390))
 	assert_false(Display.turn_visible(), "gone once turned")
+
+
+func test_the_frame_rate_to_aim_for() -> void:
+	assert_eq(Display.target_fps(120.0, 0), 60.0)
+	assert_eq(Display.target_fps(50.0, 0), 50.0)
+	assert_eq(Display.target_fps(60.0, 30), 30.0)
+	assert_eq(Display.target_fps(-1.0, 0), 60.0, "a screen that doesn't say")
+
+
+func test_phones_start_on_low() -> void:
+	var was: bool = Display.handheld
+	Display.handheld = true
+	assert_eq(Display.default_profile(), "low")
+	Display.handheld = was
