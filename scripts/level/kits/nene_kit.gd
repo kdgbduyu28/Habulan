@@ -145,7 +145,8 @@ func light() -> void:
 	if _shot_cd > 0.0:
 		_shot_queued = _shot_cd <= BUFFER_WINDOW
 		return
-	_fire(_shot_dir(_shot_origin(), _aiming))
+	if _fire(_shot_dir(_shot_origin(), _aiming)):
+		did("aimed" if _aiming else "quick")
 
 
 ## Spin kick: hits every enemy-side Hurtbox within SPIN_RADIUS, knocked outward.
@@ -172,6 +173,7 @@ func heavy() -> void:
 	kick_trail(time * 0.6, Color(1.0, 0.8, 0.35, 0.75), time * 0.15)
 	hero.figure.squash(-0.1)
 	Audio.sfx("kick", 1.1 if _flying else 1.0)
+	did("flying" if open == "sprint" or open == "dodge" else "kick")
 
 
 func _spin_hit() -> void:
@@ -254,11 +256,15 @@ func cancel_aim() -> void:
 func quick_shot() -> bool:
 	if hero == null:
 		return false
-	return _fire(_shot_dir(_shot_origin(), false))
+	var shot := _fire(_shot_dir(_shot_origin(), false))
+	if shot:
+		did("quick")
+	return shot
 
 
 func skill() -> void:
 	ammo_changed.emit(ammo.next())
+	did("ammo")
 
 
 func _shot_origin() -> Vector3:
@@ -319,6 +325,7 @@ func _fire(dir: Vector3) -> bool:
 	last_shot = p
 	_shot_cd = stat("shot_cooldown", 0.35)
 	_shots += 1
+	did(kind)
 	Audio.sfx("shot", 1.0 + 0.06 * float(_shots % 3))
 	_play_pose("shot", stat("shot_cooldown", 0.35))
 	if hero.figure != null:

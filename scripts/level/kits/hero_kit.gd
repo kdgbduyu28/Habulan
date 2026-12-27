@@ -4,6 +4,9 @@ extends Node3D
 ## busy() as its ACT state (hero.gd reads kit.busy() every frame). Subclasses override the
 ## virtual methods. The kit is a child of the hero, so its local frame is the hero's frame.
 
+## The hero just did the move `id` of data/moves.json (the practice yard ticks them off).
+signal move_done(id: String)
+
 const SNAP_DEG := 5.0
 const SNAP_RANGE := 16.0
 ## Unlocked, unaimed shots bend toward a lockable within this cone of the hero's facing.
@@ -255,6 +258,10 @@ func busy() -> bool:
 ## Whether the hero has learned a skill's new move ("quake", "pierce"...; see data/skills.json).
 func has_move(id: String) -> bool:
 	return stat("move_" + id, 0.0) > 0.0
+
+
+func did(id: String) -> void:
+	move_done.emit(id)
 
 
 ## Living enemies within `r` m of `at` that no wall hides from it, nearest first.

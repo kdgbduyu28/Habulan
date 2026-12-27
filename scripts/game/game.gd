@@ -8,7 +8,7 @@ const LEVEL := "res://scenes/level.tscn"
 const MAIN := "res://scenes/main.tscn"
 const LOBBY := "res://scenes/lobby3d.tscn"
 ## The in-game version label (Settings).
-const VERSION := "1.9.0"
+const VERSION := "1.10.0"
 
 var save: SaveGame
 ## Hero played in the next level ("totoy", "nene", "teks").
@@ -108,6 +108,13 @@ func play_nights(hero_id: String, long := false) -> void:
 	select_hero(hero_id)
 	nights = SixNights.make(hero_id, long)
 	start_level(nights.level_id())
+
+
+## The practice yard with `hero_id`: nothing there counts, and a run waiting to be resumed stays.
+func play_yard(hero_id: String) -> void:
+	nights = null
+	select_hero(hero_id)
+	start_level(PracticeYard.LEVEL)
 
 
 ## Opens a 3D level by id (data/levels/<id>.json) with `selected_hero`.

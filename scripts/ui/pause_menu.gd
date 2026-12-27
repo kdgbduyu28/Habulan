@@ -10,9 +10,13 @@ signal resume_pressed
 signal checkpoint_pressed
 signal restart_pressed
 signal quit_pressed
+## The practice yard only.
+signal foes_pressed
 
 ## One of the six nights: no second tries.
 var one_try := false
+## The practice yard: nothing to restart, but enemies to call.
+var practising := false
 var settings_frame: PanelFrame = null
 var stats_frame: PanelFrame = null
 var _root: Control
@@ -44,19 +48,21 @@ func _ready() -> void:
 	v.custom_minimum_size = Vector2(400, 0)
 	center.add_child(v)
 	v.add_child(UiKit.brush_label("PAUSED", 48, "red"))
-	v.add_child(UiKit.label(str(Db.level(Game.level_id).get("name", "")), 24, UiKit.MUTED,
+	v.add_child(UiKit.label("Practice yard" if practising else str(Db.level(Game.level_id).get("name", "")), 24, UiKit.MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER))
 	_resume = UiKit.brush_button("RESUME", 34, Vector2(400, 88))
 	_resume.focus_mode = Control.FOCUS_ALL
 	_resume.pressed.connect(func(): resume_pressed.emit())
 	v.add_child(_resume)
-	if not one_try:
+	if practising:
+		_add_button(v, "Call an enemy", "journal", func(): foes_pressed.emit())
+	elif not one_try:
 		_add_button(v, "Restart from checkpoint", "restart", func(): checkpoint_pressed.emit())
 		_add_button(v, "Restart level", "restart", func(): restart_pressed.emit())
 	if hero_id != "":
 		_add_button(v, "Moves", "star", open_moves)
 	_add_button(v, "Settings", "gear", open_settings)
-	_add_button(v, "Give up the run" if one_try else "Quit to lobby", "exit", func(): quit_pressed.emit())
+	_add_button(v, "Back to camp" if practising else ("Give up the run" if one_try else "Quit to lobby"), "exit", func(): quit_pressed.emit())
 	_resume.grab_focus.call_deferred()
 
 

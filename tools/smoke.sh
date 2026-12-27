@@ -36,6 +36,8 @@ SCENES=(
   "res://scenes/level.tscn|--level=dev-enemies --hero=totoy"
   "res://scenes/level.tscn|--level=dev-enemies --hero=nene"
   "res://scenes/level.tscn|--level=dev-enemies --hero=teks"
+  "res://scenes/level.tscn|--level=yard --hero=totoy"
+  "res://scenes/level.tscn|--level=yard --hero=teks"
   "res://scenes/level.tscn|--level=1-1 --hero=totoy"
   "res://scenes/level.tscn|--level=1-1 --hero=nene"
   "res://scenes/level.tscn|--level=1-1 --hero=teks"

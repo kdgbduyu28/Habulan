@@ -26,6 +26,8 @@ There are no ads, timers or purchases, and the game needs no account. Progress i
 - **Bosses are people from the stories.** They are fought, then listened to.
 - **Skills**: every level gives each hero a point for their own tree (three branches of four skills, each ending in a new move); a reset is free and gives
   every point back.
+- **A practice yard**: a list of every move with your own buttons, straw dummies to try them on (one swings back), and
+  a board that calls up any enemy you have beaten. Nothing there counts: hearts come back and no potions are used.
 - **Back at camp**: Ermitanyo's journal (quests, bestiary, folklore pages), Misteryosong Tao's cart (upgrades, charms,
   supplies) and the world map.
 - **Rewards open old places.** Come back to earlier levels with the Wind Hook and the rest.

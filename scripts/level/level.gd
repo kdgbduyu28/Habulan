@@ -37,6 +37,8 @@ var respawn := Transform3D.IDENTITY
 var elapsed := 0.0
 ## This level as one of the six nights, else null.
 var night: NightWatch = null
+## The practice yard, when this is it: nothing done here counts.
+var yard: PracticeYard = null
 var cleared := false
 ## Marker ids of the hero-only extras collected this run.
 var found_extras: PackedStringArray = PackedStringArray()
@@ -111,7 +113,7 @@ func _ensure_loaded() -> void:
 ## checkpoint_id, quarters, result}) brings a run back: the result and its finds, the hero at
 ## that checkpoint with those hearts; markers the run already took are not rebuilt.
 func load_level(id: String, hero_id: String, resume: Dictionary = {}) -> void:
-	_load(LevelLayout.parse(Db.level(id)), id, hero_id, resume)
+	_load(LevelLayout.parse(PracticeYard.data() if id == PracticeYard.LEVEL else Db.level(id)), id, hero_id, resume)
 
 
 ## Builds a level straight from its JSON dictionary (tests and dev rooms).
@@ -129,6 +131,8 @@ func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> v
 		result.hero_id = hero_id
 		result.outcome = "in_progress"
 	layout = l
+	if in_yard():
+		result = null  # no finds, kills or clear to keep
 	Audio.music("stage")  # the lobby plays "lobby"; music stays off headless
 	for e in LayoutValidator.validate(layout):
 		push_error("Level '%s': %s" % [id, e])
@@ -152,6 +156,7 @@ func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> v
 	_start_tutorial(resume)
 	_loaded = true
 	_start_night()
+	_start_yard()
 	_play_intro()
 	if feedback != null and follow_cam != null:
 		feedback.world_pack = WorldPacks.of_level(layout.id)
@@ -166,6 +171,18 @@ func _start_night() -> void:
 	night = NightWatch.new()
 	night.setup(self, Game.nights)
 	_own(night)
+
+
+func in_yard() -> bool:
+	return layout != null and layout.id == PracticeYard.LEVEL
+
+
+func _start_yard() -> void:
+	yard = null
+	if in_yard():
+		yard = PracticeYard.new()
+		yard.setup(self)
+		_own(yard)
 
 
 ## A first-time player's first 1-1 teaches the controls (Tutorial decides; it can be skipped).
@@ -881,6 +898,8 @@ func _on_hero_hurt(quarters: int) -> void:
 ## Kill counted (bestiary and XP), then its drops spill where it fell.
 func _on_enemy_died(e: Enemy) -> void:
 	_fight_kills += 1
+	if in_yard() and is_instance_valid(e) and hero != null and hero.kit != null:
+		hero.kit.on_kill(e)
 	if result == null or not is_instance_valid(e):
 		return
 	var def := Db.enemy(e.kind)
@@ -1136,7 +1155,7 @@ func fight_near() -> String:
 	if hero == null or cleared or hero.state == Hero.State.DEAD:
 		return out
 	for n in get_tree().get_nodes_in_group("enemies"):
-		if not n is Node3D or not n.has_method("is_alive") or not bool(n.call("is_alive")):
+		if not n is Node3D or n is StrawDummy or not n.has_method("is_alive") or not bool(n.call("is_alive")):
 			continue
 		var boss := n is Enemy and LayoutValidator.is_boss((n as Enemy).kind)
 		if (n as Node3D).global_position.distance_to(hero.global_position) > (FIGHT_RANGE * 2.0 if boss else FIGHT_RANGE):
@@ -1224,7 +1243,7 @@ func _tick_objective() -> void:
 ## Uses quick slot `slot` (QuickItems.use): the item comes off the save at once (persisted).
 func use_quick(slot: int) -> bool:
 	var s := _save()
-	if s == null or hero == null:
+	if s == null or hero == null or in_yard():
 		return false
 	var id := QuickItems.slot_item(s, hero.hero_id, slot)
 	if not QuickItems.use(s, hero, slot, result):
@@ -1238,7 +1257,7 @@ func use_quick(slot: int) -> bool:
 func _refresh_quick() -> void:
 	var s := _save()
 	var list: Array = []
-	if s != null and hero != null:
+	if s != null and hero != null and not in_yard():
 		for i in mini(2, Upgrades.quick_slots(s)):
 			var id := QuickItems.slot_item(s, hero.hero_id, i)
 			list.append({"id": id, "name": str(Consumables.def(id).get("name", id)) if id != "" else "",
@@ -1505,6 +1524,8 @@ func _respawn_hero() -> void:
 	hero.input = input
 	hero.revive(respawn.origin + Vector3.UP * SPAWN_LIFT)
 	_reset_encounters()
+	if yard != null:
+		yard.hero_back()
 	for obj in world.get_node("Objects").get_children():
 		if obj is PushableBlock:
 			(obj as PushableBlock).reset()
@@ -1522,6 +1543,10 @@ func _respawn_hero() -> void:
 
 func _on_exit(body: Node3D) -> void:
 	if body != hero or cleared:
+		return
+	if in_yard():
+		cleared = true
+		Game.go_lobby()
 		return
 	cleared = true
 	bank_spills()
@@ -1631,6 +1656,8 @@ func pause() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_pause_menu = PauseMenu.new()
 	_pause_menu.one_try = night != null
+	_pause_menu.practising = yard != null
+	_pause_menu.foes_pressed.connect(_call_foes)
 	if hero != null:
 		_pause_menu.hero_id = hero.hero_id
 		_pause_menu.labels = hero.kit.button_labels() if hero.kit else {}
@@ -1658,9 +1685,19 @@ func _close_pause() -> void:
 	_pause_menu = null
 
 
+## The practice yard's pause menu: "Call an enemy".
+func _call_foes() -> void:
+	_close_pause()
+	if yard != null:
+		yard.open_foes()
+
+
 ## Pause "Quit to lobby": keeps every find, but the level isn't cleared.
 func _quit_to_lobby() -> void:
 	_close_pause()
+	if in_yard():
+		Game.go_lobby()
+		return
 	var r := take_result("quit")
 	if r == null:
 		return  # already applied (a double press)

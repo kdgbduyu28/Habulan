@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 		info.damage = 0
 		info.knock = -global_basis.z * 5.0
 		info.from_pos = hero.global_position + global_basis.z * 1.5
-		info.attacker = attacker
+		info.attacker = attacker if is_instance_valid(attacker) else null
 		hero.take_hit(info)
 	if _crest.position.z < -radius:
 		queue_free()

@@ -72,6 +72,8 @@ var _toast_t := 0.0
 var _t := 0.0
 ## Dialogues playing right now (the overlay can't take focus meanwhile).
 var _dialogues := 0
+## The last button pressed was on a gamepad: the Moves page names its buttons.
+var _pad := false
 
 
 func _ready() -> void:
@@ -569,8 +571,19 @@ func open_skills() -> SkillsPanel:
 	var p := SkillsPanel.new()
 	p.setup(_save(), _selected)
 	p.changed.connect(refresh)
+	p.moves_requested.connect(open_moves)
 	open_panel("Skills", p, 1140.0, 660.0)
 	return p
+
+
+## Everything `hero_id` can do, and the way to the practice yard.
+func open_moves(hero_id: String) -> MovesPanel:
+	var m := MovesPanel.new()
+	var device := "touch" if TouchControls3D.starts_in_touch_mode() else ("pad" if _pad else "kbd")
+	m.setup(hero_id, device, MovesPanel.labels_of(hero_id), _save(), true)
+	m.practise_requested.connect(func(id: String) -> void: Game.play_yard(id))
+	open_panel("Moves", m, 1060.0, 640.0)
+	return m
 
 
 func open_equipment() -> EquipmentPanel:
@@ -719,6 +732,10 @@ func _dialogue_open() -> bool:
 # --- input -----------------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_pad = false
 	if not _stack.is_empty() or _dialogue_open():
 		return
 	var step := 0

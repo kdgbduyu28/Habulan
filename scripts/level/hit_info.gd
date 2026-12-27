@@ -41,5 +41,5 @@ func duplicate_info() -> HitInfo:
 	c.sound = sound
 	c.slow = slow
 	c.slow_time = slow_time
-	c.attacker = attacker
+	c.attacker = attacker if is_instance_valid(attacker) else null
 	return c

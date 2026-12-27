@@ -5,10 +5,13 @@ extends VBoxContainer
 ## (the button itself turns into "Sure?"), then hands back every point. `changed` tells the lobby.
 
 signal changed
+## "Moves": what this hero can do already, and the practice yard.
+signal moves_requested(hero: String)
 
 var save: SaveGame
 var hero := "totoy"
 var reset_button: Button
+var moves_button: Button
 ## Skill id -> its Learn button (only skills not learned yet).
 var learn_buttons: Dictionary = {}
 var points_label: Label
@@ -30,6 +33,10 @@ func setup(p_save: SaveGame, p_hero: String) -> void:
 	points_label = UiKit.label("", 24, UiKit.ACCENT)
 	points_label.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	bar.add_child(points_label)
+	moves_button = UiKit.button("Moves", UiKit.PANEL_LIGHT, 20, 130)
+	moves_button.focus_mode = Control.FOCUS_ALL
+	moves_button.pressed.connect(func() -> void: moves_requested.emit(hero))
+	bar.add_child(moves_button)
 	reset_button = UiKit.button("Reset", UiKit.PANEL, 20, 130)
 	reset_button.focus_mode = Control.FOCUS_ALL
 	reset_button.pressed.connect(press_reset)

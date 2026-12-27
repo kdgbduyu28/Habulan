@@ -92,5 +92,5 @@ func _land(hero: Hero) -> void:
 		var from := attacker as Node3D if attacker != null and is_instance_valid(attacker) else null
 		info.from_pos = from.global_position if from != null else global_position  # it is his blow: face him to block it
 		info.team = "enemy"
-		info.attacker = attacker
+		info.attacker = attacker if is_instance_valid(attacker) else null
 		hero.take_hit(info)

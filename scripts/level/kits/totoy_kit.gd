@@ -196,21 +196,25 @@ func light() -> void:
 		_start_move(
 			CombatRules.enemy_damage(base, true), roundi(stat("counter_stagger", 50.0)),
 			stat("light_time", 0.32), "counter", true, 2)
+		did("counter")
 		return
 	if is_guarding():
 		if not hero.vitals.spend(stat("bash_cost", 15.0)):
 			return
 		_chain.reset()
 		_start_move(roundi(stat("bash_damage", 5.0)), roundi(stat("bash_stagger", 30.0)), stat("bash_time", 0.35), "bash", false, 1)
+		did("bash")
 		return
 	match opening():
 		"sprint":
 			_chain.opened_with("dash", _clock)
 			_finisher("dash")
+			did("charge")
 			return
 		"dodge":
 			_chain.opened_with("riposte", _clock)
 			_light("riposte")
+			did("riposte")
 			return
 		"air":
 			_chain.opened_with("air", _clock)
@@ -222,8 +226,10 @@ func light() -> void:
 	elif bool(hit.paused):  # the held-back finisher: slower, and it staggers harder
 		_start_move(roundi(stat("sweep_damage", 15.0)), roundi(stat("sweep_stagger", 20.0)) * 2,
 				stat("sweep_time", 0.45) * 1.25, str(hit.move), false, 2)
+		did("held_slam")
 	else:
 		_finisher(str(hit.move))
+		did("chain")
 
 
 func _light(move: String) -> void:
@@ -251,6 +257,7 @@ func heavy() -> void:
 	_heavies += 1
 	_start_move(roundi(stat("heavy_damage", 25.0)), roundi(stat("heavy_stagger", 35.0)), stat("heavy_time", 0.7),
 			"heavy" if _heavies % 2 == 1 else "heavy_spin", true, 2)
+	did("heavy")
 
 
 ## How far the ground breaker and the payback reach.
@@ -335,6 +342,7 @@ func on_hit(info: HitInfo) -> String:
 	var from_dir := info.from_pos - hero.global_position
 	var res := CombatRules.resolve_block(is_guarding(), _guard_age, _forward(), from_dir, info.unblockable)
 	if res == "timed":
+		did("block")
 		_counter_t = stat("counter_window", CombatRules.COUNTER_WINDOW)
 		if has_move("payback"):
 			var at := hero.global_position + Vector3.UP * 0.8
@@ -344,6 +352,7 @@ func on_hit(info: HitInfo) -> String:
 		return "timed"
 	if res == "block":
 		if hero.vitals.spend(stat("block_cost", CombatRules.BLOCK_STAMINA)):
+			did("block")
 			return "block"
 		# Not enough stamina: the guard breaks and the hit lands.
 		_break_t = stat("guard_break_time", 0.6)
@@ -398,6 +407,7 @@ func skill() -> void:
 	lid.reset_physics_interpolation()
 	_lid = lid
 	Audio.sfx("lid_throw")
+	did("lid")
 	if _lid_held != null and is_instance_valid(_lid_held):
 		_lid_held.visible = false
 	_busy_t = 0.25

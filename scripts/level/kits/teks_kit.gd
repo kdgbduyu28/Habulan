@@ -173,13 +173,16 @@ func light() -> void:
 		# Fire the held spark now; the release that follows fires nothing.
 		_spark_hold = false
 		_aiming = false
-		_fire_spark(aim_dir(_origin(), true))
+		if _fire_spark(aim_dir(_origin(), true)):
+			did("cast")
 		return
 	if _defer("light"):
 		return
 	face_foe(stat("card_range", 4.0), 50.0)
 	var hit := _chain.press(_clock)
 	_throw(3 if int(hit.step) == ComboBook.MAX else 1, str(hit.move))
+	if int(hit.step) == ComboBook.MAX:
+		did("cards")
 
 
 func heavy() -> void:
@@ -191,6 +194,7 @@ func heavy() -> void:
 		return
 	_chain.reset()
 	_throw(roundi(stat("fan_count", 5.0)), "fan")
+	did("fan")
 
 
 ## Throws `count` cards spread evenly over `fan_deg` (one card goes straight at the aim).
@@ -263,6 +267,8 @@ func skill() -> void:
 func _tick_quick_ward(delta: float) -> void:
 	if _skill_t < 0.0:
 		return
+	if hero.input != null and not hero.input.held.get("skill", false):
+		did("change")  # let go early: the next spell, not the ward
 	if hero.input == null or not hero.input.held.get("skill", false) or _interrupted():
 		_skill_t = -1.0
 		return
@@ -272,8 +278,8 @@ func _tick_quick_ward(delta: float) -> void:
 	_skill_t = -1.0
 	spells.index = _chosen
 	spell_changed.emit(spells.current())
-	if not ward_active():
-		cast_spell("ward")
+	if not ward_active() and cast_spell("ward"):
+		did("quick_ward")
 
 
 ## Guard and aim are the same button for Teks: both cast.
@@ -298,8 +304,8 @@ func aim(on: bool, fresh_press := true) -> void:
 		var sp := spells.current()
 		if sp == "spark":
 			_spark_hold = _has_focus(sp)
-		elif fresh_press:
-			cast_spell(sp)
+		elif fresh_press and cast_spell(sp):
+			did("cast")
 		return
 	if not _aim_down:
 		return
@@ -311,8 +317,8 @@ func aim(on: bool, fresh_press := true) -> void:
 	_spark_hold = false
 	_rearmed = false
 	_aim_t = 0.0
-	if held and (aimed or not rearmed):
-		_fire_spark(aim_dir(_origin(), aimed))
+	if held and (aimed or not rearmed) and _fire_spark(aim_dir(_origin(), aimed)):
+		did("cast")
 
 
 ## Drops a held spark without firing (hurt, dodge, climb, pick-up).
@@ -348,6 +354,7 @@ func cast_spell(spell: String) -> bool:
 		_:
 			return false
 	spell_cast.emit(spell)
+	did(spell)
 	_play_pose("cast", 0.45)
 	Audio.sfx("spell_" + spell)
 	hero.figure.squash(0.1)
@@ -481,6 +488,7 @@ func _fire_spark(d: Vector3) -> bool:
 	if has_move("chain"):
 		p.spent.connect(func(at: Vector3) -> void: _leap(at, p.last_hit, info.damage))
 	spell_cast.emit("spark")
+	did("spark")
 	_play_pose("cast", 0.45)
 	Audio.sfx("spell_spark")
 	return true

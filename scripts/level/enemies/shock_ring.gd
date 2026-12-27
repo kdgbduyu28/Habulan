@@ -1,7 +1,7 @@
 class_name ShockRing
 extends Node3D
 ## A shockwave running out along the floor. It hurts the hero once if it meets them on the
-## ground; a dodge rolls through it.
+## ground; a dodge rolls through it, also after its first, untouchable part.
 
 const SPEED := 8.5
 const BAND := 0.45
@@ -34,9 +34,13 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_r += SPEED * delta
 	_mesh.scale = Vector3(_r, 1.0 + _r * 0.3, _r)
+	if _r >= reach:
+		queue_free()
 	var hero := Hero.current(get_tree())
 	if not _hit and hero != null and touches(hero.global_position):
 		_hit = true
+		if hero.state == Hero.State.DODGE:
+			return  # the whole roll counts: one away from it is caught up in its last moment
 		var info := HitInfo.new()
 		info.source = "ring"
 		info.damage_q = damage_q
@@ -44,10 +48,8 @@ func _physics_process(delta: float) -> void:
 		info.from_pos = global_position
 		info.knock = (hero.global_position - global_position).normalized() * 5.0
 		info.unblockable = true
-		info.attacker = attacker
+		info.attacker = attacker if is_instance_valid(attacker) else null
 		hero.take_hit(info)
-	if _r >= reach:
-		queue_free()
 
 
 func touches(p: Vector3) -> bool:
