@@ -11,6 +11,8 @@ extends RefCounted
 
 const QUIET_TIME := 4.0
 const RANGE := 24.0
+## Past here an enemy without a bar isn't even looked at.
+const FAR := RANGE + 6.0
 const RAY_GAP := 0.15
 const RAYS_PER_TICK := 2
 const FADE_IN := 0.12
@@ -118,12 +120,15 @@ func tick(delta: float, nodes: Array, locked: Variant, boss: Variant, hero_pos: 
 		list.append(lock)  # a spirit nest is lockable but in no "enemies" group
 	var live := {}
 	var rays: Array[Entry] = []
-	for n in list:
+	for n: Variant in list:
 		if not is_instance_valid(n) or not ("hp" in n) or not _alive(n) or not can_have_bar(n):
 			continue
 		var id: int = n.get_instance_id()
-		live[id] = true
 		var e: Entry = _entries.get(id)
+		if (e == null or e.alpha <= 0.0) and n != lock and not is_same(n, boss) and n is Node3D \
+				and hero_pos.distance_squared_to((n as Node3D).global_position) > FAR * FAR:
+			continue  # no bar to show or fade: not worth reading
+		live[id] = true
 		if e == null:
 			e = Entry.new()
 			e.node = n

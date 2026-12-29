@@ -222,6 +222,76 @@ func _dress(look: Dictionary) -> void:
 			if src is BaseMaterial3D:
 				tex = recoloured((src as BaseMaterial3D).albedo_texture, look_id, look)
 			mi.set_surface_override_material(i, Toon.textured(tex, tint))
+	_join_limbs()
+
+
+## Whole bodies already joined, by what went into them: ten villagers share one.
+static var _wholes: Dictionary = {}
+
+
+## KayKit bodies come as six skinned pieces on one skeleton: joined into one mesh they are one draw
+## and one outline instead of six pairs. Pieces that differ in skin or material stay as they are.
+func _join_limbs() -> void:
+	if _skeleton == null:
+		return
+	var sets: Dictionary = {}
+	for c in _skeleton.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or not mi.visible or mi.skin == null or mi.mesh == null or mi.get_child_count() > 0 \
+				or mi.mesh.get_surface_count() != 1 or mi.transform != Transform3D.IDENTITY:
+			continue
+		var key := "%d|%d" % [mi.skin.get_instance_id(), mi.get_surface_override_material(0).get_instance_id()]
+		if not sets.has(key):
+			sets[key] = []
+		(sets[key] as Array).append(mi)
+	for pieces: Array in sets.values():
+		if pieces.size() < 2:
+			continue
+		var first: MeshInstance3D = pieces[0]
+		var made := ",".join(pieces.map(func(p: MeshInstance3D) -> String: return str(p.mesh.get_instance_id())))
+		if not _wholes.has(made):
+			# The pieces are kept with it, so their ids can't come round again for other meshes.
+			_wholes[made] = [_whole_mesh(pieces), pieces.map(func(p: MeshInstance3D) -> Mesh: return p.mesh)]
+		var whole := MeshInstance3D.new()
+		whole.name = "Whole"
+		whole.mesh = _wholes[made][0]
+		whole.skin = first.skin
+		whole.set_surface_override_material(0, first.get_surface_override_material(0))
+		_skeleton.add_child(whole)
+		whole.skeleton = NodePath("..")
+		for p: MeshInstance3D in pieces:
+			_skeleton.remove_child(p)
+			p.free()
+
+
+static func _whole_mesh(pieces: Array) -> ArrayMesh:
+	var at := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var order := PackedInt32Array()
+	for p: MeshInstance3D in pieces:
+		var a := p.mesh.surface_get_arrays(0)
+		for i: int in a[Mesh.ARRAY_INDEX]:
+			order.append(i + at.size())
+		at.append_array(a[Mesh.ARRAY_VERTEX])
+		normals.append_array(a[Mesh.ARRAY_NORMAL])
+		uvs.append_array(a[Mesh.ARRAY_TEX_UV])
+		bones.append_array(a[Mesh.ARRAY_BONES])
+		weights.append_array(a[Mesh.ARRAY_WEIGHTS])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	arrays[Mesh.ARRAY_INDEX] = order
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	m.surface_set_material(0, pieces[0].mesh.surface_get_material(0))
+	return m
 
 
 static var _recolour_cache: Dictionary = {}

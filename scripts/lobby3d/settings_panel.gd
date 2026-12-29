@@ -141,6 +141,8 @@ func _rebuild() -> void:
 	_choice("shadows", "Shadows")
 	_slider("render_scale", "Resolution")
 	_toggle("auto_scale", "Lower it when the game slows down")
+	if Display.handheld:
+		_toggle("steady_pace", "Hold an even 30 FPS when 60 is out of reach")
 	_choice("antialias", "Smooth edges (anti-aliasing)")
 	_choice("fps_limit", "FPS limit")
 	_toggle("show_fps", "Show FPS")

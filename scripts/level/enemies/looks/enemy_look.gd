@@ -170,6 +170,25 @@ func die(time: float) -> void:
 
 # --- building helpers ------------------------------------------------------------------------
 
+## Every ball, tube and box asked for so far, by its measures. Making one costs far more than placing
+## it, and a creature has forty: called in by three in the middle of a fight they stopped the game.
+## A look that changes one's shape takes its own first (_own_mesh).
+static var _shapes: Dictionary = {}
+
+
+## The shared mesh for `key`, from `make` the first time.
+static func _shape(key: Array, make: Callable) -> Mesh:
+	if not _shapes.has(key):
+		_shapes[key] = make.call()
+	return _shapes[key]
+
+
+## `mi`'s mesh as a copy of its own, to be changed.
+func _own_mesh(mi: MeshInstance3D) -> Mesh:
+	mi.mesh = mi.mesh.duplicate() as Mesh
+	return mi.mesh
+
+
 func _part(mesh: Mesh, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null,
 		outline := true, emission := Color.BLACK) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -182,54 +201,66 @@ func _part(mesh: Mesh, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent:
 
 
 func _sphere(r: float, col: Color, at: Vector3, parent: Node3D = null, h := -1.0) -> MeshInstance3D:
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = h if h > 0.0 else r * 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
+	var sm := _shape(["sphere", r, h], func() -> Mesh:
+		var m := SphereMesh.new()
+		m.radius = r
+		m.height = h if h > 0.0 else r * 2.0
+		m.radial_segments = 16
+		m.rings = 8
+		return m)
 	return _part(sm, col, at, Vector3.ZERO, parent)
 
 
 func _capsule(r: float, h: float, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	var cm := CapsuleMesh.new()
-	cm.radius = r
-	cm.height = maxf(h, r * 2.0)
-	cm.radial_segments = 12
-	cm.rings = 4
+	var cm := _shape(["capsule", r, h], func() -> Mesh:
+		var m := CapsuleMesh.new()
+		m.radius = r
+		m.height = maxf(h, r * 2.0)
+		m.radial_segments = 12
+		m.rings = 4
+		return m)
 	return _part(cm, col, at, rot_deg, parent)
 
 
 func _cone(r: float, h: float, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.0
-	cm.bottom_radius = r
-	cm.height = h
-	cm.radial_segments = 8
+	var cm := _shape(["cone", r, h], func() -> Mesh:
+		var m := CylinderMesh.new()
+		m.top_radius = 0.0
+		m.bottom_radius = r
+		m.height = h
+		m.radial_segments = 8
+		return m)
 	return _part(cm, col, at, rot_deg, parent)
 
 
 func _cylinder(r: float, h: float, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
-	cm.height = h
-	cm.radial_segments = 8
+	var cm := _shape(["cylinder", r, h], func() -> Mesh:
+		var m := CylinderMesh.new()
+		m.top_radius = r
+		m.bottom_radius = r
+		m.height = h
+		m.radial_segments = 8
+		return m)
 	return _part(cm, col, at, rot_deg, parent)
 
 
 func _box(size: Vector3, col: Color, at: Vector3, rot_deg := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
-	var bm := BoxMesh.new()
-	bm.size = size
+	var bm := _shape(["box", size], func() -> Mesh:
+		var m := BoxMesh.new()
+		m.size = size
+		return m)
 	return _part(bm, col, at, rot_deg, parent)
 
 
 ## A glowing eye (unshaded-looking: emissive, no outline).
 func _eye(r: float, col: Color, at: Vector3, parent: Node3D = null) -> MeshInstance3D:
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 2.0
-	sm.radial_segments = 8
-	sm.rings = 4
+	var sm := _shape(["eye", r], func() -> Mesh:
+		var m := SphereMesh.new()
+		m.radius = r
+		m.height = r * 2.0
+		m.radial_segments = 8
+		m.rings = 4
+		return m)
 	return _part(sm, col, at, Vector3.ZERO, parent, false, col)
 
 
@@ -239,6 +270,15 @@ func _pivot(pivot_name: String, at: Vector3, parent: Node3D = null) -> Node3D:
 	p.position = at
 	(parent if parent != null else _sway).add_child(p)
 	return p
+
+
+## Makes `kind`'s body once and throws it away: its shapes stay behind, so that the first one to
+## turn up in a fight costs no more than the next.
+static func make_ready(kind: String) -> void:
+	var def := Db.enemy(kind)
+	var one := for_kind(kind, def)
+	one.build(def, Figure.BASE_HEIGHT)
+	one.free()
 
 
 ## The look for an enemy kind / brain (Enemy._make_look's default).

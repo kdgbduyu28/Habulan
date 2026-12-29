@@ -162,7 +162,7 @@ func test_palette_recolours_texture() -> void:
 	var f := Figure.new()
 	add_child_autofree(f)
 	f.setup_model("nene", 1.1)
-	var head := f.find_children("Rogue_Head", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var head := f.find_children("Whole", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src_mat := head.mesh.surface_get_material(0) as BaseMaterial3D
 	var src: Texture2D = src_mat.albedo_texture
 	var used := (head.get_active_material(0) as ShaderMaterial).get_shader_parameter("albedo_tex") as Texture2D

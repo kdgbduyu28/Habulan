@@ -18,7 +18,7 @@ func _build(_def: Dictionary) -> void:
 	_bell = _pivot("Bell", Vector3(0, 0.76, -0.08))
 	var bronze := Color("#d99a42")
 	var cup := _cone(0.24, 0.36, bronze, Vector3(0, -0.2, 0), Vector3.ZERO, _bell)
-	(cup.mesh as CylinderMesh).top_radius = 0.12
+	(_own_mesh(cup) as CylinderMesh).top_radius = 0.12
 	cup.material_override = Toon.material(bronze, true, bronze * 0.45)
 	_cylinder(0.26, 0.06, bronze.lightened(0.15), Vector3(0, -0.38, 0), Vector3.ZERO, _bell)
 	_sphere(0.06, Color("#fff0c0"), Vector3(0, -0.44, 0), _bell)

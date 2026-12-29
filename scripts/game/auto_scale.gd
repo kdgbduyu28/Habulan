@@ -28,6 +28,21 @@ func scale() -> float:
 	return STEPS[_step]
 
 
+## Nothing more to take off: at the lowest step, or that gained nothing.
+func is_spent() -> bool:
+	return _step == STEPS.size() - 1 or _rest > 0.0
+
+
+## The frame rate asked for came down: every step may be tried again, one at a time.
+func relax() -> void:
+	_floor = 0
+	_time = 0.0
+	_frames = 0
+	_smooth = 0.0
+	_since_climb = 1000.0
+	_rest = 0.0
+
+
 func reset() -> void:
 	_step = 0
 	_floor = 0

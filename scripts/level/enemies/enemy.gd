@@ -360,6 +360,12 @@ func _collect_meshes() -> void:
 func _physics_process(delta: float) -> void:
 	if not _alive:
 		return
+	if _dozes():
+		_nap += 1
+		if _nap % DOZE_TICKS != 0:
+			return
+		if _elook != null:
+			_elook.idle(delta * (DOZE_TICKS - 1))
 	if _elook != null:
 		_elook.idle(delta)
 	_state_time += delta
@@ -382,6 +388,23 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 	_update_flash()
 	_update_state_label()
+
+
+## Idle, at rest and far beyond noticing the hero, a creature lives one tick in DOZE_TICKS: most of
+## a level's are, all the time, and a phone feels every one of them.
+const DOZE_TICKS := 4
+const DOZE_FAR := 28.0
+## Further than it could notice the hero from, by this much, whatever its aggro.
+const DOZE_MARGIN := 10.0
+## Not all on the same tick.
+var _nap := int(get_instance_id() >> 3) % DOZE_TICKS
+
+
+func _dozes() -> bool:
+	if _state != "idle" or _state_time < 1.0 or target == null or not is_instance_valid(target) \
+			or velocity.length_squared() > 0.01 or _knock_vel.length_squared() > 0.01 or _slow_t > 0.0 or _reveal_t > 0.0:
+		return false
+	return _flat_dist(target.global_position) > maxf(DOZE_FAR, float(_def.get("aggro", 10.0)) + DOZE_MARGIN)
 
 
 ## Over an edge (a rush, or a good shove): that is the end of an ordinary one. A guardian or a boss

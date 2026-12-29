@@ -75,9 +75,18 @@ func _go() -> void:
 	brawl = OS.get_cmdline_user_args().has("--brawl")
 	for i in 10:
 		await physics_frame
+	var hitches = null
+	if OS.get_cmdline_user_args().has("--hitches"):
+		hitches = load("res://tools/dev/hitch_log.gd").new()
+		root.add_child(hitches)
+		create_timer(70.0).timeout.connect(func():
+			hitches.tell(game.level_id + " " + game.selected_hero)
+			quit())
 	for n in 1 if OS.get_cmdline_user_args().has("--once") or brawl else TRIES:
 		if await _fight(n + 1):
 			break
+	if hitches != null:
+		hitches.tell(game.level_id + " " + game.selected_hero)
 	quit()
 
 

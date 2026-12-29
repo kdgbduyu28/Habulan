@@ -11,7 +11,7 @@ var _lamp: Node3D = null
 func _build(_def: Dictionary) -> void:
 	var coat := color
 	var skirt := _cone(0.36, 0.72, coat, Vector3(0, 0.38, 0))
-	(skirt.mesh as CylinderMesh).top_radius = 0.2
+	(_own_mesh(skirt) as CylinderMesh).top_radius = 0.2
 	_capsule(0.21, 0.5, coat.lightened(0.08), Vector3(0, 0.8, -0.02), Vector3(-12, 0, 0))
 	_sphere(0.14, Color("#a9b8c0"), Vector3(0, 1.08, -0.12))
 	for s: float in [-1.0, 1.0]:

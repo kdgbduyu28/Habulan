@@ -151,7 +151,7 @@ func test_settings_defaults() -> void:
 		"touch_auto_lock": true, "aim_assist": true, "difficulty": "normal", "quality": "",
 		"enemy_bars": "combat", "low_health_pulse": true, "control_tips": true,
 		"music_vol": 1.0, "sfx_vol": 1.0,
-		"shadows": "auto", "render_scale": 1.0, "auto_scale": true, "antialias": "auto", "fps_limit": "off",
+		"shadows": "auto", "render_scale": 1.0, "auto_scale": true, "steady_pace": true, "antialias": "auto", "fps_limit": "off",
 		"show_fps": false, "fullscreen": false,
 		"bindings": {},
 	}

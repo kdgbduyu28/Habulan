@@ -231,6 +231,7 @@ const WARM_FRAMES := 12
 func warm_up(camera: Camera3D) -> void:
 	if camera == null or DisplayServer.get_name() == "headless":
 		return
+	_make_vignette()  # drawn for these frames at no strength at all
 	for i in WARM_FRAMES:
 		await get_tree().process_frame
 		if not is_inside_tree() or not is_instance_valid(camera) or not camera.is_inside_tree():
@@ -238,6 +239,8 @@ func warm_up(camera: Camera3D) -> void:
 		# Again every few frames: a slow first frame could use up a short effect before it is drawn.
 		if i % 3 == 2:
 			_draw_specks(camera.global_position - camera.global_basis.z * 3.0)
+	if _vignette_tween == null:
+		_vignette.visible = false
 
 
 func _draw_specks(at: Vector3) -> void:
@@ -361,24 +364,29 @@ func dust(pos: Vector3, count: int, spread := 1.1) -> void:
 
 # --- hurt flash -------------------------------------------------------------------------------
 
+func _make_vignette() -> void:
+	if _vignette != null:
+		return
+	_layer = CanvasLayer.new()
+	_layer.name = "HurtFlash"
+	_layer.layer = 25
+	_vignette = ColorRect.new()
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sh := Shader.new()
+	sh.code = VIGNETTE_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_vignette.material = sm
+	_layer.add_child(_vignette)
+	add_child(_layer)
+
+
 ## A red vignette round the screen edge that fades over HURT_TIME.
 func hurt_flash() -> void:
 	if not is_inside_tree():
 		return
-	if _vignette == null:
-		_layer = CanvasLayer.new()
-		_layer.name = "HurtFlash"
-		_layer.layer = 25
-		_vignette = ColorRect.new()
-		_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-		var sh := Shader.new()
-		sh.code = VIGNETTE_SHADER
-		var sm := ShaderMaterial.new()
-		sm.shader = sh
-		_vignette.material = sm
-		_layer.add_child(_vignette)
-		add_child(_layer)
+	_make_vignette()
 	var mat := _vignette.material as ShaderMaterial
 	mat.set_shader_parameter("strength", 1.0)
 	_vignette.visible = true

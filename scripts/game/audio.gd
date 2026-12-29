@@ -62,6 +62,10 @@ const HUSH_IN := 0.7
 const HUSH_OUT := 7.0
 ## Minimum seconds between two plays of the same sound (fast fire would otherwise be a buzz).
 const MIN_GAP := 0.05
+## Frames between two sound files read ahead, and the events whose files come first.
+const READ_EVERY := 3
+const FIRST: PackedStringArray = ["swing", "hit_light", "hit_finisher", "hit_heavy", "hit_shot", "hurt", "dodge", "enemy_swing",
+	"enemy_die", "shot", "card", "lid_throw", "lid_catch", "block", "timed_block", "jump", "land"]
 ## Two buses made at start, so a volume change reaches sounds and fades already playing.
 const MUSIC_BUS := "Music"
 const SFX_BUS := "Sfx"
@@ -201,10 +205,46 @@ func ambience_wanted(bed: String) -> float:
 	return float(_beds[bed].want) if _beds.has(bed) else 0.0
 
 
+## Sound files not read yet (see _read_ahead); null until the list is made.
+var _unread: Variant = null
+var _read_in := 0
+
+
+## Reads every sound before it is wanted, one file every few frames from the title screen on. Read
+## when first heard, each stopped the game for a moment, and a heavy blow brings four at once.
+func _read_ahead() -> void:
+	if _unread == null:
+		_unread = to_read()
+	_read_in -= 1
+	if (_unread as Array).is_empty() or _read_in > 0:
+		return
+	_read_in = READ_EVERY
+	var s := _stream((_unread as Array).pop_front())
+	# The browser keeps its own copy of a sound, made the first time it plays.
+	if s != null and OS.has_feature("web") and not AudioServer.is_stream_registered_as_sample(s):
+		AudioServer.register_stream_as_sample(s)
+
+
+## Every file the game's events may play: what a fight is full of first.
+static func to_read() -> Array:
+	var names: Array = Array(FIRST)
+	names.append_array(SFX_MAP.keys())
+	for v in Enemy.voices().values():
+		names.append(str(v[0]))
+	names.append_array(TAKES.keys())
+	names.append_array(WorldPacks.dict("sounds").keys())
+	var out := {}
+	for n in names:
+		for path in files_of(str(n)):
+			out[path] = true
+	return out.keys()
+
+
 func _process(delta: float) -> void:
 	# Headless runs have no output, and a loop playing at quit is reported as a leak.
 	if DisplayServer.get_name() == "headless":
 		return
+	_read_ahead()
 	_tick_beds(delta)
 	_tick_drums(delta)
 

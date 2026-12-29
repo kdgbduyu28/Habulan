@@ -266,12 +266,23 @@ func test_journal_progress_bar() -> void:
 
 # --- settings -----------------------------------------------------------------------------------------------
 
+func test_the_even_30_is_offered_on_phones_only() -> void:
+	for phone in [true, false]:
+		Display.handheld = phone
+		var s := SettingsPanel.new()
+		add_child_autofree(s)
+		s.setup(Game.save)
+		assert_eq(s.controls.has("steady_pace"), phone, "phone: %s" % phone)
+	Display.handheld = false
+
+
 func test_settings_cover_every_key_and_apply() -> void:
 	var s := SettingsPanel.new()
 	add_child_autofree(s)
 	s.setup(Game.save)
 	for key in SaveGame.SETTINGS_DEFAULTS:
-		if key == "bindings" or (key == "fullscreen" and not Display.can_fullscreen()):
+		if key == "bindings" or (key == "fullscreen" and not Display.can_fullscreen()) \
+				or (key == "steady_pace" and not Display.handheld):  # phones only: see the next test
 			continue
 		assert_true(s.controls.has(key), "%s has a control" % key)
 	(s.controls["music_vol"] as HSlider).value = 0.4

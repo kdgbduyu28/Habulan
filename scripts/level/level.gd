@@ -39,6 +39,8 @@ var elapsed := 0.0
 var night: NightWatch = null
 ## The practice yard, when this is it: nothing done here counts.
 var yard: PracticeYard = null
+## Spares phones the drawing nobody can see.
+var far_detail: FarDetail = null
 var cleared := false
 ## Marker ids of the hero-only extras collected this run.
 var found_extras: PackedStringArray = PackedStringArray()
@@ -149,6 +151,8 @@ func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> v
 	_add_ui()
 	_add_ambience()
 	_wire_encounters()
+	for k in kinds_to_come():
+		EnemyLook.make_ready(k)
 	for p in WorldPacks.all():
 		p.on_level_ready(self)
 	if not resume.is_empty():
@@ -158,6 +162,9 @@ func _load(l: LevelLayout, id: String, hero_id: String, resume: Dictionary) -> v
 	_start_night()
 	_start_yard()
 	_play_intro()
+	far_detail = FarDetail.new()
+	far_detail.setup(self)
+	_own(far_detail)
 	if feedback != null and follow_cam != null:
 		feedback.world_pack = WorldPacks.of_level(layout.id)
 		feedback.warm_up(follow_cam.camera)
@@ -437,6 +444,27 @@ func _loadout_for(hero_id: String) -> Loadout:
 	return null
 
 
+## Who calls whom into a fight.
+const CALLS := {"duwende_king": ["tin_soldier"], "root_guardian": ["bark_mask"], "hari": ["shadow_guard"]}
+
+
+## The kinds that aren't here yet but may come: called by those that are, or let out by a dark seal.
+func kinds_to_come() -> PackedStringArray:
+	var here := {}
+	for m: Dictionary in layout.markers_of("enemy"):
+		here[str(m.get("kind", ""))] = true
+	var out := PackedStringArray()
+	for m: Dictionary in layout.all_markers():
+		var called: Array = CALLS.get(str(m.get("kind", "")), []) if str(m.get("type", "")) == "enemy" else []
+		var foes: Variant = m.get("foes", [])
+		for wave in (foes if foes is Array else []):
+			called = called + (wave if wave is Array else [])
+		for k in called:
+			if not here.has(str(k)) and not out.has(str(k)) and not Db.enemy(str(k)).is_empty():
+				out.append(str(k))
+	return out
+
+
 func _spawn_enemies() -> void:
 	_elites.clear()
 	_enemies = Node3D.new()
@@ -470,6 +498,8 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 		_own(_enemies)
 	e.position = pos  # the holder sits at the level origin
 	_enemies.add_child(e, true)
+	if far_detail != null and is_instance_valid(far_detail):
+		far_detail.adopt(e)
 	e.died.connect(_on_enemy_died.bind(e))
 	return e
 

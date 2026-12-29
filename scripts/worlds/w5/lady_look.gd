@@ -18,7 +18,7 @@ func _build(def: Dictionary) -> void:
 	var shade := Toon.material(color, true, glow * 0.7)
 	for i in 3:
 		var c := _cone(0.36 - 0.07 * i, 0.66, GOWN, Vector3(0, 0.36 + 0.16 * i, 0))
-		(c.mesh as CylinderMesh).top_radius = 0.13
+		(_own_mesh(c) as CylinderMesh).top_radius = 0.13
 		(c.mesh as CylinderMesh).radial_segments = 14
 		c.material_override = shade if i == 1 else white
 	_capsule(0.13, 0.36, GOWN, Vector3(0, 0.84, 0)).material_override = white
@@ -32,7 +32,7 @@ func _build(def: Dictionary) -> void:
 		var arm := _pivot("Arm", Vector3(s * 0.16, 0.92, 0))
 		_capsule(0.05, 0.3, GOWN, Vector3(s * 0.06, -0.12, -0.03), Vector3(10, 0, s * 20.0), arm).material_override = white
 		var sleeve := _cone(0.17, 0.4, GOWN, Vector3(s * 0.12, -0.34, -0.06), Vector3(8, 0, s * 14.0), arm)
-		(sleeve.mesh as CylinderMesh).top_radius = 0.05
+		(_own_mesh(sleeve) as CylinderMesh).top_radius = 0.05
 		sleeve.material_override = shade
 		_arms.append(arm)
 	for i in 9:  # sampaguita

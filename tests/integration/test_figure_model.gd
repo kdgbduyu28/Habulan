@@ -123,7 +123,7 @@ func test_toon_materials() -> void:
 	var cape := _mesh(f, "Barbarian_Cape")
 	var cm := cape.get_active_material(0) as ShaderMaterial
 	assert_eq((cm.get_shader_parameter("albedo") as Color).to_html(false), "c8372d", "the cape is tinted red")
-	var body := _mesh(f, "Barbarian_Body")
+	var body := _mesh(f, "Whole")
 	var bm := body.get_active_material(0) as ShaderMaterial
 	assert_eq(bm.get_shader_parameter("albedo") as Color, Color.WHITE, "untinted parts keep the palette")
 	assert_null(body.material_override, "material_override stays free for wind-up colours")

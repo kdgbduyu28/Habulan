@@ -66,6 +66,21 @@ static func painted(outline := true, emission := Color.BLACK) -> ShaderMaterial:
 	return m
 
 
+static var _plain: Dictionary = {}
+
+
+## `m` without its ink outline (for things so far off that the line is thinner than a pixel), or
+## null when it has none.
+static func plain(m: Material) -> Material:
+	if m == null or m.next_pass == null or m.next_pass != _outline:
+		return null
+	if not _plain.has(m):
+		var twin := m.duplicate() as Material
+		twin.next_pass = null
+		_plain[m] = twin
+	return _plain[m]
+
+
 ## Meshes already joined, by what went into them: ten imps share one.
 static var _joined: Dictionary = {}
 
@@ -96,7 +111,7 @@ static func join(n: Node3D, keep: Array = []) -> void:
 			made.append([mi.mesh.get_class(), mi.mesh.get_aabb(), mi.transform, mi.material_override.get_shader_parameter("albedo"),
 					mi.mesh.get_instance_id() if mi.mesh is ArrayMesh else 0,
 					mi.mesh.top_radius if mi.mesh is CylinderMesh else 0.0])
-		var key := var_to_str(made)
+		var key := made  # arrays are looked up by what is in them
 		if not _joined.has(key):
 			var pen := MeshPen.new()
 			for mi: MeshInstance3D in pieces:

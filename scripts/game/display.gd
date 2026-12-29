@@ -33,9 +33,16 @@ var _fullscreen := false
 var _render_scale := 1.0
 var _auto_on := true
 var _auto := AutoScale.new()
+## An even 30 for a phone that can't keep near 60 (setting steady_pace).
+var _pace_on := true
+var _pace := SteadyPace.new()
+var _fps_limit := 0
 var _fps_layer: CanvasLayer
 var _fps_label: Label
 var _fps_t := 0.0
+## The longest frame of the last second or so, for the counter: [this half, the half before] (ms).
+var _slowest: Array[float] = [0.0, 0.0]
+var _slow_t := 0.0
 var _turn_layer: CanvasLayer
 
 
@@ -84,9 +91,12 @@ func apply_settings(s: Dictionary) -> void:
 	_render_scale = clampf(float(s.get("render_scale", 1.0)), SCALE_MIN, 1.0)
 	_auto_on = bool(s.get("auto_scale", true))
 	_auto.reset()
+	_pace_on = bool(s.get("steady_pace", true))
+	_pace.reset()
 	_apply_scale()
 	root.msaa_3d = msaa_for(str(s.get("antialias", "auto")), _profile == "high" and can_fullscreen())
-	Engine.max_fps = int(FPS_LIMITS.get(str(s.get("fps_limit", "off")), 0))
+	_fps_limit = int(FPS_LIMITS.get(str(s.get("fps_limit", "off")), 0))
+	_apply_limit()
 	_fps_layer.visible = bool(s.get("show_fps", false))
 	var full := bool(s.get("fullscreen", false))
 	if can_fullscreen() and full != _fullscreen:
@@ -97,6 +107,23 @@ func apply_settings(s: Dictionary) -> void:
 
 func _apply_scale() -> void:
 	get_tree().root.scaling_3d_scale = clampf(_render_scale * (_auto.scale() if _auto_on else 1.0), SCALE_MIN, 1.0)
+
+
+## The player's limit, or the even 30 while it is held (in levels only: the camp is light).
+func _apply_limit() -> void:
+	var held := _pace.holding and get_tree().get_first_node_in_group("level") != null
+	var want := mini(_fps_limit, SteadyPace.HOLD) if held and _fps_limit > 0 else (SteadyPace.HOLD if held else _fps_limit)
+	if Engine.max_fps != want:
+		Engine.max_fps = want
+
+
+## Counts one frame of play toward sharpness and pace.
+func _watch(real: float) -> void:
+	var target := target_fps(DisplayServer.screen_get_refresh_rate(), Engine.max_fps)
+	if _auto_on and _auto.feed(real, target):
+		_apply_scale()
+	if handheld and _pace_on and _pace.feed(real, target, not _auto_on or _auto.is_spent()):
+		_auto.relax()  # half the frames leave time for a sharper picture
 
 
 ## What the frame rate should reach: 60, or less on a slower screen or a lower limit.
@@ -158,10 +185,16 @@ func update_turn(window: Vector2i) -> void:
 
 
 func _process(delta: float) -> void:
-	if _auto_on and not get_tree().paused and DisplayServer.get_name() != "headless" \
-			and get_tree().get_first_node_in_group("level") != null \
-			and _auto.feed(delta / maxf(Engine.time_scale, 0.01), target_fps(DisplayServer.screen_get_refresh_rate(), Engine.max_fps)):
-		_apply_scale()
+	if not get_tree().paused and DisplayServer.get_name() != "headless" \
+			and get_tree().get_first_node_in_group("level") != null:
+		_watch(delta / maxf(Engine.time_scale, 0.01))
+	_apply_limit()
+	if _fps_layer.visible:
+		_slowest[0] = maxf(_slowest[0], delta / maxf(Engine.time_scale, 0.01) * 1000.0)
+		_slow_t += delta / maxf(Engine.time_scale, 0.01)
+		if _slow_t >= 1.0:
+			_slow_t = 0.0
+			_slowest = [0.0, _slowest[0]]
 	_fps_t -= delta
 	if _fps_t > 0.0:
 		return
@@ -169,7 +202,15 @@ func _process(delta: float) -> void:
 	if handheld:
 		update_turn(get_tree().root.size)
 	if _fps_layer.visible:
-		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+		_fps_label.text = fps_text(int(Engine.get_frames_per_second()), maxf(_slowest[0], _slowest[1]),
+				int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), get_tree().root.scaling_3d_scale) \
+				+ ("   held at %d" % SteadyPace.HOLD if _pace.holding else "")
+
+
+## What a player's screenshot should tell: the rate, the worst hitch, how much is being drawn and
+## how sharp the picture is right now.
+static func fps_text(fps: int, slowest_ms: float, draws: int, sharpness: float) -> String:
+	return "%d FPS   slowest %d ms   %d draws   %d%% sharp" % [fps, roundi(slowest_ms), draws, roundi(sharpness * 100.0)]
 
 
 func _build_fps() -> void:

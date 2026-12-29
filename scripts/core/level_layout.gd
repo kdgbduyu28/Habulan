@@ -346,6 +346,11 @@ func world_pos(col: float, row: float, h: float = -1.0) -> Vector3:
 	return Vector3((col + 0.5) * cell, y * 1.0, (row + 0.5) * cell)
 
 
+## Every marker, whatever its type.
+func all_markers() -> Array:
+	return _markers
+
+
 func markers_of(type: String) -> Array:
 	var out: Array = []
 	for m in _markers:

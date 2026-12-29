@@ -97,3 +97,81 @@ func test_phones_start_on_low() -> void:
 	Display.handheld = true
 	assert_eq(Display.default_profile(), "low")
 	Display.handheld = was
+
+
+func test_the_counter_says_what_is_slow() -> void:
+	assert_eq(Display.fps_text(52, 41.4, 318, 0.85), "52 FPS   slowest 41 ms   318 draws   85% sharp")
+
+
+## A level in the tree, for what only happens in one.
+func _in_a_level() -> void:
+	var n := Node.new()
+	n.add_to_group("level")
+	add_child_autofree(n)
+
+
+func _play(fps: float, seconds: float) -> void:
+	for i in int(fps * seconds):
+		Display._watch(1.0 / fps)
+	Display._apply_limit()
+
+
+## A phone whose frames take `full` ms at full sharpness, two thirds of it for the pixels.
+func _play_phone(full: float, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		var sharp := get_tree().root.scaling_3d_scale
+		var ms := full * (0.33 + 0.67 * sharp * sharp)
+		var real := maxf(ms / 1000.0, 1.0 / Engine.max_fps if Engine.max_fps > 0 else 1.0 / 60.0)
+		Display._watch(real)
+		Display._apply_limit()
+		t += real
+
+
+func test_a_phone_that_cannot_keep_up_holds_30() -> void:
+	_in_a_level()
+	Display.handheld = true
+	Display.apply_settings(_with({}))
+	_play_phone(42.0, 20.0)  # 24 FPS at full, 42 at the lowest
+	assert_eq(Engine.max_fps, 30)
+	var low := get_tree().root.scaling_3d_scale
+	_play_phone(42.0, 90.0)
+	assert_eq(Engine.max_fps, 30, "and keeps it")
+	assert_gt(get_tree().root.scaling_3d_scale, low, "sharper again with the time that frees")
+	Display.apply_settings(_with({"steady_pace": false}))
+	assert_eq(Engine.max_fps, 0)
+	_play_phone(42.0, 30.0)
+	assert_eq(Engine.max_fps, 0, "turned off in the settings")
+
+
+func test_30_is_held_when_the_pixels_are_not_to_blame() -> void:
+	_in_a_level()
+	Display.handheld = true
+	Display.apply_settings(_with({}))
+	_play(40.0, 20.0)
+	assert_eq(Engine.max_fps, 30)
+	assert_eq(get_tree().root.scaling_3d_scale, 1.0, "a plainer picture gained nothing, so it is whole")
+
+
+func test_30_is_not_held_where_it_would_not_help() -> void:
+	_in_a_level()
+	Display.handheld = true
+	for fps in [30.0, 50.0, 60.0]:
+		Display.apply_settings(_with({}))
+		_play(fps, 30.0)
+		assert_eq(Engine.max_fps, 0, "%d FPS" % fps)
+	Display.handheld = false
+	Display.apply_settings(_with({}))
+	_play(40.0, 30.0)
+	assert_eq(Engine.max_fps, 0, "a computer")
+
+
+func test_the_hold_is_for_levels_and_respects_a_lower_limit() -> void:
+	Display.handheld = true
+	Display.apply_settings(_with({"fps_limit": "60"}))
+	Display._pace.holding = true
+	Display._apply_limit()
+	assert_eq(Engine.max_fps, 60, "no level: the player's own limit")
+	_in_a_level()
+	Display._apply_limit()
+	assert_eq(Engine.max_fps, 30)
